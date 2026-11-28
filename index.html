@@ -12,7 +12,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#1b1a1f;--surface:#25242a;--sunk:#141318;--ink:#fff;--mute:#fff;--line:#37353d;--accent:#ebe6e0;--accent-ink:#1b1a1f;--pop:#ff63ad;--pop-ink:#2a0a1c;--bad:#e8837d;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1b1a1f;--surface:#25242a;--sunk:#141318;--ink:#fff;--mute:#fff;--line:#37353d;--accent:#ebe6e0;--accent-ink:#1b1a1f;--pop:#ff63ad;--pop-ink:#2a0a1c;--bad:#e8837d;color-scheme:dark}
 /* Nice: a deep navy ground with amber words (review tiles keep their own white words) */
-:root[data-theme="nice"]{--bg:#19274f;--surface:#213366;--sunk:#121c3b;--ink:#cf8002;--mute:#cf8002;--line:#2e4078;--accent:#cf8002;--accent-ink:#19274f;--pop:#ff63ad;--pop-ink:#2a0a1c;--star:#f08a1d;--bad:#e8837d;color-scheme:dark}
+:root[data-theme="nice"]{--bg:#0b1533;--surface:#132049;--sunk:#070e24;--ink:#ff9500;--mute:#ff9500;--line:#1f2d5c;--accent:#ff9500;--accent-ink:#0b1533;--pop:#ff63ad;--pop-ink:#2a0a1c;--star:#f08a1d;--bad:#e8837d;color-scheme:dark}
 :root[data-theme="nice"] .pl.dk svg,:root[data-theme="nice"] .pt.dk svg,:root[data-theme="nice"] .plr.dk svg{fill:#fff}
 :root[data-theme="nice"] .rrate{--se:rgba(255,255,255,.2)}
 :root[data-theme="nice"] .sdbg{--sdo:.85}
@@ -3342,10 +3342,10 @@ var mo=$("#wdmore");if(mo)mo.onclick=function(){S.wdSpan=Math.min(S.wdSpan+14,84
 function wdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refresh().then(function(){if(S.tab==="wotd"){appView();maybeWdIntro()}}).catch(function(){});return}maybeWdIntro()}
 /* ---------- Word of the Day intro ----------
    Like Song of the Day's, it plays when you open the tab and there's a word: always for a new day's word, otherwise not again within
-   15 minutes of the last time it played for you on this device. A row of slot-machine reels spins letters for under two seconds
+   15 minutes of the last time it played for you on this device. A row of slot-machine reels spins letters for a second and a half
    while the word keeps changing length (reels slide in and out at both ends); it settles on the right number of letters, then the
-   letters are revealed one at a time from the left, each reel landing on its letter with a little bounce and a flash; the word
-   closes up and flies to its place on the page. About four and a half seconds in all. It plays through (clicks and keys wait), and
+   letters are revealed one at a time from the left, each reel slowing onto its letter with a little bounce and a flash; the word
+   closes up and flies to its place on the page. About five and a half seconds in all. It plays through (clicks and keys wait), and
    it's skipped for reduced motion. */
 var WDGAP=15*60*1000;
 function wdSeen(){var o=store.get("ln_wdi",null),v=o&&o["u:"+S.user];if(!v||typeof v!=="object")return false;var d=Date.now()-(+v.t||0);return v.d===ukDay()&&d>=0&&d<WDGAP}
@@ -3381,19 +3381,19 @@ r.ws.style.transform="translateY("+((r.o-Math.floor(r.o)-1)*CH).toFixed(2)+"px)"
 if(r.stop&&k>=1){r.lk=true;r.ws.style.transform="translateY("+(-CH).toFixed(2)+"px)";r.el.classList.add("lk");if(++locked===n)later(closeUp,240)}});
 raf=requestAnimationFrame(frame)}
 raf=requestAnimationFrame(frame);requestAnimationFrame(function(){el.classList.add("in")});
-/* the word keeps changing length: a reel slides in or out at the front or the end every fifth of a second or so, then from 1.25s
+/* the word keeps changing length: a reel slides in or out at the front or the end every fifth of a second or so, then from 1.1s
    it heads for the real length */
 function wiggle(){if(done||reels.some(function(r){return r.stop}))return;var t=performance.now()-t0,c=reels.length,fr=Math.random()<.5;
-if(t>1250){if(c<n)mk(fr);else if(c>n)rm(fr);if(reels.length!==n)later(wiggle,110);return}
+if(t>1100){if(c<n)mk(fr);else if(c>n)rm(fr);if(reels.length!==n)later(wiggle,110);return}
 if(c<=lo?true:c>=hi?false:Math.random()<.5)mk(fr);else rm(fr);later(wiggle,160+Math.random()*140)}
 later(wiggle,330);
-/* at 1.7s the letters are revealed one at a time from the left: each reel stops quickly on its letter (narrowing or widening to
-   fit it) before the next one does */
-function stopAll(){if(done)return;while(reels.length<n)mk(Math.random()<.5);while(reels.length>n)rm(Math.random()<.5);var st=Math.min(180,1600/n);
+/* at 1.5s the letters are revealed one at a time from the left, unhurried: each reel slows onto its letter (narrowing or widening
+   to fit it), and the next follows about a quarter of a second later */
+function stopAll(){if(done)return;while(reels.length<n)mk(Math.random()<.5);while(reels.length>n)rm(Math.random()<.5);var st=Math.min(300,2400/n);
 reels.forEach(function(r,i){r.el.style.setProperty("--lc","hsl("+(wh+50*i/Math.max(1,n-1)).toFixed(1)+" 78% "+(44-4*i/Math.max(1,n-1)).toFixed(1)+"%)");
-later(function(){if(done)return;var c=T[i],t=performance.now(),k=Math.max(2,Math.round(r.v*.3/BK)),O=Math.floor(r.o)+k;
+later(function(){if(done)return;var c=T[i],t=performance.now(),k=Math.max(3,Math.round(r.v*.6/BK)),O=Math.floor(r.o)+k;
 r.stop={t:t,o0:r.o,O:O,T:c===" "?" ":c,D:BK*(O-r.o)/r.v*1000};r.el.style.width=adv(c).toFixed(1)+"px"},i*st)})}
-later(stopAll,1700);
+later(stopAll,1500);
 /* the letters close up into the word, which flies to where it sits on the page as the backdrop fades */
 function closeUp(){if(done)return;el.classList.add("close");later(fly,300)}
 function fly(){if(done)return;var tg=$(".wotd .wdw");if(!tg){finish();return}var rg=document.createRange();rg.selectNodeContents(tg);var tr=rg.getBoundingClientRect(),rb=row.getBoundingClientRect();
