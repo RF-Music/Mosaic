@@ -11,13 +11,14 @@
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#1b1a1f;--surface:#25242a;--sunk:#141318;--ink:#fff;--mute:#fff;--line:#37353d;--accent:#ebe6e0;--accent-ink:#1b1a1f;--pop:#ff63ad;--pop-ink:#2a0a1c;--bad:#e8837d;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1b1a1f;--surface:#25242a;--sunk:#141318;--ink:#fff;--mute:#fff;--line:#37353d;--accent:#ebe6e0;--accent-ink:#1b1a1f;--pop:#ff63ad;--pop-ink:#2a0a1c;--bad:#e8837d;color-scheme:dark}
-/* Nice: a deep navy ground with amber words (review tiles keep their own white words) */
-:root[data-theme="nice"]{--bg:#0b1533;--surface:#132049;--sunk:#070e24;--ink:#ff9500;--mute:#ff9500;--line:#1f2d5c;--accent:#ff9500;--accent-ink:#0b1533;--pop:#ff63ad;--pop-ink:#2a0a1c;--star:#f08a1d;--bad:#e8837d;color-scheme:dark}
+/* Stars (stored as "nice"): a very deep, dark navy ground with soft light-grey words, the grey of a Song of the Day title (review
+   tiles keep their own white words) */
+:root[data-theme="nice"]{--bg:#030a26;--surface:#0a1438;--sunk:#020619;--ink:#e4e4e7;--mute:#e4e4e7;--line:#16224d;--accent:#e4e4e7;--accent-ink:#030a26;--pop:#ff63ad;--pop-ink:#2a0a1c;--star:#f08a1d;--bad:#e8837d;color-scheme:dark}
 :root[data-theme="nice"] .pl.dk svg,:root[data-theme="nice"] .pt.dk svg,:root[data-theme="nice"] .plr.dk svg{fill:#fff}
 :root[data-theme="nice"] .rrate{--se:rgba(255,255,255,.2)}
 :root[data-theme="nice"] .sdbg{--sdo:.85}
-/* on Nice, words over an artwork's blur are white, never orange: the review tiles (see .rev), the Song of the Day page, whose glow
-   fills the screen behind everything (header included), and Listen (always dark) */
+/* on Stars, words over an artwork's blur are white: the review tiles (see .rev), the Song of the Day page, whose glow fills the
+   screen behind everything (header included), and Listen (always dark) */
 :root[data-theme="nice"] .wrap:has(.sdbg){--ink:#fff;--mute:#fff;color:var(--ink)}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -3272,9 +3273,9 @@ if(rs[0].error||rs[1].error)return false;var by={},days={},en={};accts.forEach(f
 S.sotd={days:days,entries:en,admin:!rs[2].error&&rs[2].data===true};return true}catch(e){return false}}
 /* ---------- Privacy and account: Light or Dark, and deleting your account ---------- */
 var THI={light:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
-dark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',nice:'<span class="thn" aria-hidden="true">😊</span>'};
+dark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',nice:'<span class="thn" aria-hidden="true">⭐</span>'};
 function acctExtras(){return '<h3 class="sdh">Appearance</h3><div class="thsw" role="radiogroup" aria-label="Appearance">'+["light","dark","nice"].map(function(k){
-return '<button type="button" role="radio" aria-checked="'+((document.documentElement.getAttribute("data-theme")||"light")===k)+'" data-thm="'+k+'">'+THI[k]+(k==="light"?"Light":k==="dark"?"Dark":"Nice")+'</button>'}).join("")+'</div>'+
+return '<button type="button" role="radio" aria-checked="'+((document.documentElement.getAttribute("data-theme")||"light")===k)+'" data-thm="'+k+'">'+THI[k]+(k==="light"?"Light":k==="dark"?"Dark":"Stars")+'</button>'}).join("")+'</div>'+
 (S.user?'<h3 class="sdh">Delete account</h3><p class="meta acdel">This deletes your account and everything on it: your reviews, mosaic, likes, comments, messages and follows. It can’t be undone.</p><button type="button" class="btn danger" id="delacct">Delete account</button>':'')}
 function setTheme(t){document.documentElement.setAttribute("data-theme",t);store.set("ln_theme",t);document.querySelectorAll("[data-thm]").forEach(function(b){b.setAttribute("aria-checked",String(b.dataset.thm===t))})}
 function wireAcct(){document.querySelectorAll("[data-thm]").forEach(function(b){b.onclick=function(){setTheme(b.dataset.thm)}});var da=$("#delacct");if(da)da.onclick=openDelAcct}
