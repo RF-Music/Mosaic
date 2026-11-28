@@ -3358,7 +3358,7 @@ function wdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refres
    Like Song of the Day's, it plays when you open the tab and there's a word: always for a new day's word, otherwise not again within
    10 minutes of the last time it played for you on this device (and always the first time after you sign in). A row of slot-machine reels spins letters for a second and a half
    while the word keeps changing length (reels slide in and out at both ends); it settles on the right number of letters, then the
-   letters are revealed one at a time from the left, each reel slowing onto its letter with a little bounce and a flash; the word
+   letters are revealed one at a time in a random order, each reel slowing onto its letter with a little bounce and a flash; the word
    closes up and flies to its place on the page. About five and a half seconds in all. It plays through (clicks and keys wait), and
    it's skipped for reduced motion. */
 var WDGAP=10*60*1000;
@@ -3412,7 +3412,7 @@ reels.forEach(function(r){if(r.lk)return;var k=0;
 if(r.stop){var s=r.stop;k=Math.min(1,(now-s.t)/s.D);r.o=s.o0+(s.O-s.o0)*back(k)}else if(go)r.o+=r.v*dt;
 var w=Math.floor(r.o);while(r.w<w){r.w++;r.a.textContent=r.b.textContent;r.b.textContent=r.stop&&r.w+1===r.stop.O?r.stop.T:rl()}
 r.ws.style.transform="translateY("+((r.o-Math.floor(r.o)-1)*CH).toFixed(2)+"px)";r.el.classList.toggle("fast",go&&(!r.stop||k<.4));
-if(r.stop&&k>=1){r.lk=true;r.ws.style.transform="translateY("+(-CH).toFixed(2)+"px)";r.el.classList.add("lk");wdSfx("stop",reels.indexOf(r),n);if(++locked===n)later(win,260)}});
+if(r.stop&&k>=1){r.lk=true;r.ws.style.transform="translateY("+(-CH).toFixed(2)+"px)";r.el.classList.add("lk");wdSfx("stop",r.rank==null?reels.indexOf(r):r.rank,n);if(++locked===n)later(win,260)}});
 raf=requestAnimationFrame(frame)}
 raf=requestAnimationFrame(frame);requestAnimationFrame(function(){el.classList.add("in")});
 /* the lever is hauled down against its ratchet (a click at every notch, 1.4s), clunks at the bottom and springs back: the moment it
@@ -3425,12 +3425,13 @@ function wiggle(){if(done||reels.some(function(r){return r.stop}))return;var t=p
 if(t>2750){if(c<n)mk(fr);else if(c>n)rm(fr);if(reels.length!==n)later(wiggle,110);return}
 if(c<=lo?true:c>=hi?false:Math.random()<.5)mk(fr);else rm(fr);later(wiggle,160+Math.random()*140)}
 later(wiggle,1800);
-/* at 3.15s the letters are revealed one at a time from the left, unhurried: each reel slows onto its letter (narrowing or widening
-   to fit it) with a clack and a ding, and the next follows about a quarter of a second later */
+/* at 3.15s the letters are revealed one at a time in a random order, unhurried: each reel slows onto its letter (narrowing or
+   widening to fit it) with a clack and a ding that climbs with each one, and the next follows about a quarter of a second later */
 function stopAll(){if(done)return;while(reels.length<n)mk(Math.random()<.5);while(reels.length>n)rm(Math.random()<.5);var st=Math.min(260,2200/n);
-reels.forEach(function(r,i){r.el.style.setProperty("--lc","hsl("+(wh+50*i/Math.max(1,n-1)).toFixed(1)+" 78% "+(44-4*i/Math.max(1,n-1)).toFixed(1)+"%)");
+var ord=reels.map(function(_,i){return i});for(var q=ord.length-1;q>0;q--){var z=Math.random()*(q+1)|0,tq=ord[q];ord[q]=ord[z];ord[z]=tq}
+reels.forEach(function(r,i){r.el.style.setProperty("--lc","hsl("+(wh+50*i/Math.max(1,n-1)).toFixed(1)+" 78% "+(44-4*i/Math.max(1,n-1)).toFixed(1)+"%)");r.rank=ord[i];
 later(function(){if(done)return;var c=T[i],t=performance.now(),k=Math.max(3,Math.round(r.v*.6/BK)),O=Math.floor(r.o)+k;
-r.stop={t:t,o0:r.o,O:O,T:c===" "?" ":c,D:BK*(O-r.o)/r.v*1000};r.el.style.width=adv(c).toFixed(1)+"px"},i*st)})}
+r.stop={t:t,o0:r.o,O:O,T:c===" "?" ":c,D:BK*(O-r.o)/r.v*1000};r.el.style.width=adv(c).toFixed(1)+"px"},ord[i]*st)})}
 later(stopAll,3150);
 /* the word's in: the frame lights up, the glow swells and it chimes; then the machine melts away, the letters close up into the
    word, and it flies to where it sits on the page as the backdrop fades */
@@ -3530,11 +3531,11 @@ function randomFlip(){if(!flipping||done||pool.length<2)return;var t=T[Math.floo
 var u=amzPick(T,t,pool,G.cols);if(!u||u===t.art)return;var im=new Image();t.fl=true;t.next=u;
 im.onload=function(){t.next="";if(done||!flipping){t.fl=false;return}im.className="nf";flip(t,im,Math.random()<.5?"X":"Y");t.art=u;later(function(){t.fl=false},800)};
 im.onerror=function(){t.fl=false;t.next=""};im.src=amzArt(u)}
-/* about 11 tiles mid-turn at any moment (each turn takes 0.75s), for 2.3 seconds; then a beat while the last ones settle, and the reveal */
+/* about 11 tiles mid-turn at any moment (each turn takes 0.75s), for 4.8 seconds; then a beat while the last ones settle, and the reveal */
 iv=setInterval(randomFlip,65);
 requestAnimationFrame(function(){el.classList.add("in")});
-later(function(){flipping=false;clearInterval(iv)},2300);
-later(reveal,3100);
+later(function(){flipping=false;clearInterval(iv)},4800);
+later(reveal,5600);
 /* one more tile, near the middle, turns over to today's song */
 function reveal(){if(done)return;var cx=W/2,cy=H/2,best=null,bd=1e18;
 T.forEach(function(t){var q=t.q,dx=q.x+q.w/2-cx,dy=q.y+q.h/2-cy,d=dx*dx+dy*dy+Math.random()*q.w*q.w*8;if(d<bd){bd=d;best=t}});
