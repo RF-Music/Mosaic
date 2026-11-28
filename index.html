@@ -13,7 +13,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="dark"]{--bg:#1b1a1f;--surface:#25242a;--sunk:#141318;--ink:#fff;--mute:#fff;--line:#37353d;--accent:#ebe6e0;--accent-ink:#1b1a1f;--pop:#ff63ad;--pop-ink:#2a0a1c;--bad:#e8837d;color-scheme:dark}
 /* Evening (stored as "nice"): a very deep, dark navy ground with soft light-grey words, the grey of a Song of the Day title (review
    tiles keep their own white words) */
-:root[data-theme="nice"]{--bg:#030a26;--surface:#0a1438;--sunk:#020619;--ink:#e4e4e7;--mute:#e4e4e7;--line:#16224d;--accent:#e4e4e7;--accent-ink:#030a26;--pop:#ff63ad;--pop-ink:#2a0a1c;--star:#f08a1d;--bad:#e8837d;color-scheme:dark}
+:root[data-theme="nice"]{--bg:#00031a;--surface:#060d30;--sunk:#00020f;--ink:#e4e4e7;--mute:#e4e4e7;--line:#111a46;--accent:#e4e4e7;--accent-ink:#00031a;--pop:#ff63ad;--pop-ink:#2a0a1c;--star:#f08a1d;--bad:#e8837d;color-scheme:dark}
 :root[data-theme="nice"] .pl.dk svg,:root[data-theme="nice"] .pt.dk svg,:root[data-theme="nice"] .plr.dk svg{fill:#fff}
 :root[data-theme="nice"] .rrate{--se:rgba(255,255,255,.2)}
 :root[data-theme="nice"] .sdbg{--sdo:.85}
@@ -112,6 +112,15 @@ nav button[aria-current="true"]{color:var(--ink);border-color:var(--pop)}
 .menu .box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 10px 26px rgba(0,0,0,.3)}
 .menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:8px 10px;font-size:14px;font-weight:400;cursor:pointer}
 .menu button:hover,.menu button:focus-visible{background:var(--line)}
+.menu button.mlater{display:flex;align-items:center;gap:10px}
+.mbk{display:flex;align-items:center;margin-left:auto;padding-right:2px}
+.mbk svg{width:15px;height:15px;margin-left:-6px;stroke:rgba(0,0,0,.25);stroke-width:1.2;stroke-linejoin:round;transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.mbk svg:nth-child(1){fill:#ff63ad;transform:rotate(-14deg) translateY(1px)}
+.mbk svg:nth-child(2){fill:#c66fd8;transform:translateY(-1px)}
+.mbk svg:nth-child(3){fill:#8b6cff;transform:rotate(14deg) translateY(1px)}
+.mlater:hover .mbk svg:nth-child(1){transform:rotate(-24deg) translate(-3px,1px)}
+.mlater:hover .mbk svg:nth-child(2){transform:translateY(-3px)}
+.mlater:hover .mbk svg:nth-child(3){transform:rotate(24deg) translate(3px,1px)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
 /* the Good to know page (once called Vapids): "All genres" opens every genre in columns; under it, the box to suggest a missing one */
 .vapt{display:flex;align-items:center;gap:8px;width:100%;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
@@ -1849,7 +1858,10 @@ function toggleLater(t,done){var add=!inLater(t),prev=S.later.slice(),it=laterIt
 S.later=add?[it].concat(S.later):S.later.filter(function(x){return lkey(x)!==k});
 var fin=function(){done();syncLaterCount()};fin();
 api.setLater(it,add,prev).then(function(res){if(res&&res.error){S.later=prev;toast("Couldn't update your listen later list. Try again.")}fin()})}
-function syncLaterCount(){var b=document.querySelector('.menu [data-tab="later"]');if(b)b.innerHTML="Listen later"+(S.later.length?' <span class="meta">'+S.later.length+'</span>':"")}
+/* the menu's Listen later: the count, and a little fanned stack of bookmarks on the far right (they spread a touch on hover) */
+var BMK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg>';
+function laterMenuHTML(){return '<span>Listen later'+(S.later.length?' <span class="meta">'+S.later.length+'</span>':'')+'</span><span class="mbk" aria-hidden="true">'+BMK+BMK+BMK+'</span>'}
+function syncLaterCount(){var b=document.querySelector('.menu [data-tab="later"]');if(b)b.innerHTML=laterMenuHTML()}
 function laterInner(on){return ico("bm")+'<span>'+(on?"On your list":"Listen later")+'</span>'}
 function laterBtn(s){var on=inLater(s);return '<button type="button" class="btn ghost later-btn'+(on?' on':'')+'" id="slater" aria-pressed="'+on+'">'+laterInner(on)+'</button>'}
 function syncSongLater(){var b=$("#slater");if(!b||!S.song)return;var on=inLater(S.song);b.setAttribute("aria-pressed",String(on));b.classList.toggle("on",on);b.innerHTML=laterInner(on)}
@@ -2986,7 +2998,7 @@ else{body=(prof?'<section class="prof ig"><div class="pmain"><h2 class="pnm"><sp
 $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav>'+(S.wotdOK?'<button data-tab="wotd" aria-current="'+(S.tab==="wotd")+'">Word of the Day</button>':'')+(S.sotdOK?'<button data-tab="sotd" aria-current="'+(S.tab==="sotd")+'">Song of the Day</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+'</nav>'+
 '<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to tile" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>'+
 '<div class="right"><div class="mew"><button class="me" aria-haspopup="menu" aria-current="'+mcur+'" aria-label="Your account menu">'+avatar(a)+'<span class="nm">'+nm+'</span></button>'+
-'<div class="menu"><div class="box" role="menu"><button role="menuitem" data-tab="profile">My profile</button>'+(S.laterOK?'<button role="menuitem" data-tab="later">Listen later'+(S.later.length?' <span class="meta">'+S.later.length+'</span>':'')+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr><button role="menuitem" data-tab="vapids">Good to know</button></div></div></div>'+
+'<div class="menu"><div class="box" role="menu"><button role="menuitem" data-tab="profile">My profile</button>'+(S.laterOK?'<button role="menuitem" class="mlater" data-tab="later">'+laterMenuHTML()+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr><button role="menuitem" data-tab="vapids">Good to know</button></div></div></div>'+
 '<div class="ibw"><button class="ib" id="nb" aria-label="Notifications" aria-expanded="false">'+bell+(unread?'<i class="dot"></i>':'')+'</button><div class="pop" id="np" hidden><h3>Notifications</h3>'+notesHTML+'</div></div>'+
 (S.msgOK?'<div class="ibw"><button class="ib" id="mb" type="button" aria-label="Messages'+(munread?', '+munread+' unread':'')+'" aria-current="'+(S.tab==="msgs")+'">'+chat+(munread?'<i class="mbn" aria-hidden="true">'+(munread>9?"9+":munread)+'</i>':'')+'</button></div>':'')+'</div></header>'+body+'</div>';
 var mew=$(".mew");if(S.shut){mew.classList.add("shut");S.shut=false}
@@ -3280,7 +3292,7 @@ if(rs[0].error||rs[1].error)return false;var by={},days={},en={};accts.forEach(f
 S.sotd={days:days,entries:en,admin:!rs[2].error&&rs[2].data===true};return true}catch(e){return false}}
 /* ---------- Privacy and account: Light or Dark, and deleting your account ---------- */
 var THI={light:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
-dark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',nice:'<span class="thn" aria-hidden="true">⭐</span>'};
+dark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',nice:''};
 function acctExtras(){return '<h3 class="sdh">Appearance</h3><div class="thsw" role="radiogroup" aria-label="Appearance">'+["light","dark","nice"].map(function(k){
 return '<button type="button" role="radio" aria-checked="'+((document.documentElement.getAttribute("data-theme")||"light")===k)+'" data-thm="'+k+'">'+THI[k]+(k==="light"?"Light":k==="dark"?"Dark":"Evening")+'</button>'}).join("")+'</div>'+
 (S.user?'<h3 class="sdh">Delete account</h3><p class="meta acdel">This deletes your account and everything on it: your reviews, mosaic, likes, comments, messages and follows. It can’t be undone.</p><button type="button" class="btn danger" id="delacct">Delete account</button>':'')}
