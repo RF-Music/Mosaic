@@ -124,26 +124,71 @@ nav button[aria-current="true"]{color:var(--ink);border-color:var(--pop)}
 .vapsug{margin:0 0 18px}
 .vapw{margin-top:0}
 .vapl{margin-top:0}
-/* Word of the Day intro (wdIntro): a row of slot-machine reels over the page's backdrop, which fades away as the word flies home */
+/* Word of the Day intro (wdIntro): a big, cocky Vegas slot machine on a dark casino floor with light rays turning behind it. A hot
+   red cabinet in thick gold trim with chasing bulbs, "★ Word of the Day ★" lit up on its marquee, reels behind dark glass with a
+   pink pay line, and a big chrome lever with a red ball that's pulled to set them spinning. When the word lands: JACKPOT in gold,
+   the bulbs strobe, coins burst out, then the machine melts away and the word flies home. Sizes are in em of the machine (from F) */
 #wdi{position:fixed;inset:0;z-index:600;overflow:hidden;cursor:default;opacity:0;transition:opacity .25s ease}
 #wdi.in{opacity:1}
 #wdi.gone{opacity:0;transition:opacity .25s ease}
-#wdi .wdib{position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 45%,hsl(var(--wh) 80% 62% / .24),transparent 70%),var(--bg);transition:opacity .65s ease .05s}
+#wdi .wdib{position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 44%,rgba(255,196,90,.2),transparent 65%),radial-gradient(90% 60% at 50% 112%,rgba(255,45,111,.24),transparent 60%),#0c0611;transition:opacity .65s ease .05s}
+#wdi .wdry{position:absolute;left:50%;top:47%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;opacity:.6;pointer-events:none;
+background:repeating-conic-gradient(from 0deg,rgba(255,214,120,.1) 0deg 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 52%);mask:radial-gradient(circle,#000 0,transparent 52%);
+animation:wdry 26s linear infinite;transition:opacity .6s,filter .6s}
+#wdi.win .wdry{opacity:1;filter:brightness(2)}
+#wdi.out .wdry,#wdi.close .wdry{opacity:0}
+@keyframes wdry{to{transform:rotate(360deg)}}
 #wdi.out .wdib{opacity:0}
-#wdi .wdic{position:absolute;left:50%;top:45%;display:flex;flex-direction:column;align-items:center;gap:22px;transform:translate(-50%,-50%)}
-#wdi .wdik{margin:0;color:var(--mute);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;transition:opacity .35s}
-#wdi.out .wdik,#wdi.close .wdik{opacity:0}
+#wdi .wdic{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%)}
+#wdi .wdm{position:relative;z-index:0;display:flex;flex-direction:column;align-items:center;padding:.24em .2em .16em;margin-right:.7em}
+#wdi .wdm::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:.28em;background:linear-gradient(180deg,#ff5b93,#d4004f 48%,#7a0030);
+box-shadow:0 0 0 .04em #ffe58a,0 0 0 .08em #c9921c,0 0 0 .1em #6b4300,0 .35em .9em -.1em rgba(0,0,0,.75),0 0 1.3em rgba(255,60,120,.4),inset 0 .05em .07em rgba(255,255,255,.5),inset 0 -.06em .1em rgba(0,0,0,.35);transition:opacity .35s,box-shadow .3s}
+#wdi.win .wdm::before{box-shadow:0 0 0 .04em #fff1b3,0 0 0 .08em #ffc93c,0 0 0 .1em #6b4300,0 0 1.6em .3em rgba(255,200,80,.7),inset 0 .05em .07em rgba(255,255,255,.5),inset 0 -.06em .1em rgba(0,0,0,.35)}
+#wdi .wdjp{position:absolute;left:50%;bottom:100%;z-index:3;transform:translate(-50%,-.62em) scale(.3);opacity:0;font-size:.62em;font-weight:900;letter-spacing:.06em;line-height:1;white-space:nowrap;
+background:linear-gradient(180deg,#fff8d6,#ffd84d 44%,#e39a00 56%,#ffe58a);-webkit-background-clip:text;background-clip:text;color:transparent;
+filter:drop-shadow(0 .04em 0 #7a4a00) drop-shadow(0 0 .3em rgba(255,200,80,.85));pointer-events:none;transition:opacity .3s}
+#wdi.win .wdjp{animation:wdjp .55s cubic-bezier(.3,1.6,.5,1) forwards,wdjq .5s ease-in-out .55s infinite alternate}
+@keyframes wdjp{to{opacity:1;transform:translate(-50%,-.62em) scale(1)}}
+@keyframes wdjq{from{opacity:1;transform:translate(-50%,-.62em) scale(1) rotate(-2deg)}to{opacity:1;transform:translate(-50%,-.62em) scale(1.06) rotate(2deg)}}
+#wdi.close .wdjp{animation:none;opacity:0;transform:translate(-50%,-.62em) scale(1)}
+#wdi .wdco{position:absolute;left:50%;top:50%;z-index:4;width:.22em;height:.22em;margin:-.11em;border-radius:50%;opacity:0;pointer-events:none;
+background:radial-gradient(circle at 35% 30%,#fff7cc,#ffd24a 42%,#c08400 75%);box-shadow:0 0 .14em rgba(255,210,80,.9);animation:wdco 1.3s cubic-bezier(.25,.6,.4,1) var(--d,0ms) forwards}
+@keyframes wdco{0%{opacity:1;transform:translate(0,0) rotateY(0) scale(.5)}42%{opacity:1;transform:translate(calc(var(--dx)*.6),var(--up)) rotateY(calc(var(--rot)*.5)) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dn)) rotateY(var(--rot)) scale(.9)}}
+#wdi .wdmk{position:absolute;left:50%;top:0;z-index:2;transform:translate(-50%,-55%);padding:.45em 1.2em;border-radius:999px;background:linear-gradient(#2b0f3a,#150820);
+box-shadow:0 0 0 .14em #ffe58a,0 0 0 .28em #c9921c,0 0 1.6em rgba(255,196,80,.55);font-size:max(12px,.15em);font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#ffd970;
+text-shadow:0 0 .6em rgba(255,200,80,.95);white-space:nowrap;transition:opacity .3s}
+#wdi.win .wdmk{animation:wdfl .13s steps(1) infinite}
+#wdi .wdbu{display:block;align-self:stretch;height:.13em;margin:.03em .04em;transition:opacity .3s;
+background:radial-gradient(circle,#fff9dc 0 30%,transparent 36%) 0 50%/.26em 100% repeat-x,radial-gradient(circle,rgba(255,226,140,.3) 0 30%,transparent 36%) 0 50%/.13em 100% repeat-x;
+filter:drop-shadow(0 0 .05em rgba(255,214,102,1));animation:wdch .26s steps(1) infinite}
+#wdi .wdbd{animation-direction:reverse}
+@keyframes wdch{50%{background-position:.13em 50%,0 50%}}
+#wdi.win .wdbu{animation:wdfl .13s steps(1) infinite}
+@keyframes wdfl{50%{opacity:.3}}
+#wdi .wdmw{position:relative;z-index:0;padding:.05em .04em}
+#wdi .wdmw::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:.1em;background:linear-gradient(#120d1b,#241935);box-shadow:inset 0 .04em .12em rgba(0,0,0,.85),0 0 0 .02em rgba(0,0,0,.35);transition:opacity .35s}
+#wdi .wdpl{position:absolute;left:.06em;right:.06em;top:50%;z-index:2;height:.025em;margin-top:-.0125em;background:linear-gradient(90deg,transparent,var(--pop) 12%,var(--pop) 88%,transparent);opacity:.5;pointer-events:none;transition:opacity .3s}
 #wdi .wdir{display:flex;align-items:center;font-weight:700;line-height:1.2;white-space:nowrap;transition:transform .7s cubic-bezier(.45,0,.2,1)}
-#wdi .wdr{position:relative;display:block;flex:none;height:1.2em;margin:0 .045em;overflow:hidden;border-radius:.12em;background:var(--surface);
-box-shadow:inset 0 .05em .14em rgba(0,0,0,.2),0 0 0 1px var(--line);transition:width .28s cubic-bezier(.2,.8,.2,1),margin .3s,opacity .28s,background-color .35s,box-shadow .35s}
-#wdi .wds{display:flex;flex-direction:column;will-change:transform}
-#wdi .wds i{display:block;height:1.2em;font-style:normal;line-height:1.2em;text-align:center;color:var(--ink)}
+#wdi .wdr{position:relative;display:block;flex:none;height:1.2em;margin:0 .03em;overflow:hidden;border-radius:.08em;transition:width .28s cubic-bezier(.2,.8,.2,1),margin .3s,opacity .28s}
+#wdi .wdr::before{content:"";position:absolute;inset:0;background:linear-gradient(#cdc8d6,#fff 22%,#fff 78%,#cdc8d6);box-shadow:inset 0 0 0 .012em rgba(0,0,0,.25);transition:opacity .35s}
+#wdi .wds{position:relative;display:flex;flex-direction:column;will-change:transform}
+#wdi .wds i{display:block;height:1.2em;font-style:normal;line-height:1.2em;text-align:center;color:#1b1a1f}
 #wdi .wdr.fast .wds{filter:blur(.7px)}
-#wdi .wdr.fast i{text-shadow:0 -.24em 0 color-mix(in srgb,var(--ink) 22%,transparent),0 .24em 0 color-mix(in srgb,var(--ink) 22%,transparent)}
+#wdi .wdr.fast i{text-shadow:0 -.24em 0 rgba(27,26,31,.22),0 .24em 0 rgba(27,26,31,.22)}
 #wdi .wdr.lk i{color:var(--lc);transition:color .25s}
-#wdi .wdr.lk{animation:wdlk .45s ease-out}
-@keyframes wdlk{from{box-shadow:0 0 0 2px var(--pop),0 0 28px color-mix(in srgb,var(--pop) 70%,transparent)}}
-#wdi.close .wdr{margin:0;background:transparent;box-shadow:none;animation:none}
+#wdi .wdr.lk::before{animation:wdlk .45s ease-out}
+@keyframes wdlk{from{box-shadow:inset 0 0 0 .035em var(--pop),0 0 .25em var(--pop)}}
+#wdi .wdlv{position:absolute;left:100%;top:50%;width:.7em;height:0;margin-left:.06em;pointer-events:none;transition:opacity .3s}
+#wdi .wdlm{position:absolute;left:0;top:-.28em;width:.3em;height:.56em;border-radius:0 .14em .14em 0;background:linear-gradient(#fbfaff,#b9b5c4 45%,#6c6878);box-shadow:0 .03em .08em rgba(0,0,0,.55),inset 0 .02em .02em #fff}
+#wdi .wdla{position:absolute;left:.22em;bottom:0;width:.12em;height:1.35em;margin-left:-.06em;border-radius:.06em;background:linear-gradient(90deg,#77737f,#fdfcff 42%,#9c98a6 60%,#5f5b69);box-shadow:0 0 .04em rgba(0,0,0,.4);transform-origin:50% 100%}
+#wdi .wdlb{position:absolute;left:.22em;top:-1.35em;width:.52em;height:.52em;margin:-.26em 0 0 -.26em;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 6%,#ffb3c3 14%,#ee1d4a 46%,#7c0420 88%);box-shadow:0 .05em .12em rgba(0,0,0,.55),0 0 .3em rgba(255,40,90,.45)}
+#wdi.pull .wdla{animation:wdpa .95s cubic-bezier(.3,.7,.4,1)}
+#wdi.pull .wdlb{animation:wdpb .95s cubic-bezier(.3,.7,.4,1)}
+@keyframes wdpa{0%{transform:scaleY(1)}32%{transform:scaleY(-.9)}48%{transform:scaleY(-.9)}72%{transform:scaleY(.2)}88%{transform:scaleY(1.08)}100%{transform:scaleY(1)}}
+@keyframes wdpb{0%{transform:translateY(0) scale(1)}16%{transform:translateY(1.35em) scale(1.3)}32%{transform:translateY(2.57em) scale(1)}48%{transform:translateY(2.57em) scale(1)}72%{transform:translateY(1.08em) scale(1.25)}88%{transform:translateY(-.11em) scale(1)}100%{transform:translateY(0) scale(1)}}
+#wdi.close .wdm::before,#wdi.close .wdmw::before,#wdi.close .wdr::before,#wdi.close .wdmk,#wdi.close .wdbu,#wdi.close .wdlv,#wdi.close .wdpl{opacity:0}
+#wdi.close .wdr{margin:0}
+#wdi.close .wdr.lk::before{animation:none}
 .wotd .wdw.wdhide{visibility:hidden}
 /* Word of the Day: the word big and in its own colours on a card, what it means under it, then the reviews that use it */
 .wotd .sdhd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -192,23 +237,6 @@ background:linear-gradient(90deg,hsl(var(--wh) 78% 44%),hsl(calc(var(--wh) + 50)
 .vapx:hover,.vapx:focus-visible{background:var(--line);color:var(--ink)}
 .vapfh{margin:20px 0 4px;font-size:13px;font-weight:600;color:var(--mute)}
 .vapfh span{margin-left:4px;font-weight:500}
-/* the word bank */
-.vapwb{padding:12px 2px 18px;border-bottom:1px solid var(--line)}
-.vapwb[hidden]{display:none}
-.vapwb>.meta{margin:0;font-size:14px}
-.ewh{display:block;width:min(100%,600px);height:auto;margin:14px auto 22px;font-family:inherit;overflow:visible}
-.ewh path{fill:color-mix(in srgb,var(--h) 24%,var(--surface));stroke:var(--bg);stroke-width:2.5;transition:fill .15s}
-.ewh .e2 path{fill:color-mix(in srgb,var(--h) 46%,var(--surface))}
-.ewh .e1 path{fill:color-mix(in srgb,var(--h) 78%,var(--surface))}
-.ewh .ew:hover path,.ewh .ew.on path{fill:color-mix(in srgb,var(--h) 92%,var(--surface))}
-.ewh text{fill:var(--ink);text-anchor:middle;dominant-baseline:central;font-weight:500;pointer-events:none}
-.ewh .e1 text,.ewh .ew:hover text,.ewh .ew.on text{fill:#18171c}
-.ewh .e1 text{font-weight:700}
-.ebl{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px 28px}
-.ebg h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:15px}
-.ebg h4::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--h)}
-.ebg ul{margin:0;padding:0;list-style:none;font-size:14px;line-height:1.8;color:var(--mute)}
-.ebg li b{color:var(--ink);font-weight:600}
 .vapl>svg:first-child{flex:none;width:17px;height:17px}
 .vapsug label{display:block;margin-bottom:8px;font-size:14px;color:var(--mute)}
 .vaprow{display:flex;gap:8px}
@@ -1818,40 +1846,15 @@ function laterInner(on){return ico("bm")+'<span>'+(on?"On your list":"Listen lat
 function laterBtn(s){var on=inLater(s);return '<button type="button" class="btn ghost later-btn'+(on?' on':'')+'" id="slater" aria-pressed="'+on+'">'+laterInner(on)+'</button>'}
 function syncSongLater(){var b=$("#slater");if(!b||!S.song)return;var on=inLater(S.song);b.setAttribute("aria-pressed",String(on));b.classList.toggle("on",on);b.innerHTML=laterInner(on)}
 /* Good to know (once called Vapids): every genre the site accepts, behind "All genres", and a box to suggest one that's missing (kept in genre_suggestions for a look) */
-/* ---------- the word bank: feelings to reach for when you write a review. Six core feelings, each with its shades and finer shades
-   (the classic layout of feeling wheels, after Parrott's grouping of emotions), drawn as a wheel and listed in full below it. Click
-   any word, on the wheel or in the list, for what it means ---------- */
-var EMO=[["Joy","#f2c14e",[["Content","Pleased","Satisfied"],["Happy","Amused","Delighted"],["Cheerful","Jovial","Blissful"],["Proud","Triumphant","Illustrious"],["Optimistic","Eager","Hopeful"],["Enthusiastic","Excited","Zeal"],["Elation","Euphoric","Jubilation"],["Enthralled","Enchanted","Rapture"]]],
-["Love","#ff7eb6",[["Affectionate","Romantic","Fondness"],["Longing","Sentimental","Attracted"],["Desire","Passion","Infatuation"],["Tenderness","Caring","Compassionate"],["Peaceful","Relieved","Satisfied"]]],
-["Surprise","#36c5bd",[["Stunned","Shocked","Dismayed"],["Confused","Disillusioned","Perplexed"],["Amazed","Astonished","Awe-struck"],["Overcome","Speechless","Astounded"],["Moved","Stimulated","Touched"]]],
-["Sadness","#5f8dff",[["Suffering","Agony","Hurt"],["Sadness","Depressed","Sorrow"],["Disappointed","Dismayed","Displeased"],["Shameful","Regretful","Guilty"],["Neglected","Isolated","Lonely"],["Despair","Grief","Powerless"]]],
-["Fear","#9b7bff",[["Scared","Frightened","Helpless"],["Terror","Panic","Hysterical"],["Insecure","Inferior","Inadequate"],["Nervous","Worried","Anxious"],["Horror","Mortified","Dread"]]],
-["Anger","#ff7059",[["Rage","Hate","Hostile"],["Exasperated","Agitated","Frustrated"],["Irritable","Annoyed","Aggravated"],["Envy","Resentful","Jealous"],["Disgust","Contempt","Revolted"]]]];
-function emoCount(){var o={};EMO.forEach(function(c){o[c[0].toLowerCase()]=1;c[2].forEach(function(s){s.forEach(function(w){o[w.toLowerCase()]=1})})});return Object.keys(o).length}
-/* the wheel: the core feelings in the middle ring, their shades next, the finer shades round the edge; every finer shade gets the
-   same slice, so a feeling with more shades takes more of the wheel. Words run along the radius, turned so none is upside down */
-function emoWheel(){if(emoWheel.s)return emoWheel.s;var n=0,a=0,C=500,R=[58,185,345,496],h=[];EMO.forEach(function(c){n+=c[2].length*2});var step=360/n;
-function pt(r,d){var t=d*Math.PI/180;return [C+r*Math.sin(t),C-r*Math.cos(t)]}
-function f(p){return p[0].toFixed(1)+" "+p[1].toFixed(1)}
-function seg(r0,r1,a0,a1){var L=a1-a0>180?1:0;return "M"+f(pt(r1,a0))+"A"+r1+" "+r1+" 0 "+L+" 1 "+f(pt(r1,a1))+"L"+f(pt(r0,a1))+"A"+r0+" "+r0+" 0 "+L+" 0 "+f(pt(r0,a0))+"Z"}
-function word(w,cls,col,r0,r1,a0,a1,fs){var m=(a0+a1)/2,p=pt((r0+r1)/2,m),rot=m<180?m-90:m+90;
-return '<g class="dw ew '+cls+'" style="--h:'+col+'"><path d="'+seg(r0,r1,a0,a1)+'"/><text x="'+p[0].toFixed(1)+'" y="'+p[1].toFixed(1)+'" font-size="'+fs+'" transform="rotate('+rot.toFixed(2)+' '+f(p)+')">'+esc(w)+'</text></g>'}
-EMO.forEach(function(c){var a0=a;c[2].forEach(function(s){var b0=a;s.slice(1).forEach(function(t){h.push(word(t,"e3",c[1],R[2],R[3],a,a+step,18));a+=step});h.push(word(s[0],"e2",c[1],R[1],R[2],b0,a,20))});h.push(word(c[0],"e1",c[1],R[0],R[1],a0,a,25))});
-return emoWheel.s='<svg class="ewh" viewBox="0 0 1000 1000" role="img" aria-label="Wheel of feelings: '+EMO.map(function(c){return c[0]}).join(", ")+'">'+h.join("")+'</svg>'}
-function emoList(){return '<div class="ebl">'+EMO.map(function(c){return '<div class="ebg" style="--h:'+c[1]+'"><h4><span class="dw">'+esc(c[0])+'</span></h4><ul>'+
-c[2].map(function(s){return '<li><b class="dw">'+esc(s[0])+'</b> '+s.slice(1).map(function(t){return '<span class="dw">'+esc(t.toLowerCase())+'</span>'}).join(" · ")+'</li>'}).join("")+'</ul></div>'}).join("")+'</div>'}
 function vapidsView(){var gs=GLIST.slice().sort(function(a,b){return (/^\d/.test(a)-/^\d/.test(b))||(a<b?-1:1)});
 return '<section class="page vapp"><h2>Good to know</h2><button type="button" class="vapt" id="vapt" aria-expanded="'+(!!S.vapOpen)+'" aria-controls="vapgb">All genres <span class="meta">'+gs.length+'</span><svg class="vapc" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+
 /* opening All genres shows the box to suggest one first, then every genre */
 '<div class="vapgb" id="vapgb"'+(S.vapOpen?'':' hidden')+'><form class="vapsug" id="vapsug"><label for="vapin">Can’t find a genre? Suggest one and we’ll look at adding it.</label><div class="vaprow"><input id="vapin" maxlength="40" placeholder="Suggest a genre" autocomplete="off" enterkeyhint="send"><button class="btn" type="submit">Suggest</button></div></form>'+
 '<ul class="vapgl" id="vapgl">'+gs.map(function(g){return '<li>'+esc(g)+'</li>'}).join("")+'</ul></div>'+
-'<button type="button" class="vapt vapw" id="vapw" aria-expanded="'+(!!S.ebOpen)+'" aria-controls="vapwb">Word bank <span class="meta">'+emoCount()+' feelings</span><svg class="vapc" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+
-'<div class="vapwb" id="vapwb"'+(S.ebOpen?'':' hidden')+'><p class="meta">Words for how a song makes you feel. Click one for what it means.</p>'+emoWheel()+emoList()+'</div>'+
 '<button type="button" class="vapt vapw" id="vapf" aria-expanded="'+(!!S.ffOpen)+'" aria-controls="vapfb">Future features <span class="meta">'+featCount()+'</span><svg class="vapc" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+
 '<div class="vapgb" id="vapfb"'+(S.ffOpen?'':' hidden')+'>'+featBody()+'</div>'+
 (S.user&&acct(S.user)?'<button type="button" class="vapt vapl" data-life="'+esc(S.user)+'">'+GRIDI+'Lifetime mosaic<svg class="vapc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>':'')+'</section>'}
 function wireVapids(){var t=$("#vapt");if(!t)return;t.onclick=function(){var l=$("#vapgb"),o=l.hidden;l.hidden=!o;S.vapOpen=o;t.setAttribute("aria-expanded",String(o))};
-var wb=$("#vapw");if(wb)wb.onclick=function(){var l=$("#vapwb"),o=l.hidden;l.hidden=!o;S.ebOpen=o;wb.setAttribute("aria-expanded",String(o))};
 var fb=$("#vapf");if(fb)fb.onclick=function(){var l=$("#vapfb"),o=l.hidden;l.hidden=!o;S.ffOpen=o;fb.setAttribute("aria-expanded",String(o))};wireFeat();
 if(!S.featOK||S.featFor!==(S.uid||S.user||""))featLoad();
 $("#vapsug").onsubmit=function(e){e.preventDefault();var inp=$("#vapin"),raw=inp.value.trim(),g=fold(raw).replace(/\s+/g," ").trim();if(g.length<2){toast("Type the genre you’d like added");return}
@@ -3354,11 +3357,27 @@ var WDGAP=15*60*1000;
 function wdSeen(){var o=store.get("ln_wdi",null),v=o&&o["u:"+S.user];if(!v||typeof v!=="object")return false;var d=Date.now()-(+v.t||0);return v.d===ukDay()&&d>=0&&d<WDGAP}
 function maybeWdIntro(){var w=S.wotd&&S.wotd.days[ukDay()];if(!w||!S.user||S.tab!=="wotd"||wdSeen()||amzCalm()||document.getElementById("wdi")||!$(".wotd .wdw"))return;
 var o=store.get("ln_wdi",{})||{};o["u:"+S.user]={t:Date.now(),d:ukDay()};store.set("ln_wdi",o);wdIntro(w)}
+/* the machine's sounds, made on the spot with Web Audio (nothing to download): the lever's ratchet and clunk, the reels ticking as
+   they spin, a clack and a rising ding as each letter lands, and a little jackpot chime at the end. Kept quiet */
+var WDA=null;
+function wdSnd(){try{if(!WDA){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;var c=new C(),m=c.createGain(),b=c.createBuffer(1,c.sampleRate/2,c.sampleRate),d=b.getChannelData(0);
+for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;m.gain.value=.5;m.connect(c.destination);WDA={c:c,m:m,nz:b}}if(WDA.c.state==="suspended")WDA.c.resume();return WDA}catch(e){return null}}
+function wdNoise(A,t,dur,f,q,g,type){var s=A.c.createBufferSource(),b=A.c.createBiquadFilter(),v=A.c.createGain();s.buffer=A.nz;b.type=type||"bandpass";b.frequency.value=f;b.Q.value=q||1;
+v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(b);b.connect(v);v.connect(A.m);s.start(t,Math.random()*.3);s.stop(t+dur+.03)}
+function wdTone(A,t,f,dur,g,type,f2){var o=A.c.createOscillator(),v=A.c.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v);v.connect(A.m);o.start(t);o.stop(t+dur+.03)}
+function wdSfx(k,i,n){var A=WDA;if(!A||A.c.state!=="running")return;var t=A.c.currentTime+.005;
+if(k==="pull"){for(var j=0;j<6;j++)wdNoise(A,t+j*.048,.012,2600,6,.3);wdTone(A,t+.3,150,.18,.5,"sine",50);wdNoise(A,t+.3,.1,420,.8,.55,"lowpass")}
+else if(k==="tick")wdNoise(A,t,.006,3400,8,.1*(i||1));
+else if(k==="stop"){wdNoise(A,t,.035,1500,2,.4,"lowpass");wdTone(A,t,190,.08,.28,"sine",90);
+var sc=[0,2,4,7,9,12,14,16,19,21,24],s=sc[Math.min(sc.length-1,Math.round(i*(sc.length-1)/Math.max(1,n-1)))];wdTone(A,t+.012,660*Math.pow(2,s/12),.45,.12,"triangle")}
+else if(k==="win"){[0,4,7,12,16].forEach(function(s,j){wdTone(A,t+j*.075,523.25*Math.pow(2,s/12),.6,.13,"triangle")});wdTone(A,t+.4,1046.5,1,.07,"sine");
+for(var c=0;c<12;c++){var tc=t+.32+c*.055+Math.random()*.03;wdTone(A,tc,2200+Math.random()*1400,.22,.045,"sine");wdNoise(A,tc,.02,6000,3,.05)}}}
 function wdIntro(word){try{window.scrollTo(0,0)}catch(e){}
-var pw=$(".wotd .wdw");if(!pw)return;S.wdIntroOn=true;pw.classList.add("wdhide");
+var pw=$(".wotd .wdw");if(!pw)return;S.wdIntroOn=true;pw.classList.add("wdhide");wdSnd();
 var W=innerWidth,H=innerHeight,T=Array.from(word),n=T.length,cs=getComputedStyle(pw),fam=cs.fontFamily,pf=parseFloat(cs.fontSize)||60,lsE=(parseFloat(cs.letterSpacing)||0)/pf,
-F=Math.max(26,Math.min(128,W*.88/((n+3)*.64),H*.18)),CH=F*1.2,SPW=F*.64,wh=hue(word),AZ="abcdefghijklmnopqrstuvwxyz",
-el=document.createElement("div"),timers=[],done=false,raf=0,reels=[],t0=performance.now(),locked=0,
+F=Math.max(24,Math.min(122,W*.84/((n+3)*.73+1.45),H*.16)),CH=F*1.2,SPW=F*.64,wh=hue(word),AZ="abcdefghijklmnopqrstuvwxyz",
+el=document.createElement("div"),timers=[],done=false,raf=0,reels=[],t0=performance.now(),locked=0,go=false,tk=0,
 cv=document.createElement("canvas").getContext("2d");cv.font="700 "+F+"px "+fam;
 function rl(){return AZ[Math.random()*26|0]}
 function adv(c){return Math.max(F*.18,cv.measureText(c).width+lsE*F)}
@@ -3367,45 +3386,54 @@ function later(fn,ms){timers.push(setTimeout(fn,ms))}
    at the speed it was spinning */
 function back(t){var c1=1.2,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)}var BK=4.2;
 el.id="wdi";el.setAttribute("aria-hidden","true");el.style.setProperty("--wh",wh);
-el.innerHTML='<div class="wdib"></div><div class="wdic"><p class="wdik">Word of the Day</p><div class="wdir"></div></div>';document.body.appendChild(el);
-var row=el.querySelector(".wdir");row.style.fontSize=F.toFixed(1)+"px";row.style.fontFamily=fam;
+el.innerHTML='<div class="wdib"></div><i class="wdry"></i><div class="wdic"><div class="wdm"><div class="wdjp">JACKPOT</div><div class="wdmk">★ Word of the Day ★</div><i class="wdbu"></i><div class="wdmw"><div class="wdir"></div><i class="wdpl"></i></div><i class="wdbu wdbd"></i>'+
+'<div class="wdlv"><i class="wdlm"></i><i class="wdla"></i><i class="wdlb"></i></div></div></div>';document.body.appendChild(el);
+var row=el.querySelector(".wdir");el.querySelector(".wdm").style.fontSize=F.toFixed(1)+"px";row.style.fontFamily=fam;
 /* a reel: two letters stacked in a window, sliding down; when one has passed, the next comes in from above */
 function mk(front,quiet){var r={el:document.createElement("span"),o:Math.random()*3,v:13+Math.random()*7,stop:null,lk:false};r.w=Math.floor(r.o);
-r.el.className="wdr fast";r.el.innerHTML='<span class="wds"><i>'+rl()+'</i><i>'+rl()+'</i></span>';r.ws=r.el.firstChild;r.b=r.ws.children[0];r.a=r.ws.children[1];
+r.el.className="wdr";r.el.innerHTML='<span class="wds"><i>'+rl()+'</i><i>'+rl()+'</i></span>';r.ws=r.el.firstChild;r.b=r.ws.children[0];r.a=r.ws.children[1];
+r.ws.style.transform="translateY("+((r.o-Math.floor(r.o)-1)*CH).toFixed(2)+"px)";
 if(front){row.insertBefore(r.el,row.firstChild);reels.unshift(r)}else{row.appendChild(r.el);reels.push(r)}
 if(quiet)r.el.style.width=SPW+"px";else{r.el.style.width="0px";r.el.style.opacity="0";r.el.style.margin="0";void r.el.offsetWidth;r.el.style.width=SPW+"px";r.el.style.opacity="";r.el.style.margin=""}return r}
 function rm(front){if(reels.length<2)return;var r=front?reels.shift():reels.pop();r.el.style.width="0px";r.el.style.opacity="0";r.el.style.margin="0";later(function(){if(r.el.parentNode)r.el.parentNode.removeChild(r.el)},300)}
 var lo=Math.max(1,n-3),hi=n+3,c0=Math.max(lo,Math.min(hi,n+(Math.random()*7|0)-3));for(var i=0;i<c0;i++)mk(false,true);
 function frame(now){if(done)return;var dt=Math.min(.05,(now-(frame.t||now))/1000);frame.t=now;
 reels.forEach(function(r){if(r.lk)return;var k=0;
-if(r.stop){var s=r.stop;k=Math.min(1,(now-s.t)/s.D);r.o=s.o0+(s.O-s.o0)*back(k)}else r.o+=r.v*dt;
+if(r.stop){var s=r.stop;k=Math.min(1,(now-s.t)/s.D);r.o=s.o0+(s.O-s.o0)*back(k)}else if(go)r.o+=r.v*dt;
 var w=Math.floor(r.o);while(r.w<w){r.w++;r.a.textContent=r.b.textContent;r.b.textContent=r.stop&&r.w+1===r.stop.O?r.stop.T:rl()}
-r.ws.style.transform="translateY("+((r.o-Math.floor(r.o)-1)*CH).toFixed(2)+"px)";r.el.classList.toggle("fast",!r.stop||k<.4);
-if(r.stop&&k>=1){r.lk=true;r.ws.style.transform="translateY("+(-CH).toFixed(2)+"px)";r.el.classList.add("lk");if(++locked===n)later(closeUp,240)}});
+r.ws.style.transform="translateY("+((r.o-Math.floor(r.o)-1)*CH).toFixed(2)+"px)";r.el.classList.toggle("fast",go&&(!r.stop||k<.4));
+if(r.stop&&k>=1){r.lk=true;r.ws.style.transform="translateY("+(-CH).toFixed(2)+"px)";r.el.classList.add("lk");wdSfx("stop",reels.indexOf(r),n);if(++locked===n)later(win,260)}});
 raf=requestAnimationFrame(frame)}
 raf=requestAnimationFrame(frame);requestAnimationFrame(function(){el.classList.add("in")});
-/* the word keeps changing length: a reel slides in or out at the front or the end every fifth of a second or so, then from 1.1s
+/* the lever is pulled (ratchet, clunk) and, as it hits the bottom, the reels start spinning and ticking */
+later(function(){if(done)return;el.classList.add("pull");wdSfx("pull")},180);
+later(function(){if(done)return;go=true;tk=setInterval(function(){var sp=reels.filter(function(r){return !r.lk}).length;if(!sp||done){clearInterval(tk);return}wdSfx("tick",sp/Math.max(n,reels.length))},48)},480);
+/* the word keeps changing length: a reel slides in or out at the front or the end every fifth of a second or so, then from 1.55s
    it heads for the real length */
 function wiggle(){if(done||reels.some(function(r){return r.stop}))return;var t=performance.now()-t0,c=reels.length,fr=Math.random()<.5;
-if(t>1100){if(c<n)mk(fr);else if(c>n)rm(fr);if(reels.length!==n)later(wiggle,110);return}
+if(t>1550){if(c<n)mk(fr);else if(c>n)rm(fr);if(reels.length!==n)later(wiggle,110);return}
 if(c<=lo?true:c>=hi?false:Math.random()<.5)mk(fr);else rm(fr);later(wiggle,160+Math.random()*140)}
-later(wiggle,330);
-/* at 1.5s the letters are revealed one at a time from the left, unhurried: each reel slows onto its letter (narrowing or widening
-   to fit it), and the next follows about a quarter of a second later */
+later(wiggle,650);
+/* at 1.95s the letters are revealed one at a time from the left, unhurried: each reel slows onto its letter (narrowing or widening
+   to fit it) with a clack and a ding, and the next follows about a quarter of a second later */
 function stopAll(){if(done)return;while(reels.length<n)mk(Math.random()<.5);while(reels.length>n)rm(Math.random()<.5);var st=Math.min(300,2400/n);
 reels.forEach(function(r,i){r.el.style.setProperty("--lc","hsl("+(wh+50*i/Math.max(1,n-1)).toFixed(1)+" 78% "+(44-4*i/Math.max(1,n-1)).toFixed(1)+"%)");
 later(function(){if(done)return;var c=T[i],t=performance.now(),k=Math.max(3,Math.round(r.v*.6/BK)),O=Math.floor(r.o)+k;
 r.stop={t:t,o0:r.o,O:O,T:c===" "?" ":c,D:BK*(O-r.o)/r.v*1000};r.el.style.width=adv(c).toFixed(1)+"px"},i*st)})}
-later(stopAll,1500);
-/* the letters close up into the word, which flies to where it sits on the page as the backdrop fades */
-function closeUp(){if(done)return;el.classList.add("close");later(fly,300)}
+later(stopAll,1950);
+/* jackpot: the bulbs flash and it chimes; then the machine melts away, the letters close up into the word, and it flies to where
+   it sits on the page as the backdrop fades */
+function win(){if(done)return;clearInterval(tk);el.classList.add("win");wdSfx("win");var m=el.querySelector(".wdm"),h="";
+for(var i=0;i<30;i++){var a=-Math.PI*(.08+.84*Math.random()),sp=1.6+Math.random()*2.4;h+='<i class="wdco" style="--dx:'+(Math.cos(a)*sp*1.6).toFixed(2)+'em;--up:'+(Math.sin(a)*sp).toFixed(2)+'em;--dn:'+(1.2+Math.random()*2.2).toFixed(2)+'em;--rot:'+((Math.random()<.5?-1:1)*(360+Math.random()*720)|0)+'deg;--d:'+(Math.random()*260|0)+'ms"></i>'}
+m.insertAdjacentHTML("beforeend",h);later(closeUp,950)}
+function closeUp(){if(done)return;el.classList.add("close");later(fly,380)}
 function fly(){if(done)return;var tg=$(".wotd .wdw");if(!tg){finish();return}var rg=document.createRange();rg.selectNodeContents(tg);var tr=rg.getBoundingClientRect(),rb=row.getBoundingClientRect();
 if(!tr.width){finish();return}var sc=(parseFloat(getComputedStyle(tg).fontSize)||pf)/F;
 row.style.transform="translate("+((tr.left+tr.width/2)-(rb.left+rb.width/2)).toFixed(1)+"px,"+((tr.top+tr.height/2)-(rb.top+rb.height/2)).toFixed(1)+"px) scale("+sc.toFixed(4)+")";
 el.classList.add("out");later(finish,720)}
-function finish(){if(done)return;done=true;cancelAnimationFrame(raf);timers.forEach(clearTimeout);S.wdIntroOn=false;var w=$(".wotd .wdw");if(w)w.classList.remove("wdhide");
+function finish(){if(done)return;done=true;cancelAnimationFrame(raf);clearInterval(tk);timers.forEach(clearTimeout);S.wdIntroOn=false;var w=$(".wotd .wdw");if(w)w.classList.remove("wdhide");
 el.classList.add("gone");setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},260);document.removeEventListener("keydown",onKey,true)}
-setTimeout(function(){if(!done)finish()},10000);
+setTimeout(function(){if(!done)finish()},12000);
 function onKey(e){var k=e.key;if(k==="Escape"||k==="Enter"||k===" "||k==="Tab"||/^(Arrow|Page|Home|End)/.test(k)){e.preventDefault();e.stopPropagation()}}
 el.addEventListener("click",function(e){e.preventDefault();e.stopPropagation()});
 el.addEventListener("wheel",function(e){e.preventDefault()},{passive:false});
@@ -3749,7 +3777,7 @@ if(S.social)it.push('<button type="button" class="lsb'+(lk?' on':'')+'" data-lik
 '<button type="button" class="lsb lscb'+(LS&&LS.cm===String(id)?' on':'')+'" data-lscm="'+id+'" aria-label="Comments">'+ico("cmt")+c(cmN(id))+'</button>',
 '<button type="button" class="lsb'+(rp?' on':'')+'" data-rp="'+id+'" aria-pressed="'+rp+'" aria-label="Repost"'+(own?' disabled title="You can’t repost your own review"':'')+'>'+ico("rp")+c(rpN(id))+'</button>');
 it.push('<span class="sendw lssw" data-sw="'+id+'"><button type="button" class="lsb" data-send="'+id+'" aria-label="Share" aria-haspopup="true">'+ico("send")+c(shN(id))+'</button><span class="tray" role="group" aria-label="Share">'+trayHTML(id)+'</span></span>');
-if(S.laterOK){var lt=inLater(r);it.push('<button type="button" class="lsb'+(lt?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt+'" aria-label="'+(lt?'Remove from listen later':'Listen later')+'">'+ico("bm")+c(0)+'</button>')}
+if(S.laterOK){var lt=inLater(r);it.unshift('<button type="button" class="lsb'+(lt?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt+'" aria-label="'+(lt?'Remove from listen later':'Listen later')+'">'+ico("bm")+c(0)+'</button>')}
 return it.join("")}
 function openListen(){if(LS)return;clipStop();pvStop();var items=lsItems();if(!items.length){toast("Nothing to listen to yet");return}
 /* starting a (silent) sound inside the tap lets the previews play afterwards, on phones too */
