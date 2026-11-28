@@ -16,6 +16,9 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="nice"] .pl.dk svg,:root[data-theme="nice"] .pt.dk svg,:root[data-theme="nice"] .plr.dk svg{fill:#fff}
 :root[data-theme="nice"] .rrate{--se:rgba(255,255,255,.2)}
 :root[data-theme="nice"] .sdbg{--sdo:.85}
+/* on Nice, words over an artwork's blur are white, never orange: the review tiles (see .rev), the Song of the Day page, whose glow
+   fills the screen behind everything (header included), and Listen (always dark) */
+:root[data-theme="nice"] .wrap:has(.sdbg){--ink:#fff;--mute:#fff;color:var(--ink)}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:300 14px/1.5 "Montserrat",system-ui,sans-serif}
