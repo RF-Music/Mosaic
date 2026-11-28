@@ -3348,12 +3348,14 @@ var mo=$("#wdmore");if(mo)mo.onclick=function(){S.wdSpan=Math.min(S.wdSpan+14,84
 function wdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refresh().then(function(){if(S.tab==="wotd"){appView();maybeWdIntro()}}).catch(function(){});return}maybeWdIntro()}
 /* ---------- Word of the Day intro ----------
    Like Song of the Day's, it plays when you open the tab and there's a word: always for a new day's word, otherwise not again within
-   15 minutes of the last time it played for you on this device. A row of slot-machine reels spins letters for a second and a half
+   10 minutes of the last time it played for you on this device (and always the first time after you sign in). A row of slot-machine reels spins letters for a second and a half
    while the word keeps changing length (reels slide in and out at both ends); it settles on the right number of letters, then the
    letters are revealed one at a time from the left, each reel slowing onto its letter with a little bounce and a flash; the word
    closes up and flies to its place on the page. About five and a half seconds in all. It plays through (clicks and keys wait), and
    it's skipped for reduced motion. */
-var WDGAP=15*60*1000;
+var WDGAP=10*60*1000;
+/* signing in starts afresh: the next visit to Song of the Day and Word of the Day plays their intros */
+function introFresh(){if(!S.user)return;["ln_sdi","ln_wdi"].forEach(function(k){var o=store.get(k,{})||{};delete o["u:"+S.user];store.set(k,o)})}
 function wdSeen(){var o=store.get("ln_wdi",null),v=o&&o["u:"+S.user];if(!v||typeof v!=="object")return false;var d=Date.now()-(+v.t||0);return v.d===ukDay()&&d>=0&&d<WDGAP}
 function maybeWdIntro(){var w=S.wotd&&S.wotd.days[ukDay()];if(!w||!S.user||S.tab!=="wotd"||wdSeen()||amzCalm()||document.getElementById("wdi")||!$(".wotd .wdw"))return;
 var o=store.get("ln_wdi",{})||{};o["u:"+S.user]={t:Date.now(),d:ukDay()};store.set("ln_wdi",o);wdIntro(w)}
@@ -3486,11 +3488,11 @@ h+='<h3 class="sdh">Yesterday</h3><div class="sdy">'+rimg({title:ys.title,artist
 if(S.sotd.admin)h+=sdAdminHTML(today);
 return h+'</section>'}
 /* ---------- Song of the Day intro ----------
-   Plays when someone opens the tab while there's a song: always for a new day's song, otherwise not again within 15 minutes of the
-   last time it played for them on this device (so hopping back and forth doesn't replay it): a wall of ~200 covers like the sign-in
+   Plays when someone opens the tab while there's a song: always for a new day's song, otherwise not again within 10 minutes of the
+   last time it played for them on this device (and always the first time after they sign in) (so hopping back and forth doesn't replay it): a wall of ~200 covers like the sign-in
    page, some flipping at random; they stop, one more turns over to today's song, that tile grows into the centre as the rest dissolve
    into the song's glow, and it lands exactly where the page's cover sits. Tap, click or press a key to skip. Skipped for reduced motion. */
-var SDGAP=15*60*1000;
+var SDGAP=10*60*1000;
 function sdSeen(){var o=store.get("ln_sdi",null),v=o&&o["u:"+S.user];if(!v||typeof v!=="object")return false;var d=Date.now()-(+v.t||0);return v.d===ukDay()&&d>=0&&d<SDGAP}
 function maybeSdIntro(){var s=S.sotd.days[ukDay()];if(!s||!s.art||!S.user||sdSeen()||amzCalm()||document.getElementById("sdi"))return;
 var o=store.get("ln_sdi",{})||{};o["u:"+S.user]={t:Date.now(),d:ukDay()};store.set("ln_sdi",o);sdIntro(s)}
@@ -4037,10 +4039,10 @@ async signUp(dn,em,pw,pl){
 if(accts.some(function(x){return x.email===em}))return {error:"That email already has an account. Sign in instead."};
 if(await localApi.usernameTaken(dn))return {error:"That username is taken. Try another.",field:"dn"};
 var salt=String(Math.random()).slice(2)+Date.now(),h=await hash(pw,salt);
-accts.push({email:em,name:dn,salt:salt,hash:h,created:new Date().toISOString(),plats:validPlats(pl)});store.set("ln_accounts",accts);S.user=dn;store.set("ln_user",dn);syncLater();syncPlats();syncDm();return {}},
+accts.push({email:em,name:dn,salt:salt,hash:h,created:new Date().toISOString(),plats:validPlats(pl)});store.set("ln_accounts",accts);S.user=dn;store.set("ln_user",dn);syncLater();syncPlats();syncDm();introFresh();return {}},
 async signIn(idf,pw){var a=accts.filter(function(x){return x.email===idf||x.name.toLowerCase()===idf})[0];
 if(!a||(await hash(pw,a.salt))!==a.hash)return {error:"Username, email or password is incorrect."};
-S.user=a.name;store.set("ln_user",a.name);syncLater();syncPlats();syncDm();return {}},
+S.user=a.name;store.set("ln_user",a.name);syncLater();syncPlats();syncDm();introFresh();return {}},
 async signOut(){dmReset();S.user=null;S.later=[];S.plats=[];store.set("ln_user",null)},
 async saveReview(o,r){var x=r;if(r){Object.assign(r,o)}else{x=Object.assign({id:Date.now(),user:S.user,date:new Date().toISOString().slice(0,10),at:new Date().toISOString()},o);S.reviews.push(x)}save();if(!localEnter(x)&&r)localLeave(r);return {}},
 async delReview(id){S.reviews=S.reviews.filter(function(r){return r.id!=id});save()},
@@ -4120,12 +4122,12 @@ if(/already registered/i.test(m))return {error:"That email already has an accoun
 if(/database error/i.test(m))return {error:"That username is taken. Try another.",field:"dn"};
 return {error:m}}
 if(!r.data.session)return {error:"Check your email to confirm your account, then sign in."};
-S.uid=r.data.user.id;S.email=em;await loadRemote();return S.user?{}:{error:"Your account was created, but loading it failed. Refresh the page."}},
+S.uid=r.data.user.id;S.email=em;await loadRemote();if(S.user)introFresh();return S.user?{}:{error:"Your account was created, but loading it failed. Refresh the page."}},
 async signIn(idf,pw){var email=idf;
 if(idf.indexOf("@")<0){var x=await sb.rpc("email_for_username",{u:idf});if(!x.data)return {error:"Username, email or password is incorrect."};email=x.data}
 var r=await sb.auth.signInWithPassword({email:email,password:pw});
 if(r.error){return {error:/not confirmed/i.test(r.error.message||"")?"Confirm your email first, then sign in.":"Username, email or password is incorrect."}}
-S.uid=r.data.user.id;S.email=r.data.user.email;await loadRemote();return S.user?{}:{error:"Couldn't load your account. Refresh the page."}},
+S.uid=r.data.user.id;S.email=r.data.user.email;await loadRemote();if(S.user)introFresh();return S.user?{}:{error:"Couldn't load your account. Refresh the page."}},
 async signOut(){await sb.auth.signOut();dmReset();S.user=null;S.uid=null;accts=[];S.reviews=[];S.later=[];S.plats=[];S.mos={};S.platOK=false;S.sotd={days:{},entries:{},admin:false};S.sotdOK=false;S.wotd={days:{},admin:false};S.wotdOK=false},
 async saveReview(o,r){var row={title:o.title,artist:o.artist,type:o.type,art:o.art||null,tid:o.tid||null,rating:o.rating,body:o.text,tracks:o.type==="Album"&&o.tracks?o.tracks:null,clip:o.type==="Song"&&o.clip!=null?o.clip:null};
 var save=function(rw){return (r?sb.from("reviews").update(rw).eq("id",r.id):sb.from("reviews").insert(rw)).select("*").single()};
