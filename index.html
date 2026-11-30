@@ -2748,17 +2748,40 @@ function wikiShort(t){t=String(t||"").trim().replace(/^[-'’]+|[-'’]+$/g,"");
 return DICT.wk[t]||(DICT.wk[t]=fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t)).then(function(r){return r.ok?r.json():null}).then(function(j){
 if(!j||j.type==="disambiguation")return null;var d=String(j.description||"").trim()||String(j.extract||"").split(/\.\s/)[0];if(!d)return null;d=d.charAt(0).toUpperCase()+d.slice(1);
 return {d:/[.!?]$/.test(d)?d:d+".",u:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page||""}},function(){return null}))}
-/* the short meaning of a word inside a definition: just its first sense, cut to its first clause */
-function dictBrief(d){d=String(d||"").replace(/\([^)]*\)/g,"").split(";")[0].replace(/\s+/g," ").trim();if(d.length>90){d=d.slice(0,90);d=d.slice(0,d.lastIndexOf(" ")).replace(/[,:]$/,"")+"…"}return dictClean(d)}
+/* plain meanings, like a pocket dictionary rather than a textbook. Wiktionary is thorough but often technical, so meanings come from
+   two places at once: it, and WordNet's short everyday ones (via Datamuse). Each is cut to its first clause; ones from science,
+   medicine and the like, old or rare ones, and "present participle of …" ones are dropped (music ones are welcome); the plainest
+   meaning of each part of speech wins */
+var DNERD=/\b(?:physics|chemistry|chemical|biology|biological|anatomy|anatomical|medicine|medicinal|medical|pathology|mathematics|mathematical|geometry|algebra|statistics|statistical|computing|computers?|electrical|electronic|electromagnetic|particles?|radiation|thermodynamic|quantum|molecules?|molecular|atoms?|atomic|organisms?|tissues?|genes?|genetic|proteins?|enzymes?|bacteria|vaporize|vapou?r|amplitude|velocity|momentum|kinetic|motive power|voltage|circuit|equation|theorem|integer|matrix|vector|nautical|prosody|linguistics|phonetics|phonology|zoology|botany|geology|astronomy|bowels|viscera|secreted|laxative|hypnosis|drug|disease|symptom|surgery|surgical|taxonomy|genus|species|purgative)\b/i,
+DFORM=/^(?:(?:present|past) participle|simple past|past tense|plural|third[- ]person|alternative (?:form|spelling)|comparative|superlative|misspelling|obsolete (?:form|spelling)|archaic (?:form|spelling)|inflection)\b[^.]*\bof\b/i,
+DPOS={n:"noun",v:"verb",adj:"adjective",adv:"adverb",u:""};
+/* one meaning made plain, or "" if it should be skipped (strict: also skip technical ones) */
+function dPlain(t,strict){var s=String(t||"").replace(/\s+/g," ").trim(),m=/^\(([^)]*)\)\s*/.exec(s),lab=m?m[1]:"";s=s.replace(/^\([^)]*\)\s*/,"");
+if(DFORM.test(s)||/^(?:obsolete|archaic|dated|rare|historical)\b/i.test(lab)||(strict&&lab&&!/music/i.test(lab)&&DNERD.test(lab)))return "";
+s=s.split(";")[0].replace(/\s+-\s+[A-Z][^;]*$/,"").replace(/\([^)]*\)/g,"").replace(/\s+([,.])/g,"$1").replace(/\s+/g," ").trim();
+if(!s||(strict&&DNERD.test(s)))return "";if(s.length>110){s=s.slice(0,110);s=s.slice(0,s.lastIndexOf(" ")).replace(/[,:]$/,"")+"…"}
+return dictClean(s.charAt(0).toUpperCase()+s.slice(1))}
+/* every meaning on offer: WordNet's (dm, "v\tmove effortlessly; …") and Wiktionary's (j), each with its place within its part of speech */
+function dCands(j,dm){var c=[],n={};
+(dm||[]).forEach(function(x){var k=String(x).split("\t"),p=DPOS[k[0]]!=null?DPOS[k[0]]:k[0];n["w"+p]=n["w"+p]||0;c.push({p:p,t:k.slice(1).join(" "),w:1,i:n["w"+p]++})});
+(j||[]).slice(0,2).forEach(function(e){(e.meanings||[]).forEach(function(m){(m.definitions||[]).slice(0,5).forEach(function(d,i){c.push({p:String(m.partOfSpeech||""),t:d.definition,w:0,i:i})})})});return c}
+/* the plainest k meanings, one per part of speech: earlier, shorter and WordNet's win; music ones get a nudge */
+function dPick(c,k){var go=function(strict){var ok=[];c.forEach(function(x,o){var t=dPlain(x.t,strict);if(t)ok.push({p:x.p,t:t,o:o,s:100-x.i*7+(x.w?6:0)-Math.max(0,t.length-60)/3+(/\b(?:music|musical|song|sound|rhythm|melod\w*|tune|beat)\b/i.test(t)?6:0)+(x.p==="adjective"?2:0)})});
+ok.sort(function(a,b){return b.s-a.s||a.o-b.o});var out=[],seen={};ok.forEach(function(x){if(out.length<k&&!seen[x.p]){seen[x.p]=1;out.push(x)}});return out};
+var r=go(1);return r.length?r:go(0)}
+/* WordNet's meanings for a word (Datamuse works out the base word itself: coasting → coast), or null */
+function dmFetch(w){DICT.dm=DICT.dm||{};return DICT.dm[w]||(DICT.dm[w]=fetch("https://api.datamuse.com/words?sp="+encodeURIComponent(w)+"&md=d&max=1").then(function(r){return r.ok?r.json():null}).then(function(a){
+var x=Array.isArray(a)&&a[0];return x&&String(x.word||"").toLowerCase()===w&&Array.isArray(x.defs)&&x.defs.length?x.defs:null},function(){delete DICT.dm[w];return null}))}
+/* the short meaning of a word inside a definition: its plainest one */
 function dictShort(word,orig){DICT.s=DICT.s||{};if(DICT.s[word]!=null)return Promise.resolve(DICT.s[word]);var tries=dictTries(word),go=function(i){if(i>=tries.length)return Promise.resolve(null);return dictFetch(tries[i]).then(function(j){return j||go(i+1)})};
-return go(0).then(function(j){var m=j&&(j[0].meanings||[]).filter(function(m){return (m.definitions||[]).length})[0];return m?dictBrief(m.definitions[0].definition):wikiShort(orig).then(function(w){return w?w.d:""})}).then(function(t){DICT.s[word]=t||"";return t||""},function(){return ""})}
+return Promise.all([go(0).catch(function(){return null}),dmFetch(word)]).then(function(r){var p=dPick(dCands(r[0],r[1]),1)[0];return p?p.t:wikiShort(orig).then(function(w){return w?w.d:""})}).then(function(t){DICT.s[word]=t||"";return t||""},function(){return ""})}
 /* clicking a word inside the box: a one-line meaning tucked under its line (click it again, or another word, to swap it out) */
 function dict2(b,w,x){var word=x.textContent.toLowerCase().replace(/^[-'’]+|[-'’]+$/g,""),p=x.closest("p")||b.querySelector(".dictsrc"),old=b.querySelector(".dict2"),was=x.classList.contains("on");
 if(old)old.remove();[].forEach.call(b.querySelectorAll(".dw2.on"),function(y){y.classList.remove("on")});if(was||!word||!p){dictPlace(b,w);return}
 var d=document.createElement("p");d.className="dict2";d.textContent="…";p.parentNode.insertBefore(d,p.nextSibling);x.classList.add("on");dictPlace(b,w);
 dictShort(word,x.textContent).then(function(t){if(!d.isConnected)return;d.textContent=t||"No short meaning found.";d.classList.toggle("na",!t);dictPlace(b,w)})}
-function dictHTML(j,word){var e=j[0],ph=(e.phonetic||((e.phonetics||[]).filter(function(p){return p.text})[0]||{}).text||""),h=ph?'<p class="dictph">'+esc(ph)+'</p>':'',k=0;
-(e.meanings||[]).slice(0,3).forEach(function(m){var d=(m.definitions||[])[0];if(!d||k>=3)return;k++;h+='<p class="dictpos">'+esc(m.partOfSpeech||"")+'</p><p class="dictd">'+dw2(dictClean(d.definition))+'</p>'+(d.example&&d.example.length<140?'<p class="dictex">“'+dw2(d.example)+'”</p>':'')});
+function dictHTML(j,word,ps){var e=j&&j[0]||{},ph=(e.phonetic||((e.phonetics||[]).filter(function(p){return p.text})[0]||{}).text||""),h=ph?'<p class="dictph">'+esc(ph)+'</p>':'';
+ps.forEach(function(x){h+=(x.p?'<p class="dictpos">'+esc(x.p)+'</p>':'')+'<p class="dictd">'+dw2(x.t)+'</p>'});
 return h+'<a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(e.word||word)+'" target="_blank" rel="noopener">More on Wiktionary ↗</a>'}
 /* one word, exactly as given: its entries, or null if the dictionary doesn't have it (asked once per word) */
 function dictFetch(w){DICT.j=DICT.j||{};return DICT.j[w]||(DICT.j[w]=fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(w)).then(function(r){if(r.status===404)return null;if(!r.ok)throw 0;return r.json()}).then(function(j){return Array.isArray(j)&&j.length?j:null},function(e){delete DICT.j[w];throw e}))}
@@ -2772,13 +2795,14 @@ j.slice(0,2).forEach(function(e){(e.meanings||[]).forEach(function(m){(m.definit
 if(!t)return;if(/ies$/.test(t))add(t.slice(0,-3)+"y",1);else if(/[^s]s$/.test(t))add(t.slice(0,-1),1);add(t,1)})})})});
 ["ically:","ical:","ically:ic","iness:y","ness:","ment:","ity:","ity:e","istic:","ism:","ist:","ic:","ally:al","al:","iful:y","ful:","less:","ous:","ive:","ive:e","able:","able:e","ible:","ise:","ize:","isation:","ization:","ation:","ation:e","ation:ate","er:","ily:y","ly:","ish:","y:","y:e"].forEach(function(x){
 var a=x.split(":");if(word.length>a[0].length+3&&word.slice(-a[0].length)===a[0])add(word.slice(0,-a[0].length)+a[1],0)});return out.slice(0,3)}
-function dictRootHTML(j,w){var e=j[0],m=(e.meanings||[]).filter(function(m){return (m.definitions||[]).length})[0];if(!m)return "";
-return '<p class="dictrh">From <b>'+esc(e.word||w)+'</b></p><p class="dictpos">'+esc(m.partOfSpeech||"")+'</p><p class="dictd">'+dw2(dictClean(m.definitions[0].definition))+'</p>'}
+function dictRootHTML(j,w){var e=j[0],x=dPick(dCands(j,null),1)[0];if(!x)return "";
+return '<p class="dictrh">From <b>'+esc(e.word||w)+'</b></p>'+(x.p?'<p class="dictpos">'+esc(x.p)+'</p>':'')+'<p class="dictd">'+dw2(x.t)+'</p>'}
 function dictLook(word,orig){if(DICT.c[word])return Promise.resolve(DICT.c[word]);DICT.rp=DICT.rp||{};
 /* try the word as written, then without a common ending (songs → song, played → play, slowly → slow) */
 var tries=dictTries(word),go=function(i){if(i>=tries.length)return Promise.resolve(null);return dictFetch(tries[i]).then(function(j){return j||go(i+1)})};
-return go(0).then(function(j){if(j&&j.length)return {j:j};return wikiShort(orig||word).then(function(wk){return {wk:wk}})}).then(function(o){var j=o.j,wk=o.wk;
-var h=j?dictHTML(j,word):wk?'<p class="dictd">'+dw2(wk.d)+'</p>'+(wk.u?'<a class="dictsrc" href="'+esc(wk.u)+'" target="_blank" rel="noopener">More on Wikipedia ↗</a>':''):'<p class="dictd na">No definition found.</p><a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(word)+'" target="_blank" rel="noopener">Search Wiktionary ↗</a>';DICT.c[word]=h;
+var bad=0;return Promise.all([go(0).catch(function(){bad=1;return null}),dmFetch(word)]).then(function(r){var j=r[0],ps=dPick(dCands(j,r[1]),3);
+if(ps.length)return {j:j,ps:ps};if(bad)throw 0;return wikiShort(orig||word).then(function(wk){return {wk:wk}})}).then(function(o){var j=o.j,wk=o.wk;
+var h=o.ps?dictHTML(j,word,o.ps):wk?'<p class="dictd">'+dw2(wk.d)+'</p>'+(wk.u?'<a class="dictsrc" href="'+esc(wk.u)+'" target="_blank" rel="noopener">More on Wikipedia ↗</a>':''):'<p class="dictd na">No definition found.</p><a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(word)+'" target="_blank" rel="noopener">Search Wiktionary ↗</a>';DICT.c[word]=h;
 /* ...and, if it's built on another word, what that one means, shown under it once found */
 if(j&&j.length){var rs=dictRoots(String(j[0].word||word).toLowerCase(),j),tr=function(i){if(i>=rs.length)return Promise.resolve("");return dictFetch(rs[i]).then(function(rj){return rj?dictRootHTML(rj,rs[i]):tr(i+1)},function(){return ""})};DICT.rp[word]=tr(0)}
 return h},
@@ -2988,7 +3012,8 @@ $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header cla
 var mew=$(".mew");if(S.shut){mew.classList.add("shut");S.shut=false}
 mew.onmouseleave=function(){mew.classList.remove("shut")};
 $(".me").onclick=function(e){e.stopPropagation();if(mew.classList.contains("open")){mew.classList.remove("open");mew.classList.add("shut")}else{mew.classList.remove("shut");mew.classList.add("open")}};
-document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.stack=[];S.shut=keepShut();appView();if(S.tab==="sotd")sdOpen()}});
+/* Good to know always opens with its drop-downs (All genres, Future features) folded up */
+document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.stack=[];S.shut=keepShut();if(S.tab==="vapids")S.vapOpen=S.ffOpen=false;appView();if(S.tab==="sotd")sdOpen()}});
 $("#so").onclick=async function(){closePops();var arts=S.reviews.map(function(r){return r.art}),so=api.signOut().catch(function(){});await amzArrive(arts,function(){return so.then(function(){S.tab="feed";S.q="";authView()})})};
 wirePop($("#nb"),$("#np"));
 $("#nb").addEventListener("click",function(){var a2=me();if(a2&&a2.notes&&a2.notes.some(function(n){return !n.read})){a2.notes.forEach(function(n){n.read=true});api.markRead();var dt=this.querySelector(".dot");if(dt)dt.remove()}});
