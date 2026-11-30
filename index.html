@@ -361,9 +361,9 @@ dialog::backdrop{background:rgba(10,12,20,.55)}
 /* colour */
 :root{--teal:#1fb5a3;--violet:#8b6cff;--sun:#ffb43a}
 body{background:radial-gradient(900px 520px at 6% -8%,color-mix(in srgb,var(--pop) 15%,transparent),transparent 62%),radial-gradient(800px 520px at 100% 0%,color-mix(in srgb,var(--violet) 15%,transparent),transparent 62%),radial-gradient(800px 520px at 50% 115%,color-mix(in srgb,var(--teal) 13%,transparent),transparent 62%),var(--bg);background-attachment:fixed}
-/* the wordmark: "Mosaic" in 74 pixels, fading from pink to violet (see logoSVG) */
+/* the wordmark: "Mosaic" in 147 pixels, the M three beamed notes, fading from pink to violet (see logoSVG) */
 header.top .wm,.brand{background:none;color:var(--ink);line-height:0}
-.wm{display:block}.wmsvg{display:block;width:93px;height:27px;shape-rendering:crispEdges}
+.wm{display:block}.wmsvg{display:block;width:88px;height:26px;shape-rendering:crispEdges}
 /* the wordmark has two sides: the clean fade on the front (.ff, --f) and a rougher, mosaic one on the back (.fb, --k); both change
    only left to right, one shade a column. la ola (logoWave) turns every tile over to the other side, column after column from left to
    right (the back's fade runs the other way). Each tile turns like a little prism: the side it's leaving rolls away to the right and
@@ -3458,25 +3458,26 @@ f.classList.toggle("on",on);fb.setAttribute("aria-expanded",String(on));
 if(on){bk.removeAttribute("tabindex");bk.removeAttribute("aria-hidden");fb.setAttribute("tabindex","-1");try{bk.focus({preventScroll:true})}catch(e){}}
 else{fb.removeAttribute("tabindex");bk.setAttribute("tabindex","-1");bk.setAttribute("aria-hidden","true");try{fb.focus({preventScroll:true})}catch(e){}}}
 fb.onclick=function(){turn(true)};bk.onclick=function(){turn(false)}}
-/* ---------- the wordmark: "Mosaic" in 74 pixels on a 31×7 grid (an x-height of 5; the M and the i's dot reach above it), 3px a pixel.
+/* ---------- the wordmark: "Mosaic" in 147 pixels on a 44×13 grid, 2px a pixel. The M is three beamed notes: the beam along the top,
+   the stems down to the line the letters sit on, and the heads hanging below it; osaic has an x-height of 7 (the i's dot above it).
    It fades cleanly from pink to violet across the word: each column of pixels is one shade, the two accent colours mixed evenly
    in OKLab so the middle stays bright instead of going muddy ---------- */
 /* la ola: every tile turns over to the word's other side, column after column from left to right, the whole wave taking 2 seconds at
    a steady pace (each tile's turn takes LW.f of it). It runs every 15 seconds, and back to back for as long as the pointer rests
    on the wordmark. LW.bk: the back is showing */
-var LW={t:-1e9,d:2000,f:600,r:28,hov:false,bk:false};
-function logoSVG(){if(!logoSVG.h){var R=["#...#...................#......","##.##..........................","#.#.#..###...####..###..#..####","#.#.#.#...#.#.........#.#.#....","#...#.#...#..###...####.#.#....","#...#.#...#.....#.#...#.#.#....","#...#..###..####...####.#..####"],W=31,H=7,C="#ff63ad #fb64b0 #f766b3 #f467b6 #f068b9 #ec69bc #e86abf #e56bc2 #e16bc4 #dd6cc7 #d96dca #d56dcd #d26ed0 #ce6ed2 #ca6fd5 #c66fd8 #c26fda #be6fdd #bb6fe0 #b76fe2 #b36fe5 #af6fe8 #ab6fea #a76fed #a36ff0 #9f6ef2 #9b6ef5 #976ef7 #936dfa #8f6dfc #8b6cff".split(" "),P=[255,99,173],V=[139,108,255],h="";
+var LW={t:-1e9,d:2000,f:600,r:14,hov:false,bk:false};
+function logoSVG(){if(!logoSVG.h){var R=["...###########..............................","...#....#....#......................#.......","...#....#....#..............................","...#....#....#..####...#####..####..#..#####","...#....#....#.#....#.#...........#.#.#.....","...#....#....#.#....#.#...........#.#.#.....","...#....#....#.#....#..####...#####.#.#.....","...#....#....#.#....#......#.#....#.#.#.....","...#....#....#.#....#......#.#....#.#.#.....","...#....#....#..####..#####...#####.#..#####",".###..###..###..............................","####.####.####..............................","###..###..###..............................."],W=44,H=13,C="#ff63ad #fc64af #fa65b1 #f766b3 #f567b5 #f267b7 #ef68b9 #ed69bb #ea69bd #e76abf #e56bc1 #e26bc3 #df6cc5 #dd6cc7 #da6dc9 #d76dcb #d56dcd #d26ecf #cf6ed1 #cd6ed3 #ca6fd5 #c76fd7 #c56fd9 #c26fdb #bf6fdc #bd6fde #ba6fe0 #b76fe2 #b56fe4 #b26fe6 #af6fe8 #ac6fe9 #aa6feb #a76fed #a46fef #a16ff1 #9f6ef2 #9c6ef4 #996ef6 #966ef8 #946dfa #916dfb #8e6cfd #8b6cff".split(" "),P=[255,99,173],V=[139,108,255],h="";
 R.forEach(function(row,y){for(var x=0;x<W;x++){if(row.charAt(x)!=="#")continue;
 /* the back: the same fade the other way round (violet on the left, pink on the right), still left to right only (so an upright
    stroke is one colour), but rougher: every column a shade lighter or darker than the ones beside it, like the tiles of a mosaic */
 var t=1-x/(W-1),k=[-.09,-.035,.02,.075][(Math.imul(x*7+3,2246822519)>>>28)&3],
 b="#"+P.map(function(a,i){var v=Math.max(0,Math.min(255,Math.round((a+(V[i]-a)*t)*(1+k))));return (v<16?"0":"")+v.toString(16)}).join("");
 /* every tile turns on its own: a steady step after the column to its left, and a moment after the tile above it */
-var st=' style="--f:'+C[x]+';--k:'+b+';--o:'+Math.round(x*(LW.d-LW.f-6*LW.r)/(W-1)+y*LW.r)+'ms" d="M'+x+' '+y+'h1v1h-1z"/>';h+='<path class="ff" fill="'+C[x]+'"'+st+'<path class="fb" fill="'+b+'"'+st}});logoSVG.h=h}
-/* drawn mid-wave (the page redrew while it was passing): pick the wave up where it is. Two empty rows under the letters, so they
-   (not the M's top or the i's dot) sit in the middle of the box */
+var st=' style="--f:'+C[x]+';--k:'+b+';--o:'+Math.round(x*(LW.d-LW.f-(H-1)*LW.r)/(W-1)+y*LW.r)+'ms" d="M'+x+' '+y+'h1v1h-1z"/>';h+='<path class="ff" fill="'+C[x]+'"'+st+'<path class="fb" fill="'+b+'"'+st}});logoSVG.h=h}
+/* drawn mid-wave (the page redrew while it was passing): pick the wave up where it is. The note heads hang in the three rows under
+   the letters, so the letters (not the beam or the i's dot) sit in the middle of the box */
 var e=performance.now()-LW.t,on=e>=0&&e<LW.d;
-return '<svg class="wmsvg'+(LW.bk?' bk':'')+(on?' ola" style="--w:'+Math.round(e)+'ms':'')+'" viewBox="0 0 31 9" aria-hidden="true" focusable="false">'+logoSVG.h+'</svg>'}
+return '<svg class="wmsvg'+(LW.bk?' bk':'')+(on?' ola" style="--w:'+Math.round(e)+'ms':'')+'" viewBox="0 0 44 13" aria-hidden="true" focusable="false">'+logoSVG.h+'</svg>'}
 function logoWave(){clearTimeout(LW.k);
 if(document.hidden||matchMedia("(prefers-reduced-motion:reduce)").matches||!document.querySelector(".wmsvg")){LW.k=setTimeout(logoWave,15000);return}
 LW.t=performance.now();LW.bk=!LW.bk;document.querySelectorAll(".wmsvg").forEach(function(e){e.classList.remove("ola");e.classList.toggle("bk",LW.bk);e.style.setProperty("--w","0ms");void e.getBoundingClientRect();e.classList.add("ola")});
