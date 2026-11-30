@@ -134,103 +134,6 @@ nav button[aria-current="true"]{color:var(--ink);border-color:var(--pop)}
 .vapsug{margin:0 0 18px}
 .vapw{margin-top:0}
 .vapl{margin-top:0}
-/* Word of the Day intro (wdIntro): the Mosaic slot machine. A dark glass cabinet glowing in the word's colour, framed in small square
-   tiles in the logo's pink-to-violet fade with a wave of light running along them, frosted reels with a soft pink-to-violet line
-   through them, and a massive lever with a black knob that's hauled down against its ratchet (it clicks all the way, 1.4s) and
-   springs back: the moment it turns, the reels go. When the word lands the frame and its glow light up, then the machine melts away
-   and the word flies home. Sizes are in em of the machine (set from F) */
-#wdi{position:fixed;inset:0;z-index:600;overflow:hidden;cursor:default;opacity:0;transition:opacity .25s ease}
-#wdi.in{opacity:1}
-#wdi.gone{opacity:0;transition:opacity .25s ease}
-#wdi .wdib{position:absolute;inset:0;transition:opacity .65s ease .05s;
-background:radial-gradient(50% 45% at 16% 10%,rgba(255,99,173,.2),transparent 70%),radial-gradient(55% 50% at 86% 92%,rgba(139,108,255,.24),transparent 70%),#0b0911}
-#wdi.out .wdib,#wdi.out .wdgl{opacity:0}
-#wdi .wdgl{position:absolute;left:50%;top:50%;width:130vmin;height:130vmin;margin:-65vmin 0 0 -65vmin;border-radius:50%;pointer-events:none;
-background:radial-gradient(circle,hsl(var(--wh) 90% 62% / .55),hsl(var(--wh) 90% 62% / .12) 38%,transparent 62%);opacity:.45;transform:scale(.85);transition:opacity .6s,transform .9s cubic-bezier(.2,.8,.2,1)}
-#wdi.win .wdgl{opacity:1;transform:scale(1.15)}
-#wdi .wdic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-#wdi .wdlab{position:absolute;left:50%;bottom:100%;display:flex;align-items:center;margin:0 0 20px;transform:translateX(-50%);white-space:nowrap;line-height:1.2;color:rgba(255,255,255,.85);font-size:12.5px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;
-text-shadow:0 0 14px hsl(var(--wh) 90% 70% / .7);transition:opacity .3s}
-#wdi .wdlab::before,#wdi .wdlab::after{content:"";flex:none;width:6px;height:6px;border-radius:1.5px}
-#wdi .wdlab::before{margin-right:30px;background:#ff63ad;box-shadow:9px 0 0 #c66fd8,18px 0 0 #8b6cff,0 0 8px #ff63ad}
-#wdi .wdlab::after{margin-left:30px;background:#8b6cff;box-shadow:-9px 0 0 #c66fd8,-18px 0 0 #ff63ad,0 0 8px #8b6cff}
-#wdi.close .wdlab{opacity:0}
-#wdi .wdm{position:relative;z-index:0;display:flex;align-items:center;padding:.32em}
-#wdi .wdm::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:.3em;background:linear-gradient(180deg,rgba(48,40,66,.96),rgba(19,15,29,.97));
-box-shadow:0 0 0 .018em rgba(255,255,255,.16),inset 0 .03em .04em rgba(255,255,255,.12),0 .3em .8em -.1em rgba(0,0,0,.7),0 0 1.3em hsl(var(--wh) 85% 60% / .38),0 0 .5em rgba(255,99,173,.2);
-transition:opacity .35s,box-shadow .45s}
-#wdi.win .wdm::before{box-shadow:0 0 0 .018em rgba(255,255,255,.32),inset 0 .03em .04em rgba(255,255,255,.14),0 .3em .8em -.1em rgba(0,0,0,.7),0 0 2.4em .25em hsl(var(--wh) 90% 62% / .62),0 0 .9em rgba(255,99,173,.42)}
-/* the tile frame: rows of little squares (a mask over the logo's colour fade), with a band of light sweeping along them */
-#wdi .wdtl{position:absolute;pointer-events:none;transition:opacity .35s}
-#wdi .wdtt,#wdi .wdtb{left:.32em;right:.32em;height:.1em;filter:drop-shadow(0 0 .05em rgba(255,140,220,.75));
-background:linear-gradient(90deg,transparent 0 40%,rgba(255,255,255,.95) 50%,transparent 60% 100%) 115% 0/250% 100% no-repeat,linear-gradient(90deg,#ff63ad,#d96dca 35%,#b36fe5 65%,#8b6cff);
--webkit-mask:linear-gradient(90deg,#000 0 72%,transparent 72%) 0 0/.15em 100% repeat-x;mask:linear-gradient(90deg,#000 0 72%,transparent 72%) 0 0/.15em 100% repeat-x;
-animation:wdwv 2.4s cubic-bezier(.45,0,.55,1) infinite}
-#wdi .wdtt{top:.11em}
-#wdi .wdtb{bottom:.11em;animation-delay:-1.2s}
-#wdi .wdtv{top:.32em;bottom:.32em;width:.1em;-webkit-mask:linear-gradient(180deg,#000 0 72%,transparent 72%) 0 0/100% .15em repeat-y;mask:linear-gradient(180deg,#000 0 72%,transparent 72%) 0 0/100% .15em repeat-y;
-animation:wdwp 2.4s ease-in-out infinite}
-#wdi .wdtL{left:.11em;background:#ff63ad}
-#wdi .wdtR{right:.11em;background:#8b6cff;animation-delay:-1.2s}
-@keyframes wdwv{0%{background-position:115% 0,0 0}60%,100%{background-position:-15% 0,0 0}}
-@keyframes wdwp{0%,100%{filter:brightness(1) drop-shadow(0 0 .04em rgba(255,140,220,.5))}50%{filter:brightness(1.8) drop-shadow(0 0 .1em rgba(255,140,220,.95))}}
-#wdi.win .wdtt,#wdi.win .wdtb{animation:wdwv .55s linear infinite}
-#wdi.win .wdtv{animation:wdwp .3s ease-in-out infinite}
-#wdi .wdmw{position:relative;z-index:0;padding:.06em .05em}
-#wdi .wdmw::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:.14em;background:linear-gradient(#0d0a14,#1b1526);box-shadow:inset 0 .04em .1em rgba(0,0,0,.8),0 0 0 .015em rgba(255,255,255,.08);transition:opacity .35s}
-#wdi .wdpl{position:absolute;left:.06em;right:.06em;top:50%;z-index:2;height:.02em;margin-top:-.01em;background:linear-gradient(90deg,transparent,#ff63ad 15%,#8b6cff 85%,transparent);
-box-shadow:0 0 .14em rgba(255,99,173,.85);opacity:.5;pointer-events:none;transition:opacity .3s}
-#wdi .wdir{display:flex;align-items:center;font-weight:700;line-height:1.2;white-space:nowrap;transition:transform .7s cubic-bezier(.45,0,.2,1)}
-#wdi .wdr{position:relative;display:block;flex:none;height:1.2em;margin:0 .03em;overflow:hidden;border-radius:.1em;transition:width .28s cubic-bezier(.2,.8,.2,1),margin .3s,opacity .28s}
-#wdi .wdr::before{content:"";position:absolute;inset:0;background:linear-gradient(#e7e3ef,#fff 24%,#fff 76%,#ddd8e8);box-shadow:inset 0 0 0 .012em rgba(0,0,0,.18);transition:opacity .35s,box-shadow .35s}
-#wdi .wds{position:relative;display:flex;flex-direction:column;will-change:transform}
-#wdi .wds i{display:block;height:1.2em;font-style:normal;line-height:1.2em;text-align:center;color:#1b1a1f}
-#wdi .wdr.fast .wds{filter:blur(.7px)}
-#wdi .wdr.fast i{text-shadow:0 -.24em 0 rgba(27,26,31,.22),0 .24em 0 rgba(27,26,31,.22)}
-#wdi .wdr.lk i{color:var(--lc);text-shadow:0 0 .2em color-mix(in srgb,var(--lc) 45%,transparent);transition:color .25s}
-#wdi .wdr.lk::before{box-shadow:inset 0 0 0 .012em rgba(0,0,0,.18),0 0 .2em color-mix(in srgb,var(--lc) 60%,transparent);animation:wdlk .5s ease-out}
-@keyframes wdlk{from{box-shadow:inset 0 0 0 .04em var(--lc),0 0 .5em var(--lc)}}
-/* the lever: a dark mount on the cabinet's side, a long steel arm and a big glossy black knob */
-#wdi .wdlv{position:absolute;left:100%;top:50%;width:1.65em;height:0;margin-left:.03em;pointer-events:none;transition:opacity .3s}
-#wdi .wdlm{position:absolute;left:0;top:-.65em;width:.72em;height:1.3em;border-radius:0 .34em .34em 0;background:linear-gradient(180deg,#3b3448,#16131d);
-box-shadow:inset 0 .02em .02em rgba(255,255,255,.18),0 .04em .1em rgba(0,0,0,.6),0 0 .4em rgba(139,108,255,.38)}
-#wdi .wdla{position:absolute;left:.5em;bottom:0;width:.28em;height:3.4em;margin-left:-.14em;border-radius:.14em;background:linear-gradient(90deg,#3d3946,#ebe8f1 40%,#8e8a99 62%,#2f2c37);
-box-shadow:0 0 .05em rgba(0,0,0,.5);transform-origin:50% 100%}
-#wdi .wdlb{position:absolute;left:.5em;top:-3.4em;width:1.36em;height:1.36em;margin:-.68em 0 0 -.68em;border-radius:50%;
-background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.95) 0 5%,#5d5967 11%,#1c1a21 38%,#050407 78%);box-shadow:0 .06em .16em rgba(0,0,0,.75),0 0 .5em rgba(255,99,173,.3)}
-#wdi.pull .wdla{animation:wdpa 2.15s linear forwards}
-#wdi.pull .wdlb{animation:wdpb 2.15s linear forwards}
-@keyframes wdpa{0.00%{transform:scaleY(1.000)}5.70%{transform:scaleY(0.760)}8.14%{transform:scaleY(0.760)}13.84%{transform:scaleY(0.520)}16.28%{transform:scaleY(0.520)}21.98%{transform:scaleY(0.280)}24.42%{transform:scaleY(0.280)}30.12%{transform:scaleY(0.040)}32.56%{transform:scaleY(0.040)}38.26%{transform:scaleY(-0.200)}40.70%{transform:scaleY(-0.200)}46.40%{transform:scaleY(-0.440)}48.84%{transform:scaleY(-0.440)}54.53%{transform:scaleY(-0.680)}56.98%{transform:scaleY(-0.680)}62.67%{transform:scaleY(-0.920)}65.12%{transform:scaleY(-0.920)}73.49%{transform:scaleY(0.450)}80.00%{transform:scaleY(1.120)}86.51%{transform:scaleY(0.940)}92.56%{transform:scaleY(1.030)}100.00%{transform:scaleY(1.000)}}
-@keyframes wdpb{0.00%{transform:translateY(0.000em) scale(1.000)}5.70%{transform:translateY(0.816em) scale(1.053)}8.14%{transform:translateY(0.816em) scale(1.053)}13.84%{transform:translateY(1.632em) scale(1.106)}16.28%{transform:translateY(1.632em) scale(1.106)}21.98%{transform:translateY(2.448em) scale(1.158)}24.42%{transform:translateY(2.448em) scale(1.158)}30.12%{transform:translateY(3.264em) scale(1.211)}32.56%{transform:translateY(3.264em) scale(1.211)}38.26%{transform:translateY(4.080em) scale(1.176)}40.70%{transform:translateY(4.080em) scale(1.176)}46.40%{transform:translateY(4.896em) scale(1.123)}48.84%{transform:translateY(4.896em) scale(1.123)}54.53%{transform:translateY(5.712em) scale(1.070)}56.98%{transform:translateY(5.712em) scale(1.070)}62.67%{transform:translateY(6.528em) scale(1.018)}65.12%{transform:translateY(6.528em) scale(1.018)}73.49%{transform:translateY(1.870em) scale(1.121)}80.00%{transform:translateY(-0.408em) scale(1.000)}86.51%{transform:translateY(0.204em) scale(1.013)}92.56%{transform:translateY(-0.102em) scale(1.000)}100.00%{transform:translateY(0.000em) scale(1.000)}}
-#wdi.close .wdm::before,#wdi.close .wdmw::before,#wdi.close .wdr::before,#wdi.close .wdtl,#wdi.close .wdlv,#wdi.close .wdpl{opacity:0}
-#wdi.close .wdr{margin:0}
-#wdi.close .wdr.lk::before{animation:none}
-#wdi.close .wdr.lk i{text-shadow:none}
-.wotd .wdw.wdhide{visibility:hidden}
-/* Word of the Day: the word big and in its own colours on a card, what it means under it, then the reviews that use it */
-.wotd .sdhd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.wotd .sdhd h2{margin:0}
-.wdhero{padding:30px 22px 26px;border:1px solid var(--line);border-radius:18px;text-align:center;
-background:radial-gradient(120% 90% at 50% 0%,hsl(var(--wh) 85% 70% / .3),transparent 70%),var(--surface)}
-.wdhero .sdk{margin-bottom:8px}
-.wotd .wdw{margin:0;font-size:clamp(40px,9vw,72px);font-weight:700;letter-spacing:-.02em;line-height:1.08;overflow-wrap:anywhere;
-background:linear-gradient(90deg,hsl(var(--wh) 78% 44%),hsl(calc(var(--wh) + 50) 78% 40%));-webkit-background-clip:text;background-clip:text;color:transparent}
-.wdd{max-width:560px;margin:12px auto 0;text-align:left;font-size:15.5px;line-height:1.5}
-.wdd .dictph{margin:0 0 4px;text-align:center;font-size:15px}
-.wdd .dictpos{margin-top:14px;font-size:11.5px}
-.wdd .dictd{font-size:16px}
-.wdd .dictex{font-size:15px}
-.wdd .dictsrc{margin-top:14px;font-size:12.5px}
-.wdd .dict2{font-size:13.5px}
-.wdd .dictroot{margin-top:16px;padding-top:12px}
-.wdd .wdl{margin:2px 0 0;padding-left:1.3em}
-.wdd .wdl li{margin:7px 0 0;padding-left:2px}
-.wdd .wdl li::marker{color:var(--mute);font-size:.9em;font-weight:600}
-.wdd .wdl.one{padding-left:0;list-style:none}
-.wdd .wdsy{margin:8px 0 0;font-size:14px;color:var(--mute)}
-.wdy{margin:0}
-.wdy .meta{margin-left:8px}
-.wdrl{display:grid}
 /* future features: a pink dot by each one, its votes on the right (pink when you've pushed it up, blue when down); Fred gets × to
    take one off, and the ideas others sent under the list */
 .fvt{flex:none;display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:999px;background:color-mix(in srgb,var(--line) 45%,transparent)}
@@ -390,15 +293,15 @@ transform:translate(calc(var(--R)*var(--x)),calc(var(--R)*var(--y))) translate(-
 .rsn mark{background:color-mix(in srgb,var(--pop) 30%,transparent);color:inherit;border-radius:3px;padding:0 1px}
 /* search results: two to a row like the home page, but much simpler (the cover, the title, who it's by) on a darker card. On a phone
    the songs, albums and reviews stand up (cover on top); people and artists take the whole row */
-:is(#sres,.wdrl){grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-:is(#sres,.wdrl)>p,:is(#sres,.wdrl)>.empty,:is(#sres,.wdrl)>.demo{grid-column:1/-1;margin:0}
-:is(#sres,.wdrl) .ri{position:relative;gap:12px;padding:10px;background:var(--sunk);border-color:color-mix(in srgb,var(--line) 60%,transparent)}
-:is(#sres,.wdrl) .ri .rart{width:84px;height:84px;border-radius:8px}
-:is(#sres,.wdrl) .ri .rt b{font-weight:600}
-:is(#sres,.wdrl) .ri>.tag{position:absolute;top:8px;right:8px;margin:0}
-:is(#sres,.wdrl) .rsn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (max-width:560px){:is(#sres,.wdrl) .ri.click{flex-direction:column;align-items:stretch;gap:8px;padding:8px}:is(#sres,.wdrl) .ri.click .artbtn{width:100%}
-:is(#sres,.wdrl) .ri.click .rart{width:100%;height:auto;aspect-ratio:1}:is(#sres,.wdrl) .ri.click .rsn{-webkit-line-clamp:3}:is(#sres,.wdrl) .ri:not(.click){grid-column:1/-1}}
+#sres{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#sres>p,#sres>.empty,#sres>.demo{grid-column:1/-1;margin:0}
+#sres .ri{position:relative;gap:12px;padding:10px;background:var(--sunk);border-color:color-mix(in srgb,var(--line) 60%,transparent)}
+#sres .ri .rart{width:84px;height:84px;border-radius:8px}
+#sres .ri .rt b{font-weight:600}
+#sres .ri>.tag{position:absolute;top:8px;right:8px;margin:0}
+#sres .rsn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:560px){#sres .ri.click{flex-direction:column;align-items:stretch;gap:8px;padding:8px}#sres .ri.click .artbtn{width:100%}
+#sres .ri.click .rart{width:100%;height:auto;aspect-ratio:1}#sres .ri.click .rsn{-webkit-line-clamp:3}#sres .ri:not(.click){grid-column:1/-1}}
 .ri{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .ri .rt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
 .ri .rt b{display:block;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2925,12 +2828,12 @@ function backLabel(){var f=S.stack[S.stack.length-1];if(!f)return "Back";
 if(f.tab==="song"&&f.song)return "Back to “"+f.song.title+"”";
 if(f.tab==="search")return "Back to search";
 if(f.tab==="later")return "Back to Listen later";
-if(f.tab==="sotd")return "Back to Song of the Day"; if(f.tab==="wotd")return "Back to Word of the Day"; if(f.tab==="vapids")return "Back to Good to know";
+if(f.tab==="sotd")return "Back to Song of the Day"; if(f.tab==="vapids")return "Back to Good to know";
 if(f.tab==="life")return f.view===S.user?"Back to your lifetime mosaic":"Back to "+f.view+"’s lifetime mosaic";
 if(f.tab==="msgs")return f.dmw?"Back to your chat with "+f.dmw:"Back to Messages";
 if(f.tab==="profile")return "Back to my profile";
 if(f.tab==="user"&&f.view)return "Back to "+f.view+"’s profile";
-return "Back to home"}
+return "Back to Recommended"}
 /* under a song's cover: a "Tessellated" ribbon when it's in your mosaic (a gold streak runs across it as the page opens),
    otherwise a small "Tiled" mark when you've tiled it. "Tessellate" only ever means your mosaic. */
 function songBadge(s,rs){if(!S.user)return "";
@@ -2961,7 +2864,7 @@ function colsOK(v){return v===3?3:2}
 /* two tiles per row everywhere (the 2-or-3 switch is gone) */
 function layoutSwitch(){return ""}
 function appView(){
-if(S.tab==="sotd"&&!S.sotdOK)S.tab="feed";if(S.tab==="wotd"&&!S.wotdOK)S.tab="feed";
+if(S.tab==="sotd"&&!S.sotdOK)S.tab="feed";
 if(S.tab==="msgs"&&!(S.user&&S.msgOK))S.tab="feed";
 /* S.bq: the search a song was picked from, so its Tile page can lead back there; forgotten once you leave the page */
 if(S.tab!=="review")S.bq=null;
@@ -2980,10 +2883,9 @@ var chat=ic+'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2
 var body;
 if(S.tab==="review"){body='<section class="page">'+(S.bq?'<button type="button" class="linkbtn" id="bks" style="margin-bottom:14px">← Back to search</button><h2 class="vh">Tile</h2>':'<h2>Tile</h2>')+'<div class="card" id="rvhost"></div></section>'}
 else if(S.tab==="user"&&acct(S.view)){var vu=S.view,va=acct(vu),vc=S.reviews.filter(function(r){return r.user===vu}).length;
-body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">Back to home</button><section class="prof ig"><div class="pmain"><h2 class="pnm"><span>'+esc(vu)+'</span></h2>'+pavHTML(va,va.plats||[])+(vu!==S.user?'<span class="pbt">'+plusBtn(vu)+dmBtn(vu)+'</span>':'')+'<div class="igm">'+igStats(vu,va)+est(va)+'</div></div>'+mosaicHTML(vu,false)+'</section>'+psrHTML(vu)+'<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>'}
+body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">Back to Recommended</button><section class="prof ig"><div class="pmain"><h2 class="pnm"><span>'+esc(vu)+'</span></h2>'+pavHTML(va,va.plats||[])+(vu!==S.user?'<span class="pbt">'+plusBtn(vu)+dmBtn(vu)+'</span>':'')+'<div class="igm">'+igStats(vu,va)+est(va)+'</div></div>'+mosaicHTML(vu,false)+'</section>'+psrHTML(vu)+'<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>'}
 else if(S.tab==="search"){body='<section class="page"><div class="swrow"><h2>Results for “'+esc(S.sq||"")+'”</h2>'+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
 else if(S.tab==="sotd"&&S.sotdOK){body=sotdView()}
-else if(S.tab==="wotd"&&S.wotdOK){body=wotdView()}
 else if(S.tab==="msgs"){body=dmView()}
 else if(S.tab==="song"&&S.song){body=songView()}
 else if(S.tab==="life"&&acct(S.view)){body=lifeView()}
@@ -2995,7 +2897,7 @@ else if(S.tab==="account"){body='<section class="page"><h2>Privacy and account</
 else{body=(prof?'<section class="prof ig"><div class="pmain"><h2 class="pnm"><span>'+nm+'</span></h2>'+pavHTML(a,S.platOK?S.plats:[],1)+'<div class="igm">'+igStats(S.user,a)+est(a)+'</div></div>'+mosaicHTML(S.user,true)+'</section>':'')+
 (S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl"><button class="btn addb" id="add" aria-label="Tile" title="Tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option></select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select></div>'+(prof?psrHTML(S.user):'')+'</div>'+
 '<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>'}
-$("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav>'+(S.wotdOK?'<button data-tab="wotd" aria-current="'+(S.tab==="wotd")+'">Word of the Day</button>':'')+(S.sotdOK?'<button data-tab="sotd" aria-current="'+(S.tab==="sotd")+'">Song of the Day</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+'</nav>'+
+$("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK?'<button data-tab="sotd" aria-current="'+(S.tab==="sotd")+'">Song of the Day</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+'</nav>'+
 '<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to tile" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>'+
 '<div class="right"><div class="mew"><button class="me" aria-haspopup="menu" aria-current="'+mcur+'" aria-label="Your account menu">'+avatar(a)+'<span class="nm">'+nm+'</span></button>'+
 '<div class="menu"><div class="box" role="menu"><button role="menuitem" data-tab="profile">My profile</button>'+(S.laterOK?'<button role="menuitem" class="mlater" data-tab="later">'+laterMenuHTML()+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr><button role="menuitem" data-tab="vapids">Good to know</button></div></div></div>'+
@@ -3004,7 +2906,7 @@ $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header cla
 var mew=$(".mew");if(S.shut){mew.classList.add("shut");S.shut=false}
 mew.onmouseleave=function(){mew.classList.remove("shut")};
 $(".me").onclick=function(e){e.stopPropagation();if(mew.classList.contains("open")){mew.classList.remove("open");mew.classList.add("shut")}else{mew.classList.remove("shut");mew.classList.add("open")}};
-document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.stack=[];S.shut=keepShut();appView();if(S.tab==="sotd")sdOpen();if(S.tab==="wotd")wdOpen()}});
+document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.stack=[];S.shut=keepShut();appView();if(S.tab==="sotd")sdOpen()}});
 $("#so").onclick=async function(){closePops();var arts=S.reviews.map(function(r){return r.art}),so=api.signOut().catch(function(){});await amzArrive(arts,function(){return so.then(function(){S.tab="feed";S.q="";authView()})})};
 wirePop($("#nb"),$("#np"));
 $("#nb").addEventListener("click",function(){var a2=me();if(a2&&a2.notes&&a2.notes.some(function(n){return !n.read})){a2.notes.forEach(function(n){n.read=true});api.markRead();var dt=this.querySelector(".dot");if(dt)dt.remove()}});
@@ -3062,7 +2964,7 @@ if(S.tab==="editp")wireEdit();
 var chg=$("#chg");if(chg){chg.onclick=function(){$("#pic").click()};
 $("#pic").onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement("canvas");c.width=c.height=160;var x=c.getContext("2d"),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);api.setPic(c.toDataURL("image/jpeg",0.85)).then(function(){appView()})};im.src=rd.result};rd.readAsDataURL(f)}}
 var rm=$("#rmp");if(rm)rm.onclick=function(){api.setPic(null).then(function(){appView()})};
-wireFollowing();wireSotd();wireWotd();wireAcct();dmWire();
+wireFollowing();wireSotd();wireAcct();dmWire();
 bind()}
 
 /* two per row: shrink each review to its longest line so the text block sits exactly midway between artwork and tile edge */
@@ -3306,176 +3208,8 @@ var qi=$("#daq",d),go=$("#dago",d),er=$("#daer",d);qi.oninput=function(){go.disa
 $("#daf",d).onsubmit=function(e){e.preventDefault();if(qi.value.trim()!==nm)return;go.disabled=true;er.textContent="";
 api.deleteAccount().then(function(r){if(r&&r.error){er.textContent=r.error;go.disabled=false;return}d.close();S.tab="feed";S.q="";S.stack=[];authView();toast("Your account has been deleted.")}).catch(function(){er.textContent="Couldn’t delete your account just now. Try again in a bit.";go.disabled=false})};
 $("#dacx",d).onclick=function(){d.close()};d.showModal();qi.focus()}
-/* ---------- Word of the Day ----------
-   Like Song of the Day: Fred (the admin) picks a word for each day, and today's goes up for everyone at midnight UK time (the
-   database keeps days still to come hidden). The page shows the word big, what it means (and what the word it's built on means;
-   any word in a meaning can be clicked for a short meaning of its own), the reviews that use it, and yesterday's word. */
-S.wotd={days:{},admin:false};S.wdSpan=7;
-function syncWotd(){var o=store.get("ln_wotd",null)||{};S.wotd={days:o.days&&typeof o.days==="object"?o.days:{},admin:true};S.wotdOK=true}
-function saveWotd(){store.set("ln_wotd",{days:S.wotd.days})}
-function wotdQ(){return Promise.all([sb.from("daily_words").select("day,word"),S.uid?sb.rpc("is_admin"):Promise.resolve({data:false})])}
-async function loadWotd(pre){try{var rs=await (pre||wotdQ());if(rs[0].error)return false;var days={};(rs[0].data||[]).forEach(function(x){days[x.day]=x.word});
-S.wotd={days:days,admin:!rs[1].error&&rs[1].data===true};return true}catch(e){return false}}
-/* a word and the ways it's commonly written in a review (play → plays, played, playing) */
-function wdRe(w){return new RegExp("(^|[^\\p{L}\\p{N}])("+reEsc(w)+"(?:s|es|ed|d|ing|ly|'s|’s)?)(?![\\p{L}\\p{N}])","iu")}
-/* under the meaning: the reviews made today (UK time) that use the word, newest first */
-function wdRevHTML(w){var today=ukDay(),re=wdRe(w),l=S.reviews.filter(function(r){return !r.via&&r.text&&(r.at?ukDay(r.at):r.date)===today&&re.test(String(r.text))}).sort(function(a,b){var x=String(a.at||a.date),y=String(b.at||b.date);return x<y?1:x>y?-1:(+b.id||0)-(+a.id||0)});
-return '<h3 class="sdh">Used in reviews today'+(l.length?' <span class="meta">'+l.length+'</span>':'')+'</h3>'+(l.length?'<div class="list wdrl">'+l.slice(0,60).map(function(r){
-return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")+'</div>':'<div class="empty">Nobody’s used “'+esc(w)+'” in a review today. Be the first.</div>')}
-function wotdView(){var today=ukDay(),w=S.wotd.days[today],h='<section class="page wotd">';
-if(!w)h+='<div class="sdhd"><h2>Word of the Day</h2><span class="meta">'+esc(dayLong(today))+'</span></div><div class="empty">'+(S.wotd.admin?"You haven’t picked today’s word yet. Pick one below.":"Today’s word isn’t up yet. Check back soon.")+'</div>';
-else h+='<div class="wdhero" style="--wh:'+hue(w)+'"><p class="sdk">Word of the Day · '+esc(dayLong(today))+'</p><h2 class="wdw'+(S.wdIntroOn?' wdhide':'')+'">'+esc(w)+'</h2><div class="wdd" id="wdd" data-w="'+esc(w)+'"><p class="dictd na">Looking it up…</p></div></div>'+wdRevHTML(w);
-var yw=S.wotd.days[dayAdd(today,-1)];if(yw)h+='<h3 class="sdh">Yesterday</h3><p class="wdy"><b>'+esc(yw)+'</b><span class="meta" id="wdym" data-w="'+esc(yw)+'"></span></p>';
-if(S.wotd.admin)h+=wdAdminHTML(today);return h+'</section>'}
-function wdAdminHTML(today){var n=S.wdSpan,h='<h3 class="sdh">Pick the words <span class="meta">Only you can see this</span></h3><ol class="sdpick">';
-for(var i=0;i<n;i++){var day=dayAdd(today,i),w=S.wotd.days[day],nm=dayName(day,today);
-h+='<li><span class="sdd">'+esc(nm)+'</span>'+(w?'<span class="sds"><b>'+esc(w)+'</b></span><button type="button" class="btn ghost sm" data-wdpick="'+day+'">Change</button><button type="button" class="sdx" data-wdclr="'+day+'" aria-label="Remove the word for '+esc(nm)+'" title="Remove">×</button>':'<span class="sds meta">No word yet</span><button type="button" class="btn ghost sm" data-wdpick="'+day+'">Pick</button>')+'</li>'}
-return h+'</ol>'+(n<84?'<button type="button" class="sg more sdmore" id="wdmore" aria-label="Show more days">'+CAR+'</button>':'')}
-/* the word of the day's meaning, fuller than the pop-up's: up to three senses for its main part of speech and two for the others,
-   each with an example where there is one, then similar words. Names the dictionary doesn't have get the first two sentences of
-   their Wikipedia summary. Then (wireWotd) what the word it's built on means */
-function wdDictHTML(j,word){var e=j[0],ph=e.phonetic||((e.phonetics||[]).filter(function(p){return p.text})[0]||{}).text||"",h=ph?'<p class="dictph">'+esc(ph)+'</p>':'',seen={},ms=[];
-j.forEach(function(x){(x.meanings||[]).forEach(function(m){if((m.definitions||[]).length&&ms.length<3&&!seen[m.partOfSpeech]){seen[m.partOfSpeech]=1;ms.push(m)}})});
-ms.forEach(function(m,mi){var ds=m.definitions.slice(0,mi?2:3),sy={};(m.synonyms||[]).concat.apply(m.synonyms||[],ds.map(function(d){return d.synonyms||[]})).forEach(function(x){if(x&&x.toLowerCase()!==String(e.word||word).toLowerCase())sy[x]=1});sy=Object.keys(sy).slice(0,6);
-h+='<p class="dictpos">'+esc(m.partOfSpeech||"")+'</p><ol class="wdl'+(ds.length<2?' one':'')+'">'+ds.map(function(d){return '<li><p class="dictd">'+dw2(dictClean(d.definition))+'</p>'+(d.example&&d.example.length<180?'<p class="dictex">“'+dw2(d.example)+'”</p>':'')+'</li>'}).join("")+'</ol>'+
-(sy.length?'<p class="wdsy">Similar: '+dw2(sy.join(", "))+'</p>':'')});
-return h+'<a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(e.word||word)+'" target="_blank" rel="noopener">More on Wiktionary ↗</a>'}
-function wdWiki(t){t=String(t||"").trim();if(t.length<2)return Promise.resolve(null);t=t.charAt(0).toUpperCase()+t.slice(1);
-return fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t)).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||j.type==="disambiguation")return null;
-var d=String(j.extract||"").trim().split(/(?<=[.!?])\s+/).slice(0,2).join(" ")||String(j.description||"");if(!d)return null;if(d.length>340)d=d.slice(0,340).replace(/\s+\S*$/,"")+"…";
-return {d:d,u:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page||""}},function(){return null})}
-var WDC={};
-function wdLook(word,orig){if(WDC[word])return WDC[word];var tries=dictTries(word),go=function(i){if(i>=tries.length)return Promise.resolve(null);return dictFetch(tries[i]).then(function(j){return j||go(i+1)})};
-return WDC[word]=go(0).then(function(j){if(j){var rs=dictRoots(String(j[0].word||word).toLowerCase(),j),tr=function(i){if(i>=rs.length)return Promise.resolve("");return dictFetch(rs[i]).then(function(rj){return rj?dictRootHTML(rj,rs[i]):tr(i+1)},function(){return ""})};
-return {h:wdDictHTML(j,word),root:tr(0)}}
-return wdWiki(orig||word).then(function(w){return {h:w?'<p class="dictd">'+dw2(w.d)+'</p>'+(w.u?'<a class="dictsrc" href="'+esc(w.u)+'" target="_blank" rel="noopener">More on Wikipedia ↗</a>':''):'<p class="dictd na">No definition found.</p><a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(word)+'" target="_blank" rel="noopener">Search Wiktionary ↗</a>'}})},
-function(){delete WDC[word];return {h:'<p class="dictd na">Couldn’t look that up just now.</p>'}})}
-/* a word in the meaning, clicked: its own short meaning tucked under that line (click it again, or another, to swap it out) */
-function wdDict2(b,x){var word=x.textContent.toLowerCase().replace(/^[-'’]+|[-'’]+$/g,""),p=x.closest("p"),old=b.querySelector(".dict2"),was=x.classList.contains("on");
-if(old)old.remove();[].forEach.call(b.querySelectorAll(".dw2.on"),function(y){y.classList.remove("on")});if(was||!word||!p)return;
-var d=document.createElement("p");d.className="dict2";d.textContent="…";p.parentNode.insertBefore(d,p.nextSibling);x.classList.add("on");
-dictShort(word,x.textContent).then(function(t){if(!d.isConnected)return;d.textContent=t||"No short meaning found.";d.classList.toggle("na",!t)})}
-function wireWotd(){if(S.tab!=="wotd"||!$(".wotd"))return;var today=ukDay(),b=$("#wdd");
-if(b){var w=b.dataset.w,k=w.toLowerCase().trim();wdLook(k,w).then(function(o){if(!b.isConnected)return;b.innerHTML=o.h;var rp=o.root;
-if(rp)rp.then(function(rh){if(!rh||!b.isConnected||b.querySelector(".dictroot"))return;var d=document.createElement("div"),src=b.querySelector(".dictsrc");d.className="dictroot";d.innerHTML=rh;b.insertBefore(d,src)})});
-b.onclick=function(e){var x=e.target.closest&&e.target.closest(".dw2");if(x)wdDict2(b,x)}}
-var ym=$("#wdym");if(ym)dictShort(ym.dataset.w.toLowerCase(),ym.dataset.w).then(function(t){if(ym.isConnected&&t)ym.textContent=t});
-document.querySelectorAll("[data-wdpick]").forEach(function(x){x.onclick=function(){openWordPick(x.dataset.wdpick)}});
-document.querySelectorAll("[data-wdclr]").forEach(function(x){x.onclick=function(){var day=x.dataset.wdclr;if(!confirm("Remove the word for "+(day===today?"today":dayLong(day))+"?"))return;
-api.clearWord(day).then(function(r){if(r&&r.error)toast(r.error);appView()})}});
-var mo=$("#wdmore");if(mo)mo.onclick=function(){S.wdSpan=Math.min(S.wdSpan+14,84);var y=window.scrollY;appView();try{window.scrollTo(0,y)}catch(e){}}}
-/* opening the tab on a page loaded on an earlier day: get today's word first */
-function wdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refresh().then(function(){if(S.tab==="wotd"){appView();maybeWdIntro()}}).catch(function(){});return}maybeWdIntro()}
-/* ---------- Word of the Day intro ----------
-   Like Song of the Day's, it plays when you open the tab and there's a word: always for a new day's word, otherwise not again within
-   10 minutes of the last time it played for you on this device (and always the first time after you sign in). A row of slot-machine reels spins letters for a second and a half
-   while the word keeps changing length (reels slide in and out at both ends); it settles on the right number of letters, then the
-   letters are revealed one at a time in a random order, each reel slowing onto its letter with a little bounce and a flash; the word
-   closes up and flies to its place on the page. About five and a half seconds in all. It plays through (clicks and keys wait), and
-   it's skipped for reduced motion. */
-var WDGAP=10*60*1000;
-/* signing in starts afresh: the next visit to Song of the Day and Word of the Day plays their intros */
-function introFresh(){if(!S.user)return;["ln_sdi","ln_wdi"].forEach(function(k){var o=store.get(k,{})||{};delete o["u:"+S.user];store.set(k,o)})}
-function wdSeen(){var o=store.get("ln_wdi",null),v=o&&o["u:"+S.user];if(!v||typeof v!=="object")return false;var d=Date.now()-(+v.t||0);return v.d===ukDay()&&d>=0&&d<WDGAP}
-function maybeWdIntro(){var w=S.wotd&&S.wotd.days[ukDay()];if(!w||!S.user||S.tab!=="wotd"||wdSeen()||amzCalm()||document.getElementById("wdi")||!$(".wotd .wdw"))return;
-var o=store.get("ln_wdi",{})||{};o["u:"+S.user]={t:Date.now(),d:ukDay()};store.set("ln_wdi",o);wdIntro(w)}
-/* the machine's sounds, made on the spot with Web Audio (nothing to download): the lever's ratchet clicking down, its clunk and
-   spring back, the reels ticking as they spin, a clack and a rising ding as each letter lands, and a soft chime at the end. Kept quiet */
-var WDA=null;
-function wdSnd(){try{if(!WDA){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;var c=new C(),m=c.createGain(),b=c.createBuffer(1,c.sampleRate/2,c.sampleRate),d=b.getChannelData(0);
-for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;m.gain.value=.5;m.connect(c.destination);WDA={c:c,m:m,nz:b}}if(WDA.c.state==="suspended")WDA.c.resume();return WDA}catch(e){return null}}
-function wdNoise(A,t,dur,f,q,g,type){var s=A.c.createBufferSource(),b=A.c.createBiquadFilter(),v=A.c.createGain();s.buffer=A.nz;b.type=type||"bandpass";b.frequency.value=f;b.Q.value=q||1;
-v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(b);b.connect(v);v.connect(A.m);s.start(t,Math.random()*.3);s.stop(t+dur+.03)}
-function wdTone(A,t,f,dur,g,type,f2){var o=A.c.createOscillator(),v=A.c.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
-v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(v);v.connect(A.m);o.start(t);o.stop(t+dur+.03)}
-function wdSfx(k,i,n){var A=WDA;if(!A||A.c.state!=="running")return;var t=A.c.currentTime+.005;
-if(k==="pull"){for(var j=0;j<8;j++){var tj=t+(j+.7)*.175;wdNoise(A,tj,.014,2400,6,.32);wdTone(A,tj,420,.03,.06,"square")}
-wdTone(A,t+1.4,150,.2,.55,"sine",48);wdNoise(A,t+1.4,.12,420,.8,.6,"lowpass");wdTone(A,t+1.46,190,.24,.08,"triangle",520)}
-else if(k==="tick")wdNoise(A,t,.006,3400,8,.1*(i||1));
-else if(k==="stop"){wdNoise(A,t,.035,1500,2,.4,"lowpass");wdTone(A,t,190,.08,.28,"sine",90);
-var sc=[0,2,4,7,9,12,14,16,19,21,24],s=sc[Math.min(sc.length-1,Math.round(i*(sc.length-1)/Math.max(1,n-1)))];wdTone(A,t+.012,660*Math.pow(2,s/12),.45,.12,"triangle")}
-else if(k==="win"){[0,4,7,12,16].forEach(function(s,j){wdTone(A,t+j*.075,523.25*Math.pow(2,s/12),.7,.12,"triangle")});wdTone(A,t+.4,1046.5,1.2,.06,"sine")}}
-function wdIntro(word){try{window.scrollTo(0,0)}catch(e){}
-var pw=$(".wotd .wdw");if(!pw)return;S.wdIntroOn=true;pw.classList.add("wdhide");wdSnd();
-var W=innerWidth,H=innerHeight,T=Array.from(word),n=T.length,cs=getComputedStyle(pw),fam=cs.fontFamily,pf=parseFloat(cs.fontSize)||60,lsE=(parseFloat(cs.letterSpacing)||0)/pf,
-F=Math.max(20,Math.min(104,W*.9/((n+3)*.73+4.2),H*.105)),CH=F*1.2,SPW=F*.64,wh=hue(word),AZ="abcdefghijklmnopqrstuvwxyz",
-el=document.createElement("div"),timers=[],done=false,raf=0,reels=[],t0=performance.now(),locked=0,go=false,tk=0,
-cv=document.createElement("canvas").getContext("2d");cv.font="700 "+F+"px "+fam;
-function rl(){return AZ[Math.random()*26|0]}
-function adv(c){return Math.max(F*.18,cv.measureText(c).width+lsE*F)}
-function later(fn,ms){timers.push(setTimeout(fn,ms))}
-/* easing for a reel coming to rest: it runs a touch past its letter and settles back. BK is how fast it starts, so it carries on
-   at the speed it was spinning */
-function back(t){var c1=1.2,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2)}var BK=4.2;
-el.id="wdi";el.setAttribute("aria-hidden","true");el.style.setProperty("--wh",wh);
-el.innerHTML='<div class="wdib"></div><i class="wdgl"></i><div class="wdic"><div class="wdm"><p class="wdlab">Word of the Day</p><i class="wdtl wdtt"></i><i class="wdtl wdtb"></i><i class="wdtl wdtv wdtL"></i><i class="wdtl wdtv wdtR"></i>'+
-'<div class="wdmw"><div class="wdir"></div><i class="wdpl"></i></div><div class="wdlv"><i class="wdlm"></i><i class="wdla"></i><i class="wdlb"></i></div></div></div>';document.body.appendChild(el);
-var row=el.querySelector(".wdir");el.querySelector(".wdm").style.fontSize=F.toFixed(1)+"px";row.style.fontFamily=fam;
-/* a reel: two letters stacked in a window, sliding down; when one has passed, the next comes in from above */
-function mk(front,quiet){var r={el:document.createElement("span"),o:Math.random()*3,v:13+Math.random()*7,stop:null,lk:false};r.w=Math.floor(r.o);
-r.el.className="wdr";r.el.innerHTML='<span class="wds"><i>'+rl()+'</i><i>'+rl()+'</i></span>';r.ws=r.el.firstChild;r.b=r.ws.children[0];r.a=r.ws.children[1];
-r.ws.style.transform="translateY("+((r.o-Math.floor(r.o)-1)*CH).toFixed(2)+"px)";
-if(front){row.insertBefore(r.el,row.firstChild);reels.unshift(r)}else{row.appendChild(r.el);reels.push(r)}
-if(quiet)r.el.style.width=SPW+"px";else{r.el.style.width="0px";r.el.style.opacity="0";r.el.style.margin="0";void r.el.offsetWidth;r.el.style.width=SPW+"px";r.el.style.opacity="";r.el.style.margin=""}return r}
-function rm(front){if(reels.length<2)return;var r=front?reels.shift():reels.pop();r.el.style.width="0px";r.el.style.opacity="0";r.el.style.margin="0";later(function(){if(r.el.parentNode)r.el.parentNode.removeChild(r.el)},300)}
-var lo=Math.max(1,n-3),hi=n+3,c0=Math.max(lo,Math.min(hi,n+(Math.random()*7|0)-3));for(var i=0;i<c0;i++)mk(false,true);
-function frame(now){if(done)return;var dt=Math.min(.05,(now-(frame.t||now))/1000);frame.t=now;
-reels.forEach(function(r){if(r.lk)return;var k=0;
-if(r.stop){var s=r.stop;k=Math.min(1,(now-s.t)/s.D);r.o=s.o0+(s.O-s.o0)*back(k)}else if(go)r.o+=r.v*dt;
-var w=Math.floor(r.o);while(r.w<w){r.w++;r.a.textContent=r.b.textContent;r.b.textContent=r.stop&&r.w+1===r.stop.O?r.stop.T:rl()}
-r.ws.style.transform="translateY("+((r.o-Math.floor(r.o)-1)*CH).toFixed(2)+"px)";r.el.classList.toggle("fast",go&&(!r.stop||k<.4));
-if(r.stop&&k>=1){r.lk=true;r.ws.style.transform="translateY("+(-CH).toFixed(2)+"px)";r.el.classList.add("lk");wdSfx("stop",r.rank==null?reels.indexOf(r):r.rank,n);if(++locked===n)later(win,260)}});
-raf=requestAnimationFrame(frame)}
-raf=requestAnimationFrame(frame);requestAnimationFrame(function(){el.classList.add("in")});
-/* the lever is hauled down against its ratchet (a click at every notch, 1.4s), clunks at the bottom and springs back: the moment it
-   turns, the reels start spinning and ticking */
-later(function(){if(done)return;el.classList.add("pull");wdSfx("pull")},260);
-later(function(){if(done)return;go=true;tk=setInterval(function(){var sp=reels.filter(function(r){return !r.lk}).length;if(!sp||done){clearInterval(tk);return}wdSfx("tick",sp/Math.max(n,reels.length))},48)},1660);
-/* the word keeps changing length: a reel slides in or out at the front or the end every fifth of a second or so, then from 2.75s
-   it heads for the real length */
-function wiggle(){if(done||reels.some(function(r){return r.stop}))return;var t=performance.now()-t0,c=reels.length,fr=Math.random()<.5;
-if(t>2750){if(c<n)mk(fr);else if(c>n)rm(fr);if(reels.length!==n)later(wiggle,110);return}
-if(c<=lo?true:c>=hi?false:Math.random()<.5)mk(fr);else rm(fr);later(wiggle,160+Math.random()*140)}
-later(wiggle,1800);
-/* at 3.15s the letters are revealed one at a time in a random order, unhurried: each reel slows onto its letter (narrowing or
-   widening to fit it) with a clack and a ding that climbs with each one, and the next follows about a quarter of a second later */
-function stopAll(){if(done)return;while(reels.length<n)mk(Math.random()<.5);while(reels.length>n)rm(Math.random()<.5);var st=Math.min(260,2200/n);
-var ord=reels.map(function(_,i){return i});for(var q=ord.length-1;q>0;q--){var z=Math.random()*(q+1)|0,tq=ord[q];ord[q]=ord[z];ord[z]=tq}
-reels.forEach(function(r,i){r.el.style.setProperty("--lc","hsl("+(wh+50*i/Math.max(1,n-1)).toFixed(1)+" 78% "+(44-4*i/Math.max(1,n-1)).toFixed(1)+"%)");r.rank=ord[i];
-later(function(){if(done)return;var c=T[i],t=performance.now(),k=Math.max(3,Math.round(r.v*.6/BK)),O=Math.floor(r.o)+k;
-r.stop={t:t,o0:r.o,O:O,T:c===" "?" ":c,D:BK*(O-r.o)/r.v*1000};r.el.style.width=adv(c).toFixed(1)+"px"},ord[i]*st)})}
-later(stopAll,3150);
-/* the word's in: the frame lights up, the glow swells and it chimes; then the machine melts away, the letters close up into the
-   word, and it flies to where it sits on the page as the backdrop fades */
-function win(){if(done)return;clearInterval(tk);el.classList.add("win");wdSfx("win");later(closeUp,850)}
-function closeUp(){if(done)return;el.classList.add("close");later(fly,380)}
-function fly(){if(done)return;var tg=$(".wotd .wdw");if(!tg){finish();return}var rg=document.createRange();rg.selectNodeContents(tg);var tr=rg.getBoundingClientRect(),rb=row.getBoundingClientRect();
-if(!tr.width){finish();return}var sc=(parseFloat(getComputedStyle(tg).fontSize)||pf)/F;
-row.style.transform="translate("+((tr.left+tr.width/2)-(rb.left+rb.width/2)).toFixed(1)+"px,"+((tr.top+tr.height/2)-(rb.top+rb.height/2)).toFixed(1)+"px) scale("+sc.toFixed(4)+")";
-el.classList.add("out");later(finish,720)}
-function finish(){if(done)return;done=true;cancelAnimationFrame(raf);clearInterval(tk);timers.forEach(clearTimeout);S.wdIntroOn=false;var w=$(".wotd .wdw");if(w)w.classList.remove("wdhide");
-el.classList.add("gone");setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},260);document.removeEventListener("keydown",onKey,true)}
-setTimeout(function(){if(!done)finish()},12000);
-function onKey(e){var k=e.key;if(k==="Escape"||k==="Enter"||k===" "||k==="Tab"||/^(Arrow|Page|Home|End)/.test(k)){e.preventDefault();e.stopPropagation()}}
-el.addEventListener("click",function(e){e.preventDefault();e.stopPropagation()});
-el.addEventListener("wheel",function(e){e.preventDefault()},{passive:false});
-el.addEventListener("touchmove",function(e){e.preventDefault()},{passive:false});
-document.addEventListener("keydown",onKey,true)}
-
-/* picking a day's word: type it and see what it means before saving */
-function openWordPick(day){var d=$("#dlg"),today=ukDay(),tm=null,tk=0,cur=S.wotd.days[day]||"";d.className="mosd";
-var when=day===today?"today":day===dayAdd(today,1)?"tomorrow":dayLong(day);
-d.innerHTML='<form method="dialog" id="wpf"><h2 style="font-size:20px">Word of the Day for '+esc(when)+'</h2><p class="meta" style="margin:2px 0 12px">'+(day===today?'Everyone sees it on the Word of the Day tab straight away.':'It goes up for everyone on '+esc(dayLong(day))+'. Until then only you can see it.')+'</p>'+
-'<input id="wq" maxlength="40" placeholder="Type the word" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="The word" value="'+esc(cur)+'"><p class="meta wdpv" id="wpv" aria-live="polite"></p><p class="err" id="wer" role="alert"></p>'+
-'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button type="button" class="btn ghost" id="wcx">Cancel</button><button type="submit" class="btn ink" id="wok">Save</button></div></form>';
-var qi=$("#wq",d),pv=$("#wpv",d),er=$("#wer",d),ok=$("#wok",d);function clean(v){return String(v||"").replace(/\s+/g," ").trim()}
-function look(){var w=clean(qi.value),my=++tk;er.textContent="";if(!w){pv.textContent="";return}pv.textContent="Looking it up…";
-dictShort(w.toLowerCase(),w).then(function(t){if(my===tk)pv.textContent=t?"Means: "+t:"No definition found, so it’ll show without one."})}
-qi.oninput=function(){clearTimeout(tm);tm=setTimeout(look,350)};
-$("#wpf",d).onsubmit=function(e){e.preventDefault();var w=clean(qi.value);if(!w){er.textContent="Type a word first.";return}
-if(!/^\p{L}[\p{L}\p{M}'’ -]*$/u.test(w)){er.textContent="Just letters, spaces, hyphens and apostrophes.";return}
-ok.disabled=true;api.setWord(day,w).then(function(r){ok.disabled=false;if(r&&r.error){er.textContent=r.error;return}d.close();appView()}).catch(function(){ok.disabled=false;er.textContent="Couldn't save. Check your connection and try again."})};
-$("#wcx",d).onclick=function(){d.close()};d.showModal();qi.focus();if(cur)look()}
+/* signing in starts afresh: the next visit to Song of the Day plays its intro */
+function introFresh(){if(!S.user)return;var o=store.get("ln_sdi",{})||{};delete o["u:"+S.user];store.set("ln_sdi",o)}
 /* one line per review: who, rating, the review, likes and comments (comments open underneath) */
 var STAR1='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.7l2.8 6 6.6.8-4.9 4.5 1.3 6.5L12 17.3l-5.8 3.2 1.3-6.5L2.6 9.5l6.6-.8z"/></svg>';
 function sdRowHTML(x){var r=x.r,id=r.id,v=rnum(r.rating),lk=S.likes[id]||[],cm=S.comments[id]||[],liked=lk.indexOf(S.user)>-1;
@@ -4049,10 +3783,9 @@ $("#dcx",d).onclick=function(){d.close()};
 d.showModal();qi.focus()}
 
 var localApi={
-async start(){S.user=store.get("ln_user",null);syncLater();syncPlats();syncMos();syncSotd();syncWotd();syncDm();S.dwell=store.get("ln_dwell",{})||{};return !!S.user},
+async start(){S.user=store.get("ln_user",null);syncLater();syncPlats();syncMos();syncSotd();syncDm();S.dwell=store.get("ln_dwell",{})||{};return !!S.user},
 async setDaily(day,it){var o=S.sotd.days[day],v=sdItem(it);if(o&&!(o.title.toLowerCase()===v.title.toLowerCase()&&o.artist.toLowerCase()===v.artist.toLowerCase()))delete S.sotd.entries[day];S.sotd.days[day]=v;saveSotd();return {}},
 async clearDaily(day){delete S.sotd.days[day];delete S.sotd.entries[day];saveSotd();return {}},
-async setWord(day,w){S.wotd.days[day]=w;saveWotd();return {}},
 async deleteAccount(){var u=S.user;if(!u)return {};accts=accts.filter(function(a){return a&&a.name!==u});accts.forEach(function(a){if(Array.isArray(a.following))a.following=a.following.filter(function(x){return x!==u})});store.set("ln_accounts",accts);
 var mine={};S.reviews.forEach(function(r){if(r.user===u)mine[r.id]=1});S.reviews=S.reviews.filter(function(r){return r.user!==u});save();
 ["likes","reposts"].forEach(function(k){var o=S[k]||{};Object.keys(o).forEach(function(id){if(mine[id])delete o[id];else o[id]=(o[id]||[]).filter(function(x){return x!==u})})});
@@ -4062,7 +3795,6 @@ var lt=laterStore();delete lt["u:"+u];store.set("ln_later",lt);delete S.mos["u:"
 store.set("ln_msgs",(store.get("ln_msgs",[])||[]).filter(function(m){return m&&m.from!==u&&m.to!==u}));
 Object.keys(S.sotd.entries||{}).forEach(function(d){S.sotd.entries[d]=(S.sotd.entries[d]||[]).filter(function(e){return e.user!==u})});saveSotd();
 var fv=store.get("ln_fvotes",{})||{};delete fv[u];store.set("ln_fvotes",fv);await this.signOut();return {}},
-async clearWord(day){delete S.wotd.days[day];saveWotd();return {}},
 async enterDaily(){var s=S.sotd.days[ukDay()],m=s&&dupSong(s);return m&&localEnter(m)?{}:{error:"Couldn't enter your review. Try again."}},
 async refresh(){},
 async usernameTaken(n){var low=n.toLowerCase();return accts.some(function(x){return x.name.toLowerCase()===low})||S.reviews.some(function(r){return r.user.toLowerCase()===low})},
@@ -4101,7 +3833,7 @@ function revRow(x,name){return {id:x.id,title:x.title,artist:x.artist,type:x.typ
    It runs when you sign in, when the page opens, and quietly when you come back to the tab; actions don't trigger it. */
 async function loadRemote(){
 function safe(q){return Promise.resolve(q).then(null,function(e){return {error:e||{}}})}
-var mosP=safe(sb.from("mosaic_tiles").select("user_id,pos,title,artist,type,art,tid")),sdP=sotdQ(),wdP=wotdQ();sdP.catch(function(){});wdP.catch(function(){});
+var mosP=safe(sb.from("mosaic_tiles").select("user_id,pos,title,artist,type,art,tid")),sdP=sotdQ();sdP.catch(function(){});
 var rs=await Promise.all([sb.from("profiles").select("id,username,pic,created_at,platforms"),sb.from("reviews").select("*").order("created_at",{ascending:false}),sb.from("follows").select("follower,following"),sb.from("notifications").select("id,actor_id,read,created_at").order("created_at",{ascending:false}).limit(30),
 safe(sb.from("messages").select(DMC).or("sender.eq."+S.uid+",recipient.eq."+S.uid).order("created_at",{ascending:false}).limit(500)),
 safe(sb.from("review_likes").select("review_id,user_id,created_at")),safe(sb.from("review_reposts").select("review_id,user_id")),safe(sb.from("review_comments").select("id,review_id,user_id,body,created_at").order("created_at",{ascending:true})),safe(sb.from("notifications").select("id,kind,review_id")),
@@ -4128,8 +3860,8 @@ S.platOK=rs[10];if(!S.platOK)S.plats=[];
 S.boost={};S.bx={};if(!rs[11].error)(rs[11].data||[]).forEach(function(x){var v=x.inf?Infinity:+x.n;if(v>0)S.boost[x.review_id]=v;
 if(x.cm_inf||x.rp_inf||x.sh_inf)S.bx[x.review_id]={c:x.cm_inf?Infinity:0,r:x.rp_inf?Infinity:0,s:x.sh_inf?Infinity:0}});
 S.dwell={};if(rs[12]&&!rs[12].error)(rs[12].data||[]).forEach(function(x){S.dwell[x.review_id]={v:+x.views||0,ms:+x.total_ms||0,k:+x.skips||0}});
-var more=await Promise.all([loadMosaic(mosP),loadSotd(sdP),loadWotd(wdP)]);
-S.mosOK=more[0];S.sotdOK=more[1];S.wotdOK=more[2];S.loadedAt=Date.now();dmLiveStart()}
+var more=await Promise.all([loadMosaic(mosP),loadSotd(sdP)]);
+S.mosOK=more[0];S.sotdOK=more[1];S.loadedAt=Date.now();dmLiveStart()}
 /* S.mut counts your changes (so a refresh that overlaps one can be redone); inOrder() runs saves for the same item one after another */
 S.mut=0;var WQ={};
 function inOrder(k,fn){var q=(WQ[k]||Promise.resolve()).then(fn,fn);WQ[k]=q.then(null,function(){});return q}
@@ -4138,9 +3870,6 @@ async setDaily(day,it){var v=sdItem(it),r=await sb.from("daily_songs").upsert({d
 if(r.error)return {error:/row-level|permission/i.test(r.error.message||"")?"Only admins can pick the Song of the Day.":"Couldn't save: "+r.error.message};S.sotdOK=await loadSotd();return {}},
 async clearDaily(day){var r=await sb.from("daily_songs").delete().eq("day",day);S.sotdOK=await loadSotd();return r.error?{error:"Couldn't remove it: "+r.error.message}:{}},
 async deleteAccount(){var r=await sb.rpc("delete_my_account");if(r.error)return {error:"Couldn’t delete your account just now. Try again in a bit."};try{await this.signOut()}catch(e){}return {}},
-async setWord(day,w){var r=await sb.from("daily_words").upsert({day:day,word:w},{onConflict:"day"});
-if(r.error)return {error:/row-level|permission/i.test(r.error.message||"")?"Only admins can pick the Word of the Day.":"Couldn't save: "+r.error.message};S.wotdOK=await loadWotd();return {}},
-async clearWord(day){var r=await sb.from("daily_words").delete().eq("day",day);S.wotdOK=await loadWotd();return r.error?{error:"Couldn't remove it: "+r.error.message}:{}},
 async enterDaily(){var r=await sb.rpc("enter_song_of_the_day");if(r.error||r.data!==true)return {error:"Couldn't enter your review. Try again."};S.sotdOK=await loadSotd();return {}},
 /* a full refresh; if you changed something while it was loading, load once more so your change is included */
 async refresh(){var m=S.mut;await loadRemote();if(S.mut!==m)await loadRemote()},
@@ -4160,7 +3889,7 @@ if(idf.indexOf("@")<0){var x=await sb.rpc("email_for_username",{u:idf});if(!x.da
 var r=await sb.auth.signInWithPassword({email:email,password:pw});
 if(r.error){return {error:/not confirmed/i.test(r.error.message||"")?"Confirm your email first, then sign in.":"Username, email or password is incorrect."}}
 S.uid=r.data.user.id;S.email=r.data.user.email;await loadRemote();if(S.user)introFresh();return S.user?{}:{error:"Couldn't load your account. Refresh the page."}},
-async signOut(){await sb.auth.signOut();dmReset();S.user=null;S.uid=null;accts=[];S.reviews=[];S.later=[];S.plats=[];S.mos={};S.platOK=false;S.sotd={days:{},entries:{},admin:false};S.sotdOK=false;S.wotd={days:{},admin:false};S.wotdOK=false},
+async signOut(){await sb.auth.signOut();dmReset();S.user=null;S.uid=null;accts=[];S.reviews=[];S.later=[];S.plats=[];S.mos={};S.platOK=false;S.sotd={days:{},entries:{},admin:false};S.sotdOK=false},
 async saveReview(o,r){var row={title:o.title,artist:o.artist,type:o.type,art:o.art||null,tid:o.tid||null,rating:o.rating,body:o.text,tracks:o.type==="Album"&&o.tracks?o.tracks:null,clip:o.type==="Song"&&o.clip!=null?o.clip:null};
 var save=function(rw){return (r?sb.from("reviews").update(rw).eq("id",r.id):sb.from("reviews").insert(rw)).select("*").single()};
 var res=await save(row),whole=0;
