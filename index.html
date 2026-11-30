@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -272,6 +272,9 @@ dialog::backdrop{background:rgba(10,12,20,.55)}
    your search. Click one, drag it round, or use the arrow keys (see swPick). wireWheel sizes it so the five never bump into each other */
 .swrow{display:flex;align-items:center;gap:12px;margin:-6px 0 6px}
 .swrow h2{flex:0 1 auto;min-width:0;margin:0;overflow-wrap:anywhere}
+.tsq{flex:0 1 460px;min-width:0;padding:12px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:20px;font-weight:600;box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
+.tsq::placeholder{color:var(--mute);opacity:.6;font-weight:500}
+.tsq:focus{outline:2px solid var(--pop);outline-offset:1px}
 .swdial{--R:60px;--W:74px;--H:22px;position:relative;flex:none;width:calc(var(--R)*2 + var(--W));height:calc(var(--R)*2 + var(--H) + 4px);
 touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:14px}
 .swdial.drag{cursor:grabbing}
@@ -1593,7 +1596,7 @@ a.pl.act{padding:5px}
 .btn.danger:disabled{opacity:.45;cursor:not-allowed}
 .acdel{max-width:520px;margin:0 0 12px}
 </style>
-<script>try{var t=JSON.parse(localStorage.getItem("ln_theme"));if(t==="dark"||t==="nice")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>try{var t=JSON.parse(localStorage.getItem("ln_theme"));if(t==="light"||t==="nice")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
 <body>
 <!-- glows: every colour a little richer (saturate 1.25 leaves white, greys and black alone), then whites muted: each pixel's lowest colour channel says how close to white it is (colours have a low one, whites a high one);
@@ -2344,6 +2347,7 @@ function rsnHTML(t,re){var m=re.exec(t);if(!m)return esc(t.slice(0,140));var a=m
 st=st>0?t.lastIndexOf(" ",st)+1||st:0;var e2=t.indexOf(" ",en);en=e2>-1&&en<t.length?e2:t.length;
 return (st>0?"…":"")+esc(t.slice(st,a))+'<mark>'+esc(t.slice(a,b))+'</mark>'+esc(t.slice(b,en))+(en<t.length?"…":"")}
 function resultsHTML(){var k=S.stab||"songs",q=esc(S.sq||"");
+if(S.stile&&(S.sq||"").trim().length<2)return '<div class="empty">Search for a song or album, then pick it to tile it.</div>';
 if(k==="reviews"){var w=(S.sq||"").trim(),re=new RegExp("(^|[^\\p{L}\\p{N}])("+reEsc(w)+")","iu"),l=S.reviews.filter(function(r){return !r.via&&r.text&&re.test(String(r.text))}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(+b.id||0)-(+a.id||0)});
 if(!l.length)return '<div class="empty">No reviews mention “'+q+'”.</div>';
 return '<p class="meta">'+pl(l.length,"review")+(l.length===1?' mentions':' mention')+' “'+q+'”</p>'+l.slice(0,80).map(function(r){return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")}
@@ -2357,7 +2361,13 @@ if(items===null)return '<div class="empty">Search isn\'t available right now. Pr
 if(!items.length)return '<div class="empty">No '+k+' found for “'+q+'”.</div>';
 if(k==="artists")return dbn+items.map(function(a,i){return '<div class="ri"><span class="av big" style="width:48px;height:48px;font-weight:600;color:var(--mute)">'+esc(a.name.charAt(0).toUpperCase())+'</span><div class="rt"><b>'+esc(a.name)+'</b><span class="meta">'+esc(a.genre)+'</span></div><button type="button" class="btn ghost sm" data-seeq="'+esc(a.name)+'">See reviews</button></div>'}).join("");
 return dbn+items.map(function(it,i){var id=k+':'+i;return '<div class="ri click" data-row="'+id+'"><button type="button" class="artbtn" data-info="'+id+'" aria-label="About “'+esc(it.title)+'”" title="'+(it.type==="Album"?"Album":"Song")+' details">'+rimg(it)+'</button><button type="button" class="rt" data-rv="'+id+'"><b>'+esc(it.title)+'</b><span class="meta">'+esc(it.artist)+'</span></button>'+(mosHas(it)?'<span class="tag rvd tz">Tessellated</span>':dupSong(it)?'<span class="tag rvd">Tiled</span>':'')+'</div>'}).join("")}
-function doSearch(q){if(q.length<2)return;S.rmore=false;armSv();addRecent(q);S.sq=q;S.q="";S.sopen=true;S.stack=[];S.tab="search";S.stab="songs";S.res=null;S.shut=keepShut();S.tk=(S.tk||0)+1;var tk=S.tk;appView();
+/* the + (Tile) button: the search page with its wheel, with a box to type in right there; pick a song or album from the results to
+   tile it (one you've already tiled opens its page). It stays the tile search until you search from the top bar */
+function tileSearch(){S.stile=true;S.sq="";S.res=null;S.q="";S.stack=[];S.tab="search";S.stab="songs";S.shut=keepShut();S.tk=(S.tk||0)+1;appView();try{window.scrollTo(0,0)}catch(e){}
+var i=$("#tsq");if(i)try{i.focus({preventScroll:true})}catch(e){}}
+function tileFind(q){q=String(q||"").trim();if(q===S.sq)return;S.sq=q;S.tk=(S.tk||0)+1;var tk=S.tk,el=$("#sres");if(q.length<2){S.res=null;if(el){el.innerHTML=resultsHTML();bind()}return}
+S.res=null;if(el){el.innerHTML=resultsHTML();bind()}searchItunes(q).then(function(r){if(S.tk!==tk||S.tab!=="search")return;S.demo=false;if(!REMOTE&&r.every(function(x){return x===null})){S.res=demoNorm(q);S.demo=true}else S.res=normRes(r);var e2=$("#sres");if(e2){e2.innerHTML=resultsHTML();bind()}})}
+function doSearch(q){if(q.length<2)return;S.stile=false;S.rmore=false;armSv();addRecent(q);S.sq=q;S.q="";S.sopen=true;S.stack=[];S.tab="search";S.stab="songs";S.res=null;S.shut=keepShut();S.tk=(S.tk||0)+1;var tk=S.tk;appView();
 searchItunes(q).then(function(r){if(S.tk!==tk||S.tab!=="search")return;S.demo=false;if(!REMOTE&&r.every(function(x){return x===null})){S.res=demoNorm(q);S.demo=true}else S.res=normRes(r);var el=$("#sres");if(el){el.innerHTML=resultsHTML();bind()}})}
 
 function since(a){if(!a||!a.created)return "";var d=new Date(a.created);if(isNaN(d))return "";return d.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}
@@ -2884,7 +2894,7 @@ var body;
 if(S.tab==="review"){body='<section class="page">'+(S.bq?'<button type="button" class="linkbtn" id="bks" style="margin-bottom:14px">← Back to search</button><h2 class="vh">Tile</h2>':'<h2>Tile</h2>')+'<div class="card" id="rvhost"></div></section>'}
 else if(S.tab==="user"&&acct(S.view)){var vu=S.view,va=acct(vu),vc=S.reviews.filter(function(r){return r.user===vu}).length;
 body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">Back to Recommended</button><section class="prof ig"><div class="pmain"><h2 class="pnm"><span>'+esc(vu)+'</span></h2>'+pavHTML(va,va.plats||[])+(vu!==S.user?'<span class="pbt">'+plusBtn(vu)+dmBtn(vu)+'</span>':'')+'<div class="igm">'+igStats(vu,va)+est(va)+'</div></div>'+mosaicHTML(vu,false)+'</section>'+psrHTML(vu)+'<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>'}
-else if(S.tab==="search"){body='<section class="page"><div class="swrow"><h2>Results for “'+esc(S.sq||"")+'”</h2>'+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
+else if(S.tab==="search"){body='<section class="page"><div class="swrow">'+(S.stile?'<h2 class="vh">Tile</h2><input id="tsq" class="tsq" type="search" placeholder="Search for something to tile" aria-label="Search for a song or album to tile" autocomplete="off" enterkeyhint="search" value="'+esc(S.sq||"")+'">':'<h2>Results for “'+esc(S.sq||"")+'”</h2>')+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
 else if(S.tab==="sotd"&&S.sotdOK){body=sotdView()}
 else if(S.tab==="msgs"){body=dmView()}
 else if(S.tab==="song"&&S.song){body=songView()}
@@ -2949,7 +2959,7 @@ if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!sugs.length)return;e.preventDefau
 if(e.key==="Enter"){e.preventDefault();if(sh>=0)pickSug(sh);else doSearch(qi.value.trim())}};
 qi.oninput=function(){var q=qi.value.trim();S.sv=qi.value;armSv();sw.classList.toggle("open",!!qi.value);clearTimeout(stm);stk++;if(q.length<2){sugs=[];sh=-1;drawSug();return}stm=setTimeout(function(){runSug(q)},220)};
 var clq=$("#clq");if(clq)clq.onclick=function(){S.q="";appView()};
-var add=$("#add");if(add){add.onclick=function(){S.tab="review";appView()};
+var add=$("#add");if(add){add.onclick=tileSearch;
 $("#t").value=S.type;$("#s").value=S.sort;
 var sc=$("#sc");if(sc){sc.value=S.scope||"all";sc.onchange=function(e){S.scope=e.target.value;$("#list").innerHTML=listHTML();bind()}}
 $("#t").onchange=function(e){S.type=e.target.value;$("#list").innerHTML=listHTML();bind()};
@@ -2959,6 +2969,7 @@ document.querySelectorAll("[data-cols]").forEach(function(b){b.onclick=function(
 document.querySelectorAll("[data-cols]").forEach(function(x){x.setAttribute("aria-pressed",String(x.dataset.cols===String(n)))});var sg=b.parentNode;if(sg&&sg.classList)sg.classList.toggle("s3",n===3);fitReviews()}});
 if(S.tab==="review"){var pre=S.pre;S.pre=null;openForm(null,$("#rvhost"),pre)}
 /* back to the results you picked from (as you left them), or, from the search box, to the results for what you typed */
+var tq=$("#tsq");if(tq){tq.oninput=function(){clearTimeout(tq._t);var v=tq.value;tq._t=setTimeout(function(){tileFind(v)},320)};tq.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();clearTimeout(tq._t);tileFind(tq.value)}}}
 var bks=$("#bks");if(bks)bks.onclick=function(){var q=S.bq,f=S.stack[S.stack.length-1];if(f&&f.tab==="search"&&S.res&&S.sq===q)goBack();else doSearch(q)};
 if(S.tab==="editp")wireEdit();
 var chg=$("#chg");if(chg){chg.onclick=function(){$("#pic").click()};
@@ -3196,7 +3207,7 @@ S.sotd={days:days,entries:en,admin:!rs[2].error&&rs[2].data===true};return true}
 var THI={light:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
 dark:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',nice:''};
 function acctExtras(){return '<h3 class="sdh">Appearance</h3><div class="thsw" role="radiogroup" aria-label="Appearance">'+["light","dark","nice"].map(function(k){
-return '<button type="button" role="radio" aria-checked="'+((document.documentElement.getAttribute("data-theme")||"light")===k)+'" data-thm="'+k+'">'+THI[k]+(k==="light"?"Light":k==="dark"?"Dark":"Evening")+'</button>'}).join("")+'</div>'+
+return '<button type="button" role="radio" aria-checked="'+((document.documentElement.getAttribute("data-theme")||"dark")===k)+'" data-thm="'+k+'">'+THI[k]+(k==="light"?"Light":k==="dark"?"Dark":"Evening")+'</button>'}).join("")+'</div>'+
 (S.user?'<h3 class="sdh">Delete account</h3><p class="meta acdel">This deletes your account and everything on it: your reviews, mosaic, likes, comments, messages and follows. It can’t be undone.</p><button type="button" class="btn danger" id="delacct">Delete account</button>':'')}
 function setTheme(t){document.documentElement.setAttribute("data-theme",t);store.set("ln_theme",t);document.querySelectorAll("[data-thm]").forEach(function(b){b.setAttribute("aria-checked",String(b.dataset.thm===t))})}
 function wireAcct(){document.querySelectorAll("[data-thm]").forEach(function(b){b.onclick=function(){setTheme(b.dataset.thm)}});var da=$("#delacct");if(da)da.onclick=openDelAcct}
