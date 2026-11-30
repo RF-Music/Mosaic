@@ -2391,24 +2391,27 @@ function swAng(w,e){var v=w.querySelector("svg"),m=v&&v.getScreenCTM();if(!m||!m
 function swSet(w,p){w._sel=p;var n=SWK.length,near=((Math.round(p)%n)+n)%n,tr="scale(1 "+SWQ+") rotate("+swDeg(p).toFixed(2)+")";
 [].forEach.call(w.querySelectorAll(".swnr"),function(g){g.setAttribute("transform",tr)});
 [].forEach.call(w.querySelectorAll(".swg"),function(x,j){x.classList.toggle("on",j===near)})}
-function swTo(w,p){cancelAnimationFrame(w._raf);var s=w._sel,t0=0,D=Math.min(950,650+Math.abs(p-s)*90);
-if(s===p||matchMedia("(prefers-reduced-motion:reduce)").matches){swSet(w,p);return}
-/* it snaps across, swings a little past and wobbles to rest, like a compass needle */
-w._raf=requestAnimationFrame(function f(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/D);swSet(w,k<1?s+(p-s)*(1-Math.exp(-6*k)*Math.cos(11*k)):p);if(k<1)w._raf=requestAnimationFrame(f)})}
-function swPick(p){var w=$("#swh");if(!w)return;var n=SWK.length;p=Math.round(p);w.classList.remove("drag");swTo(w,p);var i=(p%n+n)%n;
+/* the needle is heavy: a spring pulls it towards where it's going (w._tgt) and friction slows it, so it gathers speed gently, swings a
+   little past and settles; while you drag, it trails your finger instead of jumping to it, and it keeps its swing when you let go */
+function swGo(w,p){w._tgt=p;if(matchMedia("(prefers-reduced-motion:reduce)").matches){cancelAnimationFrame(w._raf);w._raf=0;w._v=0;swSet(w,p);return}
+if(w._raf)return;var last=0;w._v=w._v||0;
+w._raf=requestAnimationFrame(function f(t){if(!w.isConnected){w._raf=0;return}var dt=last?Math.min(.034,(t-last)/1000):.016,x=w._sel,v=w._v,g=w._tgt,k;last=t;
+for(k=0;k<2;k++){v+=(49*(g-x)-9.1*v)*dt/2;x+=v*dt/2}w._v=v;
+if(Math.abs(g-x)<.002&&Math.abs(v)<.02){w._v=0;w._raf=0;swSet(w,g);return}swSet(w,x);w._raf=requestAnimationFrame(f)})}
+function swPick(p){var w=$("#swh");if(!w)return;var n=SWK.length;p=Math.round(p);w.classList.remove("drag");swGo(w,p);var i=(p%n+n)%n;
 [].forEach.call(w.querySelectorAll(".swg"),function(b,j){b.setAttribute("aria-selected",String(j===i))});var k=SWK[i];if(S.stab===k)return;S.stab=k;var el=$("#sres");if(el){el.innerHTML=resultsHTML();bind()}}
 /* clicking a segment swings the pointer the short way round to it */
-function swTap(k){var w=$("#swh");if(!w)return;var n=SWK.length,c=w._sel,d=SWK.indexOf(k)-c;swPick(c+((d%n)+n+n/2)%n-n/2)}
-function wireWheel(){var w=$("#swh");if(!w)return;if(w._sel==null)w._sel=Math.max(0,SWK.indexOf(S.stab||"songs"));var d=null,n=SWK.length;
+function swTap(k){var w=$("#swh");if(!w)return;var n=SWK.length,c=Math.round(w._tgt),d=SWK.indexOf(k)-c;swPick(c+((d%n)+n+n/2)%n-n/2)}
+function wireWheel(){var w=$("#swh");if(!w)return;if(w._sel==null)w._sel=w._tgt=Math.max(0,SWK.indexOf(S.stab||"songs"));var d=null,n=SWK.length;
 /* drag the needle round; it settles on the nearest segment when you let go */
 w.onpointerdown=function(e){if(e.button>0)return;d={x:e.clientX,y:e.clientY,id:e.pointerId,on:false}};
-w.onpointermove=function(e){if(!d||e.pointerId!==d.id)return;if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;d.on=true;cancelAnimationFrame(w._raf);w.classList.add("drag");try{w.setPointerCapture(e.pointerId)}catch(_){}}
-var a=swAng(w,e);if(a==null)return;var p=(a-126)/72;p+=Math.round((w._sel-p)/n)*n;swSet(w,p)};
-w.onpointerup=w.onpointercancel=function(e){if(!d)return;var was=d.on;d=null;if(was){SWX.up=Date.now();swPick(w._sel)}};
+w.onpointermove=function(e){if(!d||e.pointerId!==d.id)return;if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;d.on=true;w.classList.add("drag");try{w.setPointerCapture(e.pointerId)}catch(_){}}
+var a=swAng(w,e);if(a==null)return;var p=(a-126)/72;p+=Math.round((w._tgt-p)/n)*n;swGo(w,p)};
+w.onpointerup=w.onpointercancel=function(e){if(!d)return;var was=d.on;d=null;if(was){SWX.up=Date.now();swPick(w._tgt)}};
 /* a sideways swipe on a trackpad moves it too, one step at a time */
 w.onwheel=function(e){if(Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;e.preventDefault();SWX.acc=(SWX.acc||0)+e.deltaX;if(Date.now()-(SWX.t||0)<260||Math.abs(SWX.acc)<30)return;
-SWX.t=Date.now();swPick(Math.round(w._sel)+(SWX.acc>0?1:-1));SWX.acc=0};
-w.onkeydown=function(e){var k=e.key,i=Math.round(w._sel);if(k==="ArrowDown"||k==="ArrowRight")i++;else if(k==="ArrowUp"||k==="ArrowLeft")i--;
+SWX.t=Date.now();swPick(Math.round(w._tgt)+(SWX.acc>0?1:-1));SWX.acc=0};
+w.onkeydown=function(e){var k=e.key,i=Math.round(w._tgt);if(k==="ArrowDown"||k==="ArrowRight")i++;else if(k==="ArrowUp"||k==="ArrowLeft")i--;
 else if(k==="Home"||k==="End"){e.preventDefault();swTap(SWK[k==="Home"?0:n-1]);return}else return;e.preventDefault();swPick(i)}}
 function reEsc(t){return String(t).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
 /* a review that mentions the word: a short piece of it around the first mention, with the word lit up */
