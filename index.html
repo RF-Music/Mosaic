@@ -1586,12 +1586,12 @@ a.pl.act{padding:5px}
 @media (min-width:721px){header.top{flex-wrap:nowrap}header.top>h2,header.top nav,header.top .right{flex:none}header.top .sw{flex:0 1 auto;min-width:36px}}
 /* the + that adds a review */
 .btn.addb{width:38px;height:38px;padding:0;display:inline-grid;place-items:center;flex:none}
-/* the Tile button: its + is a hole cut right through it, so whatever's behind the button shows through in the shape of the + (the
-   button's colour is on a layer with the + masked out of it) */
-#add.btn.addb{position:relative;isolation:isolate;background:none!important}
+/* the Tile button: flat (no raised edge), its + a crisp, square-cornered hole cut right through it, so whatever's behind the button
+   shows through in the shape of the + (the button's colour is on a layer with the + masked out of it) */
+#add.btn.addb{position:relative;isolation:isolate;background:none!important;box-shadow:none!important}
 #add.btn.addb::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:8px;background:linear-gradient(135deg,#7a5cf5,#c04fd8);
--webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4.5v15M4.5 12h15' stroke='%23000' stroke-width='4.4' stroke-linecap='round'/%3E%3C/svg%3E") center/22px 22px no-repeat,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4.5v15M4.5 12h15' stroke='%23000' stroke-width='4.4' stroke-linecap='round'/%3E%3C/svg%3E") center/22px 22px no-repeat exclude,linear-gradient(#000 0 0)}
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.8 4h4.4v5.8H20v4.4h-5.8V20H9.8v-5.8H4V9.8h5.8z'/%3E%3C/svg%3E") center/22px 22px no-repeat,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.8 4h4.4v5.8H20v4.4h-5.8V20H9.8v-5.8H4V9.8h5.8z'/%3E%3C/svg%3E") center/22px 22px no-repeat exclude,linear-gradient(#000 0 0)}
 #add.btn.addb svg{display:none}
 /* every + on the site grows a touch under the pointer, with the same springy ease as the Tile button on the Tile page */
 .btn.addb{transition:transform .18s cubic-bezier(.3,.7,.4,1.5),box-shadow .08s,filter .12s}
