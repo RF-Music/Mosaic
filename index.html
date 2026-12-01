@@ -482,24 +482,18 @@ body{background:radial-gradient(900px 520px at 6% -8%,color-mix(in srgb,var(--po
 /* the wordmark: "Mosaic" in 147 pixels, the M three beamed notes, fading from pink to violet (see logoSVG) */
 header.top .wm,.brand{background:none;color:var(--ink);line-height:0}
 .wm{display:block}.wmsvg{display:block;width:88px;height:26px;shape-rendering:crispEdges}
-/* the wordmark has two sides: the front (.ff) fading cleanly pink to violet across the word and the back (.fb) violet to pink. While
-   a tile turns it's one flat colour (--f, --k: the fade's colour at its middle), so it can darken and brighten as it turns. la ola (logoWave) turns every tile over to the other side, column after column from left to
-   right (the back's fade runs the other way). Each tile turns like a little prism: the side it's leaving rolls away to the right and
-   darkens right down while the other side rolls in from the left, catches the light and settles, the edge between them sweeping across at a steady turn, so a tile is always filled and never
-   comes apart from the ones beside it. The front lies underneath at full size; the back sits on top and is all a tile shows when
-   .bk (the side it ends up on) is set */
+/* the wordmark has two sides: the front (.ff) fading cleanly pink to violet across the word and the back (.fb) violet to pink, both
+   whole tiles at full size, so there are never any gaps. la ola (logoWave) sweeps the word over to the other side, column after column
+   from left to right (each a moment after the tile above it): every tile melts from one side's colour to the other's. The back
+   sits on top and shows when .bk (the side it ends up on) is set */
 .wmsvg .ff{fill:url(#lgF)}
-.wmsvg .fb{fill:url(#lgB);transform-box:fill-box;transform:scaleX(0)}
-.wmsvg.bk .fb{transform:none}
-.wmsvg.ola path{animation-duration:.6s;animation-timing-function:linear;animation-fill-mode:both;animation-delay:calc(var(--o) - var(--w,0ms))}
-.wmsvg.ola.bk .ff{animation-name:ffo}
-.wmsvg.ola.bk .fb{animation-name:fbi;transform-origin:left}
-.wmsvg.ola:not(.bk) .ff{animation-name:ffi}
-.wmsvg.ola:not(.bk) .fb{animation-name:fbo;transform-origin:right}
-@keyframes ffo{0%{fill:color-mix(in srgb,var(--f) 100%,#000)}8.33%{fill:color-mix(in srgb,var(--f) 99%,#000)}16.67%{fill:color-mix(in srgb,var(--f) 98%,#000)}25%{fill:color-mix(in srgb,var(--f) 95%,#000)}33.33%{fill:color-mix(in srgb,var(--f) 91%,#000)}41.67%{fill:color-mix(in srgb,var(--f) 87%,#000)}50%{fill:color-mix(in srgb,var(--f) 81%,#000)}58.33%{fill:color-mix(in srgb,var(--f) 75%,#000)}66.67%{fill:color-mix(in srgb,var(--f) 68%,#000)}75%{fill:color-mix(in srgb,var(--f) 60%,#000)}83.33%{fill:color-mix(in srgb,var(--f) 52%,#000)}91.67%{fill:color-mix(in srgb,var(--f) 43%,#000)}100%{fill:color-mix(in srgb,var(--f) 35%,#000)}}
-@keyframes ffi{0%{fill:color-mix(in srgb,var(--f) 35%,#000)}8.33%{fill:color-mix(in srgb,var(--f) 44%,#000)}16.67%{fill:color-mix(in srgb,var(--f) 52%,#000)}25%{fill:color-mix(in srgb,var(--f) 61%,#000)}33.33%{fill:color-mix(in srgb,var(--f) 70%,#000)}41.67%{fill:color-mix(in srgb,var(--f) 79%,#000)}50%{fill:color-mix(in srgb,var(--f) 87%,#000)}58.33%{fill:color-mix(in srgb,var(--f) 96%,#000)}66.67%{fill:color-mix(in srgb,var(--f) 89%,#fff)}75%{fill:color-mix(in srgb,var(--f) 67%,#fff)}83.33%{fill:color-mix(in srgb,var(--f) 70%,#fff)}91.67%{fill:color-mix(in srgb,var(--f) 85%,#fff)}100%{fill:color-mix(in srgb,var(--f) 100%,#fff)}}
-@keyframes fbi{0%{transform:scaleX(0);fill:color-mix(in srgb,var(--k) 35%,#000)}8.33%{transform:scaleX(0.116);fill:color-mix(in srgb,var(--k) 44%,#000)}16.67%{transform:scaleX(0.211);fill:color-mix(in srgb,var(--k) 52%,#000)}25%{transform:scaleX(0.293);fill:color-mix(in srgb,var(--k) 61%,#000)}33.33%{transform:scaleX(0.366);fill:color-mix(in srgb,var(--k) 70%,#000)}41.67%{transform:scaleX(0.434);fill:color-mix(in srgb,var(--k) 79%,#000)}50%{transform:scaleX(0.5);fill:color-mix(in srgb,var(--k) 87%,#000)}58.33%{transform:scaleX(0.566);fill:color-mix(in srgb,var(--k) 96%,#000)}66.67%{transform:scaleX(0.634);fill:color-mix(in srgb,var(--k) 89%,#fff)}75%{transform:scaleX(0.707);fill:color-mix(in srgb,var(--k) 67%,#fff)}83.33%{transform:scaleX(0.789);fill:color-mix(in srgb,var(--k) 70%,#fff)}91.67%{transform:scaleX(0.884);fill:color-mix(in srgb,var(--k) 85%,#fff)}100%{transform:scaleX(1);fill:color-mix(in srgb,var(--k) 100%,#fff)}}
-@keyframes fbo{0%{transform:scaleX(1);fill:color-mix(in srgb,var(--k) 100%,#000)}8.33%{transform:scaleX(0.884);fill:color-mix(in srgb,var(--k) 99%,#000)}16.67%{transform:scaleX(0.789);fill:color-mix(in srgb,var(--k) 98%,#000)}25%{transform:scaleX(0.707);fill:color-mix(in srgb,var(--k) 95%,#000)}33.33%{transform:scaleX(0.634);fill:color-mix(in srgb,var(--k) 91%,#000)}41.67%{transform:scaleX(0.566);fill:color-mix(in srgb,var(--k) 87%,#000)}50%{transform:scaleX(0.5);fill:color-mix(in srgb,var(--k) 81%,#000)}58.33%{transform:scaleX(0.434);fill:color-mix(in srgb,var(--k) 75%,#000)}66.67%{transform:scaleX(0.366);fill:color-mix(in srgb,var(--k) 68%,#000)}75%{transform:scaleX(0.293);fill:color-mix(in srgb,var(--k) 60%,#000)}83.33%{transform:scaleX(0.211);fill:color-mix(in srgb,var(--k) 52%,#000)}91.67%{transform:scaleX(0.116);fill:color-mix(in srgb,var(--k) 43%,#000)}100%{transform:scaleX(0);fill:color-mix(in srgb,var(--k) 35%,#000)}}
+.wmsvg .fb{fill:url(#lgB);opacity:0}
+.wmsvg.bk .fb{opacity:1}
+.wmsvg.ola .fb{animation-duration:.6s;animation-timing-function:ease-in-out;animation-fill-mode:both;animation-delay:calc(var(--o) - var(--w,0ms))}
+.wmsvg.ola.bk .fb{animation-name:lgin}
+.wmsvg.ola:not(.bk) .fb{animation-name:lgout}
+@keyframes lgin{from{opacity:0}to{opacity:1}}
+@keyframes lgout{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){.wmsvg.ola path{animation:none}}
 nav button[aria-current="true"]{border-image:linear-gradient(90deg,var(--pop),var(--violet)) 1}
 /* on the light look the words across the top are black */
@@ -3787,8 +3781,8 @@ fb.onclick=function(){turn(true)};bk.onclick=function(){turn(false)}}
 /* ---------- the wordmark: "Mosaic" in 147 pixels on a 44×13 grid, 2px a pixel. The M is three beamed notes: the beam along the top,
    the stems down to the line the letters sit on, and the heads hanging below it; osaic has an x-height of 7 (the i's dot above it).
    It fades cleanly from pink to violet across the whole word, regardless of the tiles (see lgGrads) ---------- */
-/* la ola: every tile turns over to the word's other side, column after column from left to right, the whole wave taking 2 seconds at
-   a steady pace (each tile's turn takes LW.f of it). It runs every 15 seconds, and back to back for as long as the pointer rests
+/* la ola: the word sweeps over to its other side, column after column from left to right, the whole wave taking 2 seconds at a
+   steady pace (each tile's change takes LW.f of it). It runs every 15 seconds, and back to back for as long as the pointer rests
    on the wordmark. LW.bk: the back is showing */
 var LW={t:-1e9,d:2000,f:600,r:14,hov:false,bk:false};
 /* the wordmark's colours are mixed in OKLab (so the middle of a fade stays bright instead of going muddy): to it from sRGB, and back */
@@ -3806,10 +3800,8 @@ function lgGrads(P,V,W){var g=function(id,a,b){var h='<linearGradient id="'+id+'
 return '<defs>'+g("lgF",P,V)+g("lgB",V,P)+'</defs>'}
 function logoSVG(){if(!logoSVG.h){var R=["...###########..............................","...#....#....#......................#.......","...#....#....#..............................","...#....#....#..####...#####..####..#..#####","...#....#....#.#....#.#...........#.#.#.....","...#....#....#.#....#.#...........#.#.#.....","...#....#....#.#....#..####...#####.#.#.....","...#....#....#.#....#......#.#....#.#.#.....","...#....#....#.#....#......#.#....#.#.#.....","...#....#....#..####..#####...#####.#..#####",".###..###..###..............................","####.####.####..............................","###..###..###..............................."],W=44,H=13,P=lgLab([255,99,173]),V=lgLab([139,108,255]),h="";
 R.forEach(function(row,y){for(var x=0;x<W;x++){if(row.charAt(x)!=="#")continue;
-/* while a tile turns over it's one flat colour, the fade's colour at its middle (so it can darken and brighten as it turns) */
-var tm=(x+.5)/W,f=lgMix(P,V,tm),b=lgMix(V,P,tm);
 /* every tile turns on its own: a steady step after the column to its left, and a moment after the tile above it */
-var st=' style="--f:'+f+';--k:'+b+';--o:'+Math.round(x*(LW.d-LW.f-(H-1)*LW.r)/(W-1)+y*LW.r)+'ms" d="M'+x+' '+y+'h1v1h-1z"/>';h+='<path class="ff" fill="'+f+'"'+st+'<path class="fb" fill="'+b+'"'+st}});logoSVG.h=lgGrads(P,V,W)+h}
+var st=' style="--o:'+Math.round(x*(LW.d-LW.f-(H-1)*LW.r)/(W-1)+y*LW.r)+'ms" d="M'+x+' '+y+'h1v1h-1z"/>';h+='<path class="ff"'+st+'<path class="fb"'+st}});logoSVG.h=lgGrads(P,V,W)+h}
 /* drawn mid-wave (the page redrew while it was passing): pick the wave up where it is. The note heads hang in the three rows under
    the letters, so the letters (not the beam or the i's dot) sit in the middle of the box */
 var e=performance.now()-LW.t,on=e>=0&&e<LW.d;
