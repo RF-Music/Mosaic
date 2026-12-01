@@ -231,36 +231,38 @@ background:linear-gradient(90deg,hsl(var(--wh) 78% 44%),hsl(calc(var(--wh) + 50)
 .wdy{margin:0}
 .wdy .meta{margin-left:8px}
 .wdrl{display:grid}
-/* today: the nav's date tab, and the choice it opens between Song of the Day and Word of the Day: a yin and yang, song the pink side
-   and word the violet one. The side you point at lights up and the whole thing glows in its colour; it turns in as the page opens */
+/* today: the nav's date tab, and the choice it opens between Song of the Day and Word of the Day: a yin and yang in black and white,
+   song the white side and word the black one, each side's words and icon in the other's colour. The side you point at lifts a
+   little; the whole thing does a quick spin into place every time the tab is opened */
 nav .dtab{font-variant-numeric:tabular-nums}
 .dayb{margin-bottom:12px}
 .dayp{display:flex;flex-direction:column;align-items:center;text-align:center}
 .dayp .sdk{margin:0 0 2px}
 .dayh{margin:0 0 20px;font-size:clamp(34px,6vw,54px);font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
-.yy{width:min(360px,86vw);aspect-ratio:1;filter:drop-shadow(0 10px 34px color-mix(in srgb,var(--pop) 22%,transparent)) drop-shadow(0 10px 34px color-mix(in srgb,var(--violet) 22%,transparent));transition:filter .35s}
-.yy:has(.sotd:hover),.yy:has(.sotd:focus-visible){filter:drop-shadow(0 12px 44px color-mix(in srgb,var(--pop) 55%,transparent))}
-.yy:has(.wotd:hover),.yy:has(.wotd:focus-visible){filter:drop-shadow(0 12px 44px color-mix(in srgb,var(--violet) 60%,transparent))}
-.yy.spin svg{animation:yyin 1s cubic-bezier(.2,.8,.25,1) both}
-@keyframes yyin{from{transform:rotate(-200deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.yy{width:min(360px,86vw);aspect-ratio:1;filter:drop-shadow(0 12px 30px rgba(0,0,0,.4));transition:filter .35s}
+.yy:has(.yys:hover),.yy:has(.yys:focus-visible){filter:drop-shadow(0 12px 30px rgba(0,0,0,.4)) drop-shadow(0 0 22px color-mix(in srgb,var(--ink) 22%,transparent))}
+.yy.spin svg{animation:yyin .8s cubic-bezier(.2,.9,.3,1.18) both}
+@keyframes yyin{from{transform:rotate(-140deg) scale(.88);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.yy.spin svg{animation:none}}
 .yy svg{display:block;width:100%;height:100%;overflow:visible}
 .yys{cursor:pointer;outline:none}
-.yys .yyp{transition:filter .3s,stroke-width .2s;stroke:transparent;stroke-width:0}
-.yys.sotd .yyp{fill:url(#yyS)}
-.yys.wotd .yyp{fill:url(#yyW)}
-.yys:hover .yyp{filter:brightness(1.12) saturate(1.1)}
-.yys:focus-visible .yyp{stroke:#fff;stroke-width:3}
-.yys.off{cursor:default;opacity:.35}
-.yyt,.yyt2,.yyabc{fill:#fff;text-anchor:middle;pointer-events:none}
+.yys .yyp{transition:fill .25s;stroke:transparent;stroke-width:0}
+.yys.sotd{color:#111114}
+.yys.wotd{color:#fff}
+.yys.sotd .yyp{fill:#f7f7f8}
+.yys.wotd .yyp{fill:#0b0b0e}
+.yys.sotd:hover .yyp,.yys.sotd:focus-visible .yyp{fill:#e6e6ea}
+.yys.wotd:hover .yyp,.yys.wotd:focus-visible .yyp{fill:#26262d}
+.yys:focus-visible .yyp{stroke:var(--pop);stroke-width:3}
+.yys.off{cursor:default;opacity:.45}
+.yyt,.yyt2,.yyabc{fill:currentColor;text-anchor:middle;pointer-events:none}
 .yyt{font-size:31px;font-weight:700;letter-spacing:-.01em}
-.yyt2{font-size:15px;font-weight:600;opacity:.88}
+.yyt2{font-size:15px;font-weight:600;opacity:.8}
 .yyabc{font-size:22px;font-weight:700;letter-spacing:.04em}
-.yyi{pointer-events:none}
-.yye{pointer-events:none}
-.ye1{fill:#7d61f2}
-.ye2{fill:#f45ba3}
-.yyo{fill:none;stroke:color-mix(in srgb,#fff 22%,transparent);stroke-width:1.5;pointer-events:none}
+.yyi,.yye{pointer-events:none}
+.ye1{fill:#0b0b0e}
+.ye2{fill:#f7f7f8}
+.yyo{fill:none;stroke:color-mix(in srgb,var(--ink) 38%,transparent);stroke-width:2;pointer-events:none}
 /* future features: a pink dot by each one, its votes on the right (pink when you've pushed it up, blue when down); Fred gets × to
    take one off, and the ideas others sent under the list */
 .fvt{flex:none;display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:999px;background:color-mix(in srgb,var(--line) 45%,transparent)}
@@ -1584,6 +1586,13 @@ a.pl.act{padding:5px}
 @media (min-width:721px){header.top{flex-wrap:nowrap}header.top>h2,header.top nav,header.top .right{flex:none}header.top .sw{flex:0 1 auto;min-width:36px}}
 /* the + that adds a review */
 .btn.addb{width:38px;height:38px;padding:0;display:inline-grid;place-items:center;flex:none}
+/* the Tile button: its + is a hole cut right through it, so whatever's behind the button shows through in the shape of the + (the
+   button's colour is on a layer with the + masked out of it) */
+#add.btn.addb{position:relative;isolation:isolate;background:none!important}
+#add.btn.addb::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:8px;background:linear-gradient(135deg,#7a5cf5,#c04fd8);
+-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4.5v15M4.5 12h15' stroke='%23000' stroke-width='4.4' stroke-linecap='round'/%3E%3C/svg%3E") center/22px 22px no-repeat,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4.5v15M4.5 12h15' stroke='%23000' stroke-width='4.4' stroke-linecap='round'/%3E%3C/svg%3E") center/22px 22px no-repeat exclude,linear-gradient(#000 0 0)}
+#add.btn.addb svg{display:none}
 /* every + on the site grows a touch under the pointer, with the same springy ease as the Tile button on the Tile page */
 .btn.addb{transition:transform .18s cubic-bezier(.3,.7,.4,1.5),box-shadow .08s,filter .12s}
 .btn.addb:hover{transform:scale(1.07)}
@@ -3170,7 +3179,7 @@ var mew=$(".mew");if(S.shut){mew.classList.add("shut");S.shut=false}
 mew.onmouseleave=function(){mew.classList.remove("shut")};
 $(".me").onclick=function(e){e.stopPropagation();if(mew.classList.contains("open")){mew.classList.remove("open");mew.classList.add("shut")}else{mew.classList.remove("shut");mew.classList.add("open")}};
 /* Good to know always opens with its drop-downs (All genres, Future features) folded up */
-document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.stack=[];S.shut=keepShut();if(S.tab==="vapids")S.vapOpen=S.ffOpen=false;appView();if(S.tab==="sotd")sdOpen();if(S.tab==="wotd")wdOpen()}});
+document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.stack=[];S.shut=keepShut();if(S.tab==="vapids")S.vapOpen=S.ffOpen=false;if(S.tab==="today")S.yySpin=true;appView();if(S.tab==="sotd")sdOpen();if(S.tab==="wotd")wdOpen()}});
 $("#so").onclick=async function(){closePops();var arts=S.reviews.map(function(r){return r.art}),so=api.signOut().catch(function(){});await amzArrive(arts,function(){return so.then(function(){S.tab="feed";S.q="";authView()})})};
 wirePop($("#nb"),$("#np"));
 $("#nb").addEventListener("click",function(){var a2=me();if(a2&&a2.notes&&a2.notes.some(function(n){return !n.read})){a2.notes.forEach(function(n){n.read=true});api.markRead();var dt=this.querySelector(".dot");if(dt)dt.remove()}});
@@ -3475,21 +3484,19 @@ api.deleteAccount().then(function(r){if(r&&r.error){er.textContent=r.error;go.di
 $("#dacx",d).onclick=function(){d.close()};d.showModal();qi.focus()}
 /* ---------- today: the nav's date tab opens a choice between Song of the Day and Word of the Day ---------- */
 function dayBack(today){return '<button type="button" class="linkbtn dayb" data-tab="today">← Back to '+esc(dayNum(today))+'</button>'}
-/* the choice is a yin and yang (radius 150): Song of the Day the pink side (its round head at the top), Word of the Day the violet side
-   (head at the bottom), each with the other's colour for an eye. Each side is a button */
+/* the choice is a yin and yang (radius 150) in black and white: Song of the Day the white side (its round head at the top), Word of
+   the Day the black side (head at the bottom), each with the other's colour for its eye and its words. Each side is a button */
 function todayView(){var today=ukDay(),wd=new Date(today+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"long",timeZone:"UTC"}),
 side=function(k,on,lab,d,eye,ic,t1,t2,ty){return '<g class="yys '+k+(on?'':' off')+'" data-day="'+(on?k:'')+'" role="button" tabindex="'+(on?0:-1)+'" aria-label="'+lab+'"'+(on?'':' aria-disabled="true"')+'>'+
 '<path class="yyp" d="'+d+'"/>'+ic+'<text class="yyt" x="'+t1[0]+'" y="'+t1[1]+'">'+t1[2]+'</text><text class="yyt2" x="'+t2[0]+'" y="'+t2[1]+'">'+t2[2]+'</text></g>'};
-return '<section class="page dayp"><p class="sdk">'+esc(wd)+'</p><h2 class="dayh">'+esc(dayNum(today))+'</h2><div class="yy'+(S.yyIn?'':' spin')+'"><svg viewBox="-160 -160 320 320">'+
-'<defs><linearGradient id="yyS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8cc2"/><stop offset="1" stop-color="#e2448f"/></linearGradient>'+
-'<linearGradient id="yyW" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6f52ea"/><stop offset="1" stop-color="#a68bff"/></linearGradient></defs>'+
+return '<section class="page dayp"><p class="sdk">'+esc(wd)+'</p><h2 class="dayh">'+esc(dayNum(today))+'</h2><div class="yy'+(S.yySpin?' spin':'')+'"><svg viewBox="-160 -160 320 320">'+
 side("sotd",S.sotdOK,"Song of the Day","M0 -150A150 150 0 0 0 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",0,
-'<g class="yyi" transform="translate(-74 -84) scale(1.25)"><path d="M-3 9V-4l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-6" cy="9" r="3.2" fill="#fff"/><circle cx="6" cy="7" r="3.2" fill="#fff"/></g>',
+'<g class="yyi" transform="translate(-74 -84) scale(1.25)"><path d="M-3 9V-4l12-2v13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-6" cy="9" r="3.2" fill="currentColor"/><circle cx="6" cy="7" r="3.2" fill="currentColor"/></g>',
 [-58,-30,"Song"],[-58,-6,"of the Day"])+
 side("wotd",S.wotdOK,"Word of the Day","M0 -150A150 150 0 0 1 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",0,
 '<text class="yyi yyabc" x="74" y="92">Abc</text>',[58,24,"Word"],[58,48,"of the Day"])+
 '<circle class="yye ye1" cx="0" cy="-75" r="19"/><circle class="yye ye2" cx="0" cy="75" r="19"/><circle class="yyo" r="150"/></svg></div></section>'}
-function wireToday(){var y=$(".yy");if(y&&!S.yyIn){S.yyIn=1;y.addEventListener("animationend",function(){y.classList.remove("spin")},{once:true})}
+function wireToday(){var y=$(".yy.spin");S.yySpin=false;if(y)y.addEventListener("animationend",function(){y.classList.remove("spin")},{once:true})
 document.querySelectorAll("[data-day]").forEach(function(b){if(!b.dataset.day)return;var go=function(){S.tab=b.dataset.day;S.q="";S.stack=[];S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}
 if(S.tab==="sotd")sdOpen();else if(S.tab==="wotd")wdOpen()};b.onclick=go;b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}})}
 /* ---------- Word of the Day ----------
