@@ -1010,6 +1010,31 @@ button.mt:hover .mpl,button.mt:focus-visible .mpl{display:grid}
 .mtx{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:0;padding:0;background:var(--ink);color:var(--surface);font-size:13px;line-height:1;display:none;place-items:center;cursor:pointer;z-index:3}
 .mt.on:hover .mtx,.mt.on:focus-within .mtx{display:grid}
 @media (max-width:840px){.mosw{flex:0 0 100%;margin:6px 0 0}.mos{width:100%;grid-template-columns:repeat(5,minmax(0,64px));grid-auto-rows:auto;justify-content:center}.mt .ml{font-size:24px}}
+/* the profile box, compact: the name top left, the picture (and your apps round it) top right with the follow and message buttons
+   under it, and the stats in two columns under the name, beside the picture. A smaller mosaic beside it all */
+.prof.ig{gap:22px;padding:16px 20px;align-items:center}
+.prof.ig .pmain{grid-template-columns:minmax(0,max-content) auto;grid-template-rows:auto auto 1fr;grid-template-areas:"nm pv" "st pv" "st bt";column-gap:20px;row-gap:8px;align-items:start;align-self:center;flex:0 1 auto}
+.prof.ig .pmain:has(.pav.has){column-gap:20px}
+.prof.ig .pmain .pnm{grid-area:nm;align-self:end;justify-self:start;width:auto;display:block;margin:0;font-size:24px;line-height:1.15}
+.prof.ig .pmain .pnm span{display:block;max-width:240px;text-align:left}
+.prof.ig .pmain .pav{--avs:84px;--is:24px;grid-area:pv;justify-self:end;align-self:start}
+.prof.ig .pmain .pav.has{margin-right:calc(var(--is) + 6px)}
+.prof.ig .orb svg{width:13px;height:13px}
+.prof.ig .pmain .pbt{grid-area:bt;justify-self:center;align-self:start;margin:2px 0 0;gap:6px}
+.prof.ig .pmain:has(.pav.has) .pbt{margin-right:calc(var(--is,24px) + 6px)}
+.prof.ig .pmain .igm{grid-area:st;align-self:start;display:grid;grid-template-columns:repeat(2,max-content);gap:9px 24px;align-items:center}
+.prof.ig .igs.igv{display:contents}
+.prof.ig .igv>li,.prof.ig .igv>li>span,.prof.ig .igv .fdd,.prof.ig .igv .fddb>span{font-size:14px}
+.prof.ig .igs.igv b{font-size:18px;margin-right:5px}
+.prof.ig .igv .fddb .car{width:12px;height:12px}
+.prof.ig .ige{margin:0;font-size:13px}
+.prof.ig .mosw{margin-left:auto}
+.prof.ig .mosh{margin-bottom:8px;font-size:14px}
+.prof.ig .mos{grid-template-columns:repeat(5,42px);grid-auto-rows:42px}
+.prof.ig .mt .ml{font-size:17px}
+@media (max-width:840px){.prof.ig .pmain{flex:1 1 100%}.prof.ig .mos{grid-template-columns:repeat(5,minmax(0,46px));grid-auto-rows:auto}}
+@media (max-width:520px){.prof.ig{padding:14px}.prof.ig .pmain .pav{--avs:64px;--is:22px}.prof.ig .pmain .pnm{font-size:21px}.prof.ig .pmain .igm{gap:8px 16px}
+.prof.ig .igs.igv b{font-size:16px}.prof.ig .igv>li,.prof.ig .igv>li>span,.prof.ig .igv .fdd,.prof.ig .igv .fddb>span{font-size:13px}}
 /* dragging a tile to another spot */
 .mos.own .mt.on{touch-action:none;user-select:none;-webkit-user-select:none}
 .mos.own .mto{cursor:grab}
@@ -2416,10 +2441,8 @@ return S.gnp[n]=(!REMOTE?Promise.resolve((function(){var all=store.get("ln_genre
 a&&a.id?Promise.resolve(sb.from("song_genres").select("song_key",{count:"exact",head:true}).eq("user_id",a.id)).then(function(r){return r&&!r.error&&r.count!=null?r.count:null},function(){return null}):Promise.resolve(null)).then(function(c){delete S.gnp[n];return c})}
 function gnFill(){[].forEach.call(document.querySelectorAll("[data-gn]"),function(li){var n=li.getAttribute("data-gn");if(S.gn[n]!=null)return;
 gnCount(n).then(function(c){if(c==null)return;S.gn[n]=c;[].forEach.call(document.querySelectorAll("[data-gn]"),function(x){if(x.getAttribute("data-gn")===n)x.firstChild.innerHTML=gnTxt(c)});profArc()})})}
-/* the numbers follow the curve of the picture: each line starts on a wide circle round it, well clear of the apps */
-function profArc(){[].forEach.call(document.querySelectorAll(".prof.ig .pmain"),function(p){var av=p.querySelector(".pav"),its=[].slice.call(p.querySelectorAll(".igv>li,.ige"));if(!av||!its.length)return;
-its.forEach(function(x){x.style.transform=""});var a=av.getBoundingClientRect();if(!a.width)return;var cx=a.left+a.width/2,cy=a.top+a.height/2,o=av.querySelector(".orb"),ir=o?o.getBoundingClientRect().width+5:0,R=a.width/2+ir+56;
-its.forEach(function(x){var r=x.getBoundingClientRect(),dy=r.top+r.height/2-cy,dx=Math.max(a.width/2+ir+14,Math.sqrt(Math.max(0,R*R-dy*dy)));x.style.transform="translateX("+Math.round(cx+dx-r.left)+"px)"})})}
+/* the stats sit in two plain columns beside the picture now (they used to curve round it), so nothing gets nudged */
+function profArc(){[].forEach.call(document.querySelectorAll(".prof.ig .pmain .igv>li,.prof.ig .pmain .ige"),function(x){x.style.transform=""})}
 window.addEventListener("resize",function(){clearTimeout(S.paT);S.paT=setTimeout(profArc,120)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){profArc()});
 function limits(){var a=$("#app").getBoundingClientRect();return {l:Math.max(0,a.left),r:Math.min(window.innerWidth,a.right)}}
 function closeFdd(){[].forEach.call(document.querySelectorAll(".fdd.open"),function(d){d.classList.remove("open");var w=d.querySelector(".fddw"),b=d.querySelector(".fddb"),c=d.querySelector(".fcard");if(w)w.hidden=true;if(b)b.setAttribute("aria-expanded","false");if(c)c.hidden=true})}
@@ -3134,7 +3157,7 @@ else if(S.tab==="likes"){body='<section class="page"><h2>My likes and comments</
 else if(S.tab==="editp"&&S.user){body=editHTML()}
 else if(S.tab==="account"){body='<section class="page"><h2>Privacy and account</h2><dl><dt>Username</dt><dd>'+nm+'</dd><dt>Email</dt><dd>'+esc(a&&a.email||"")+'</dd>'+(since(a)?'<dt>Account established</dt><dd>'+since(a)+'</dd>':'')+'<dt>Your data</dt><dd>'+(REMOTE?'Your profile and reviews are saved to your Mosaic account.':'Accounts and reviews are saved in this browser only.')+'</dd></dl>'+acctExtras()+'</section>'}
 else{body=(prof?'<section class="prof ig"><div class="pmain"><h2 class="pnm"><span>'+nm+'</span></h2>'+pavHTML(a,S.platOK?S.plats:[],1)+'<div class="igm">'+igStats(S.user,a)+est(a)+'</div></div>'+mosaicHTML(S.user,true)+'</section>':'')+
-(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl"><button class="btn addb" id="add" aria-label="Tile" title="Tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option></select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select></div>'+(prof?psrHTML(S.user):'')+'</div>'+
+(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl"><button class="btn addb" id="add" aria-label="Tile" title="Tile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v6.5h6.5v4H14v6.5h-4V14H3.5v-4H10z"/></svg></button>'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option></select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select></div>'+(prof?psrHTML(S.user):'')+'</div>'+
 '<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>'}
 $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK||S.wotdOK?'<button data-tab="today" class="dtab" aria-current="'+(S.tab==="today"||S.tab==="sotd"||S.tab==="wotd")+'" aria-label="Today, '+dayNum(ukDay())+': Song of the Day and Word of the Day">'+dayNum(ukDay())+'</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+'</nav>'+
 '<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to tile" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>'+
