@@ -482,14 +482,14 @@ body{background:radial-gradient(900px 520px at 6% -8%,color-mix(in srgb,var(--po
 /* the wordmark: "Mosaic" in 147 pixels, the M three beamed notes, fading from pink to violet (see logoSVG) */
 header.top .wm,.brand{background:none;color:var(--ink);line-height:0}
 .wm{display:block}.wmsvg{display:block;width:88px;height:26px;shape-rendering:crispEdges}
-/* the wordmark has two sides: the front (.ff, --f) fading pink to violet and the back (.fb, --k) violet to pink, every tile on
-   each its own shade (see lgTile). la ola (logoWave) turns every tile over to the other side, column after column from left to
+/* the wordmark has two sides: the front (.ff) fading cleanly pink to violet across the word and the back (.fb) violet to pink. While
+   a tile turns it's one flat colour (--f, --k: the fade's colour at its middle), so it can darken and brighten as it turns. la ola (logoWave) turns every tile over to the other side, column after column from left to
    right (the back's fade runs the other way). Each tile turns like a little prism: the side it's leaving rolls away to the right and
    darkens right down while the other side rolls in from the left, catches the light and settles, the edge between them sweeping across at a steady turn, so a tile is always filled and never
    comes apart from the ones beside it. The front lies underneath at full size; the back sits on top and is all a tile shows when
    .bk (the side it ends up on) is set */
-.wmsvg .ff{fill:var(--f)}
-.wmsvg .fb{fill:var(--k);transform-box:fill-box;transform:scaleX(0)}
+.wmsvg .ff{fill:url(#lgF)}
+.wmsvg .fb{fill:url(#lgB);transform-box:fill-box;transform:scaleX(0)}
 .wmsvg.bk .fb{transform:none}
 .wmsvg.ola path{animation-duration:.6s;animation-timing-function:linear;animation-fill-mode:both;animation-delay:calc(var(--o) - var(--w,0ms))}
 .wmsvg.ola.bk .ff{animation-name:ffo}
@@ -3786,7 +3786,7 @@ else{fb.removeAttribute("tabindex");bk.setAttribute("tabindex","-1");bk.setAttri
 fb.onclick=function(){turn(true)};bk.onclick=function(){turn(false)}}
 /* ---------- the wordmark: "Mosaic" in 147 pixels on a 44×13 grid, 2px a pixel. The M is three beamed notes: the beam along the top,
    the stems down to the line the letters sit on, and the heads hanging below it; osaic has an x-height of 7 (the i's dot above it).
-   It fades from pink to violet across the word, every tile its own shade (see lgTile) ---------- */
+   It fades cleanly from pink to violet across the whole word, regardless of the tiles (see lgGrads) ---------- */
 /* la ola: every tile turns over to the word's other side, column after column from left to right, the whole wave taking 2 seconds at
    a steady pace (each tile's turn takes LW.f of it). It runs every 15 seconds, and back to back for as long as the pointer rests
    on the wordmark. LW.bk: the back is showing */
@@ -3798,17 +3798,18 @@ return [.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4
 function lgHex(L,A,B){var l=Math.pow(L+.3963377774*A+.2158037573*B,3),m=Math.pow(L-.1055613458*A-.0638541728*B,3),s=Math.pow(L-.0894841775*A-1.291485548*B,3),
 f=function(v){v=v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055;v=Math.max(0,Math.min(255,Math.round(v*255)));return (v<16?"0":"")+v.toString(16)};
 return "#"+f(4.0767416621*l-3.3077115913*m+.2309699292*s)+f(-1.2684380046*l+2.6097574011*m-.3413193965*s)+f(-.0041960863*l-.7034186147*m+1.707614701*s)}
-/* one tile: t of the way from colour a to b, then nudged by its own (fixed) amount, so no two tiles side by side quite match */
-function lgTile(a,b,t,x,y,k){var u=Math.imul((x*73856093)^(y*19349663)^k,2654435761)>>>0;u^=u>>>15;u=Math.imul(u,2246822519)>>>0;u^=u>>>13;
-var j=function(n){return ((u>>>n)&255)/255-.5};return lgHex(a[0]+(b[0]-a[0])*t+j(0)*.09,a[1]+(b[1]-a[1])*t+j(8)*.027,a[2]+(b[2]-a[2])*t+j(16)*.027)}
+/* t of the way from colour a to b (both OKLab), as a hex colour */
+function lgMix(a,b,t){return lgHex(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t)}
+/* the two fades, drawn across the whole word regardless of the tiles: pink to violet on the front, violet to pink on the back. SVG
+   mixes gradient stops in sRGB, so there's a stop every eighth of the way, each mixed in OKLab */
+function lgGrads(P,V,W){var g=function(id,a,b){var h='<linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="'+W+'" y2="0">';for(var k=0;k<=8;k++)h+='<stop offset="'+k/8+'" stop-color="'+lgMix(a,b,k/8)+'"/>';return h+'</linearGradient>'};
+return '<defs>'+g("lgF",P,V)+g("lgB",V,P)+'</defs>'}
 function logoSVG(){if(!logoSVG.h){var R=["...###########..............................","...#....#....#......................#.......","...#....#....#..............................","...#....#....#..####...#####..####..#..#####","...#....#....#.#....#.#...........#.#.#.....","...#....#....#.#....#.#...........#.#.#.....","...#....#....#.#....#..####...#####.#.#.....","...#....#....#.#....#......#.#....#.#.#.....","...#....#....#.#....#......#.#....#.#.#.....","...#....#....#..####..#####...#####.#..#####",".###..###..###..............................","####.####.####..............................","###..###..###..............................."],W=44,H=13,P=lgLab([255,99,173]),V=lgLab([139,108,255]),h="";
 R.forEach(function(row,y){for(var x=0;x<W;x++){if(row.charAt(x)!=="#")continue;
-/* the front fades pink to violet along the word, the back violet to pink, both drifting a little down it as well. Neither is a smooth
-   ramp: every tile is its own shade, a touch lighter or darker, warmer or cooler than the ones round it (fixed, so it's the same
-   every time), like the tiles of a real mosaic */
-var tf=(x+.35*y)/(W-1+.35*(H-1)),f=lgTile(P,V,tf,x,y,0),b=lgTile(P,V,1-tf,x,y,83492791);
+/* while a tile turns over it's one flat colour, the fade's colour at its middle (so it can darken and brighten as it turns) */
+var tm=(x+.5)/W,f=lgMix(P,V,tm),b=lgMix(V,P,tm);
 /* every tile turns on its own: a steady step after the column to its left, and a moment after the tile above it */
-var st=' style="--f:'+f+';--k:'+b+';--o:'+Math.round(x*(LW.d-LW.f-(H-1)*LW.r)/(W-1)+y*LW.r)+'ms" d="M'+x+' '+y+'h1v1h-1z"/>';h+='<path class="ff" fill="'+f+'"'+st+'<path class="fb" fill="'+b+'"'+st}});logoSVG.h=h}
+var st=' style="--f:'+f+';--k:'+b+';--o:'+Math.round(x*(LW.d-LW.f-(H-1)*LW.r)/(W-1)+y*LW.r)+'ms" d="M'+x+' '+y+'h1v1h-1z"/>';h+='<path class="ff" fill="'+f+'"'+st+'<path class="fb" fill="'+b+'"'+st}});logoSVG.h=lgGrads(P,V,W)+h}
 /* drawn mid-wave (the page redrew while it was passing): pick the wave up where it is. The note heads hang in the three rows under
    the letters, so the letters (not the beam or the i's dot) sit in the middle of the box */
 var e=performance.now()-LW.t,on=e>=0&&e<LW.d;
