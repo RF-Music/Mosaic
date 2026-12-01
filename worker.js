@@ -5,7 +5,12 @@
 // so they're only used as notes: an AI model (Cloudflare Workers AI) writes the meaning from them. Each word is worked out once
 // and then cached. If there are no dictionary notes (names, typos) it returns no senses, and the page falls back to its own lookups.
 
-const MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/meta/llama-3.1-8b-instruct-fast"];
+// tried in order until one answers (models come and go on Workers AI)
+const MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "@cf/google/gemma-3-12b-it", "@cf/meta/llama-3.1-8b-instruct-fast", "@cf/meta/llama-3.1-8b-instruct"];
+// some free APIs turn away requests that don't say who they're from
+const HEAD = { "user-agent": "Mosaic music reviews (mosaicmusic.freddiepeyy.workers.dev)", accept: "application/json" };
+async function get(url) { return fetch(url, { headers: HEAD, signal: AbortSignal.timeout(3000) }); }
 
 const SYSTEM = `You write the meanings shown when someone taps a word on Mosaic, a music review site. Write them the way Google's dictionary box does: plain, modern, everyday English that anyone can follow, giving the meaning people actually use today.
 Rules:
@@ -15,6 +20,7 @@ Rules:
 - 1 to 3 senses, the most common first. Usually one per part of speech; two only if a word has two very different everyday meanings.
 - "def": one phrase of about 5 to 18 words, starting lowercase, no full stop, never using the word itself or its close forms.
 - "ex": a short, natural example phrase or sentence that uses the word.
+- If the dictionary notes are missing, rely on what you know. If it isn't an English word you know (a name, a typo, made up), reply {"senses":[]}.
 Reply with JSON only, like:
 {"senses":[{"pos":"adjective","def":"impractically idealistic, romantic, or pursuing noble goals without regard for reality or feasibility","ex":"a quixotic attempt to change the music industry overnight"}]}`;
 
@@ -38,15 +44,18 @@ async function define(url, env, ctx) {
   if (!/^\p{L}[\p{L}\p{M}'’ -]{0,39}$/u.test(w)) return json({ senses: [] }, 400, 0);
   const cache = caches.default;
   const key = new Request("https://mosaic-define.internal/v1/" + encodeURIComponent(w));
-  const hit = await cache.match(key);
+  const hit = await cache.match(key).catch(() => null);
   if (hit) return hit;
-  const notes = await dictNotes(w);
-  let out = { senses: [] }, ok = true;
-  if (notes.length && env.AI) {
-    try { out = { senses: await ask(env, w, notes) }; } catch (e) { ok = false; }
+  const notes = await dictNotes(w).catch(() => []);
+  const out = { senses: [], notes: notes.length };
+  if (!env.AI) out.why = "no AI binding";
+  else {
+    try { out.senses = await ask(env, w, notes); if (!out.senses.length) out.why = "no senses"; }
+    catch (e) { out.why = "AI: " + String((e && e.message) || e).slice(0, 300); }
   }
-  const res = json(out, 200, out.senses.length ? 2592000 : 600);
-  if (ok) ctx.waitUntil(cache.put(key, res.clone()));
+  // only answers are kept (a failure is tried again next time)
+  const res = json(out, 200, out.senses.length ? 2592000 : 0);
+  if (out.senses.length) ctx.waitUntil(cache.put(key, res.clone()).catch(() => {}));
   return res;
 }
 
@@ -59,7 +68,7 @@ async function dictNotes(w) {
   const wk = async () => {
     for (const t of tries) {
       try {
-        const r = await fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(t));
+        const r = await get("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(t));
         if (!r.ok) continue;
         const j = await r.json();
         if (!Array.isArray(j) || !j.length) continue;
@@ -74,7 +83,7 @@ async function dictNotes(w) {
   };
   const dm = async () => {
     try {
-      const r = await fetch("https://api.datamuse.com/words?sp=" + encodeURIComponent(w) + "&md=d&max=1");
+      const r = await get("https://api.datamuse.com/words?sp=" + encodeURIComponent(w) + "&md=d&max=1");
       if (!r.ok) return [];
       const a = await r.json(), x = Array.isArray(a) && a[0];
       if (!x || String(x.word || "").toLowerCase() !== w || !Array.isArray(x.defs)) return [];
@@ -89,17 +98,20 @@ async function dictNotes(w) {
 async function ask(env, w, notes) {
   const messages = [
     { role: "system", content: SYSTEM },
-    { role: "user", content: "Word: " + w + "\n\nDictionary notes:\n" + notes.map((n) => "- " + n).join("\n") + "\n\nReply with JSON only." },
+    { role: "user", content: "Word: " + w + "\n\nDictionary notes:\n" + (notes.length ? notes.map((n) => "- " + n).join("\n") : "(none found)") + "\n\nReply with JSON only." },
   ];
-  let last;
+  const errs = [];
+  let answered = false;
   for (const model of MODELS) {
     try {
       const r = await env.AI.run(model, { messages, max_tokens: 320, temperature: 0.2 });
+      answered = true;
       const senses = parse(r && r.response !== undefined ? r.response : r);
       if (senses.length) return senses;
-    } catch (e) { last = e; }
+      if (r && r.response !== undefined && /"senses"\s*:\s*\[\s*\]/.test(String(typeof r.response === "string" ? r.response : JSON.stringify(r.response)))) return [];
+    } catch (e) { errs.push(model.split("/").pop() + ": " + String((e && e.message) || e).slice(0, 120)); }
   }
-  if (last) throw last;
+  if (!answered && errs.length) throw new Error(errs.join(" | "));
   return [];
 }
 
