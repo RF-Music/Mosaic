@@ -232,8 +232,8 @@ background:linear-gradient(90deg,hsl(var(--wh) 78% 44%),hsl(calc(var(--wh) + 50)
 .wdy .meta{margin-left:8px}
 .wdrl{display:grid}
 /* today: the nav's date tab, and the choice it opens between Song of the Day and Word of the Day: a yin and yang in black and white,
-   song the white side and word the black one, each side's words and icon in the other's colour. The side you point at greys out;
-   the whole thing does a quick spin into place every time the tab is opened */
+   song the white side and word the black one, each side's words and icon in the other's colour. The side you point at grows; the
+   whole thing does a quick spin into place every time the tab is opened */
 nav .dtab{font-variant-numeric:tabular-nums}
 .dayb{margin-bottom:12px}
 .dayp{display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -251,9 +251,9 @@ nav .dtab{font-variant-numeric:tabular-nums}
 .yys.wotd{color:#fff}
 .yys.sotd .yyp{fill:#f7f7f8}
 .yys.wotd .yyp{fill:#0b0b0e}
-/* the side under the pointer greys out, both sides to the same grey; it eases into the grey but snaps straight back when the pointer
-   leaves, so the two are never grey at once (keyboard focus shows a pink edge instead) */
-.yys.sotd:hover .yyp,.yys.wotd:hover .yyp{fill:#8e8e96;transition:fill .2s}
+/* the side under the pointer grows out from the middle (over the other side, see wireToday), with a little spring */
+.yys{transition:transform .32s cubic-bezier(.3,.7,.4,1.35)}
+.yys:not(.off):hover{transform:scale(1.07)}
 .yys:focus-visible .yyp{stroke:var(--pop);stroke-width:3}
 .yys.off{cursor:default;opacity:.45}
 .yyt,.yyt2,.yyabc{fill:currentColor;text-anchor:middle;pointer-events:none}
@@ -3489,15 +3489,16 @@ function dayBack(today){return '<button type="button" class="linkbtn dayb" data-
    the Day the black side (head at the bottom), each with the other's colour for its eye and its words. Each side is a button */
 function todayView(){var today=ukDay(),wd=new Date(today+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"long",timeZone:"UTC"}),
 side=function(k,on,lab,d,eye,ic,t1,t2,ty){return '<g class="yys '+k+(on?'':' off')+'" data-day="'+(on?k:'')+'" role="button" tabindex="'+(on?0:-1)+'" aria-label="'+lab+'"'+(on?'':' aria-disabled="true"')+'>'+
-'<path class="yyp" d="'+d+'"/>'+ic+'<text class="yyt" x="'+t1[0]+'" y="'+t1[1]+'">'+t1[2]+'</text><text class="yyt2" x="'+t2[0]+'" y="'+t2[1]+'">'+t2[2]+'</text></g>'};
-return '<section class="page dayp"><p class="sdk">'+esc(wd)+'</p><h2 class="dayh">'+esc(dayNum(today))+'</h2><div class="yy'+(S.yySpin?' spin':'')+'"><svg viewBox="-160 -160 320 320">'+
-side("sotd",S.sotdOK,"Song of the Day","M0 -150A150 150 0 0 0 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",0,
+'<path class="yyp" d="'+d+'"/>'+eye+ic+'<text class="yyt" x="'+t1[0]+'" y="'+t1[1]+'">'+t1[2]+'</text><text class="yyt2" x="'+t2[0]+'" y="'+t2[1]+'">'+t2[2]+'</text></g>'};
+return '<section class="page dayp"><p class="sdk">'+esc(wd)+'</p><h2 class="dayh">'+esc(dayNum(today))+'</h2><div class="yy'+(S.yySpin?' spin':'')+'"><svg viewBox="-160 -160 320 320"><circle class="yyo" r="150"/>'+
+side("sotd",S.sotdOK,"Song of the Day","M0 -150A150 150 0 0 0 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",'<circle class="yye ye1" cx="0" cy="-75" r="19"/>',
 '<g class="yyi" transform="translate(-74 -84) scale(1.25)"><path d="M-3 9V-4l12-2v13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-6" cy="9" r="3.2" fill="currentColor"/><circle cx="6" cy="7" r="3.2" fill="currentColor"/></g>',
 [-58,-30,"Song"],[-58,-6,"of the Day"])+
-side("wotd",S.wotdOK,"Word of the Day","M0 -150A150 150 0 0 1 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",0,
+side("wotd",S.wotdOK,"Word of the Day","M0 -150A150 150 0 0 1 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",'<circle class="yye ye2" cx="0" cy="75" r="19"/>',
 '<text class="yyi yyabc" x="74" y="92">Abc</text>',[58,24,"Word"],[58,48,"of the Day"])+
-'<circle class="yye ye1" cx="0" cy="-75" r="19"/><circle class="yye ye2" cx="0" cy="75" r="19"/><circle class="yyo" r="150"/></svg></div></section>'}
-function wireToday(){var y=$(".yy.spin");S.yySpin=false;if(y)y.addEventListener("animationend",function(){y.classList.remove("spin")},{once:true})
+'</svg></div></section>'}
+function wireToday(){var y=$(".yy.spin");S.yySpin=false;if(y)y.addEventListener("animationend",function(){y.classList.remove("spin")},{once:true});
+[].forEach.call(document.querySelectorAll(".yys"),function(g){g.addEventListener("pointerenter",function(){if(g.nextElementSibling)g.parentNode.appendChild(g)})})
 document.querySelectorAll("[data-day]").forEach(function(b){if(!b.dataset.day)return;var go=function(){S.tab=b.dataset.day;S.q="";S.stack=[];S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}
 if(S.tab==="sotd")sdOpen();else if(S.tab==="wotd")wdOpen()};b.onclick=go;b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}})}
 /* ---------- Word of the Day ----------
