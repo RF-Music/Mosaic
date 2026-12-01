@@ -683,6 +683,12 @@ html.lsopen,html.lsopen body{overflow:hidden}
 background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) no-repeat;background-size:250% 100%;background-position:150% 0;
 -webkit-mask:var(--sm) center/100% 100% no-repeat;mask:var(--sm) center/100% 100% no-repeat}
 .lss.cur .lsrate .stars::after{animation:lsglare 4.5s cubic-bezier(.5,0,.3,1) .5s infinite}
+:root{--sm5:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 26.28'%3E%3Cpath d='M10.00 12.40L11.70 16.95L16.56 17.17L12.76 20.19L14.06 24.88L10.00 22.20L5.94 24.88L7.24 20.19L3.44 17.17L8.30 16.95ZM30.00 7.04L31.70 11.59L36.56 11.81L32.76 14.83L34.06 19.52L30.00 16.84L25.94 19.52L27.24 14.83L23.44 11.81L28.30 11.59ZM50.00 1.68L51.70 6.23L56.56 6.45L52.76 9.47L54.06 14.16L50.00 11.48L45.94 14.16L47.24 9.47L43.44 6.45L48.30 6.23ZM70.00 7.04L71.70 11.59L76.56 11.81L72.76 14.83L74.06 19.52L70.00 16.84L65.94 19.52L67.24 14.83L63.44 11.81L68.30 11.59ZM90.00 12.40L91.70 16.95L96.56 17.17L92.76 20.19L94.06 24.88L90.00 22.20L85.94 24.88L87.24 20.19L83.44 17.17L88.30 16.95Z'/%3E%3C/svg%3E");--sm25:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 25.96'%3E%3Cpath d='M11.18 10.96L13.19 16.33L18.92 16.59L14.44 20.15L15.97 25.68L11.18 22.52L6.39 25.68L7.92 20.15L3.44 16.59L9.17 16.33ZM30.59 5.76L32.60 11.13L38.33 11.39L33.85 14.95L35.38 20.48L30.59 17.32L25.80 20.48L27.33 14.95L22.85 11.39L28.58 11.13ZM50.00 0.56L52.01 5.93L57.74 6.19L53.26 9.75L54.79 15.28L50.00 12.12L45.21 15.28L46.74 9.75L42.26 6.19L47.99 5.93ZM69.41 5.76L71.42 11.13L77.15 11.39L72.67 14.95L74.20 20.48L69.41 17.32L64.62 20.48L66.15 14.95L61.67 11.39L67.40 11.13ZM88.82 10.96L90.83 16.33L96.56 16.59L92.08 20.15L93.61 25.68L88.82 22.52L84.03 25.68L85.56 20.15L81.08 16.59L86.81 16.33Z'/%3E%3C/svg%3E")}
+/* a five-star rating: the stars rise towards the middle one, each side a straight line at 15°, the row's middle where it was (the
+   stars are drawn on a taller layer, so nothing round them moves) */
+.rrate .stars.s5::before{top:-34.44%;bottom:-34.44%;-webkit-mask-image:var(--sm5);mask-image:var(--sm5)}
+.cols2 .rrate .stars.s5::before{top:-33.42%;bottom:-33.42%;-webkit-mask-image:var(--sm25);mask-image:var(--sm25)}
+.lsrate .stars.s5::before,.lsrate .stars.s5::after{top:-34.44%;bottom:-34.44%;-webkit-mask-image:var(--sm5);mask-image:var(--sm5)}
 @keyframes lsglare{0%{background-position:150% 0}32%,100%{background-position:-50% 0}}
 .lsst{position:absolute;inset:0;z-index:1;display:grid;place-items:center;opacity:0;transition:opacity .2s;pointer-events:none}
 .lsst svg{width:26px;height:26px;padding:20px;border-radius:50%;background:rgba(0,0,0,.5);fill:#fff;box-sizing:content-box}
@@ -2646,7 +2652,7 @@ Object.keys(E).forEach(function(d){var s=D[d];if(!s)return;var c=[];
 if(c.length<3)return;c.sort(function(a,b){return b.k-a.k||(a.at<b.at?-1:a.at>b.at?1:0)});
 var n=0;c.forEach(function(x){if(x.r.user===S.user)return;if(n<2)n++;else{cut[x.r.id]=1;any=1}})});
 return any?l.filter(function(r){return !cut[r.id]}):l}
-function rateBox(r,av){var v=rnum(r.rating);return '<div class="rrate'+(av?' wav':'')+'">'+(av?'<button type="button" class="rav" data-u="'+esc(r.user)+'" aria-label="'+esc(r.user)+'\'s profile" data-name="'+esc(r.user)+'">'+avatar(acct(r.user))+'</button>':'')+'<span class="stars" style="--p:'+starPct(v)+'%;--p2:'+starPct2(v)+'%" role="img" aria-label="'+v.toFixed(1)+' out of 5"></span><b class="rv">'+v.toFixed(1)+'</b></div>'}
+function rateBox(r,av){var v=rnum(r.rating);return '<div class="rrate'+(av?' wav':'')+'">'+(av?'<button type="button" class="rav" data-u="'+esc(r.user)+'" aria-label="'+esc(r.user)+'\'s profile" data-name="'+esc(r.user)+'">'+avatar(acct(r.user))+'</button>':'')+'<span class="stars'+(v>=5?' s5':'')+'" style="--p:'+starPct(v)+'%;--p2:'+starPct2(v)+'%" role="img" aria-label="'+v.toFixed(1)+' out of 5"></span><b class="rv">'+v.toFixed(1)+'</b></div>'}
 /* the glow behind a review: the artwork shrunk to 4×4 pixels and stretched over the whole tile, so the browser blends its colours
    into a soft gradient for free (no blur to redraw while scrolling). Covers without artwork use their own two-colour gradient. */
 /* the glow behind a review: the cover itself, enlarged to fill the tile (kept square, so some of it is cropped) and softly blurred.
@@ -4008,7 +4014,7 @@ function lsSlide(r,i){var s=revSong(r),done=!!dupSong(s),v=rnum(r.rating),what=r
 return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.title)+' by '+esc(r.artist)+'">'+
 '<div class="lsbg" aria-hidden="true"><canvas class="soft" width="48" height="48" data-soft="'+esc(r.art)+'" data-blur="2.4"></canvas></div>'+
 '<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p>'+(r.text?'<p class="lsq">“'+esc(r.text)+'”</p>':'')+
-'<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars" style="--p:'+starPct(v)+'%"></span><b>'+v.toFixed(1)+'</b></div></div>'+
+'<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars'+(v>=5?' s5':'')+'" style="--p:'+starPct(v)+'%"></span><b>'+v.toFixed(1)+'</b></div></div>'+
 '<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div><span class="lsst" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div><div class="lspb" aria-hidden="true"><i></i></div>'+
 '<button type="button" class="tiled lstk'+(done?'" title="You’ve tiled this. Open the '+what+'"':' not" title="You haven’t tiled this yet. Tile it"')+'><i aria-hidden="true"></i>'+(done?'Tiled':'Not tiled')+'</button></div>'+
 '<div class="lsmeta"><h3><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p><p class="lstn" hidden></p>'+
