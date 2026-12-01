@@ -232,8 +232,8 @@ background:linear-gradient(90deg,hsl(var(--wh) 78% 44%),hsl(calc(var(--wh) + 50)
 .wdy .meta{margin-left:8px}
 .wdrl{display:grid}
 /* today: the nav's date tab, and the choice it opens between Song of the Day and Word of the Day: a yin and yang in black and white,
-   song the white side and word the black one, each side's words and icon in the other's colour. The side you point at lifts a
-   little; the whole thing does a quick spin into place every time the tab is opened */
+   song the white side and word the black one, each side's words and icon in the other's colour. The side you point at greys out;
+   the whole thing does a quick spin into place every time the tab is opened */
 nav .dtab{font-variant-numeric:tabular-nums}
 .dayb{margin-bottom:12px}
 .dayp{display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -246,13 +246,14 @@ nav .dtab{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.yy.spin svg{animation:none}}
 .yy svg{display:block;width:100%;height:100%;overflow:visible}
 .yys{cursor:pointer;outline:none}
-.yys .yyp{transition:fill .25s;stroke:transparent;stroke-width:0}
+.yys .yyp{stroke:transparent;stroke-width:0}
 .yys.sotd{color:#111114}
 .yys.wotd{color:#fff}
 .yys.sotd .yyp{fill:#f7f7f8}
 .yys.wotd .yyp{fill:#0b0b0e}
-.yys.sotd:hover .yyp,.yys.sotd:focus-visible .yyp{fill:#e6e6ea}
-.yys.wotd:hover .yyp,.yys.wotd:focus-visible .yyp{fill:#26262d}
+/* the side under the pointer greys out, both sides to the same grey; it eases into the grey but snaps straight back when the pointer
+   leaves, so the two are never grey at once (keyboard focus shows a pink edge instead) */
+.yys.sotd:hover .yyp,.yys.wotd:hover .yyp{fill:#8e8e96;transition:fill .2s}
 .yys:focus-visible .yyp{stroke:var(--pop);stroke-width:3}
 .yys.off{cursor:default;opacity:.45}
 .yyt,.yyt2,.yyabc{fill:currentColor;text-anchor:middle;pointer-events:none}
