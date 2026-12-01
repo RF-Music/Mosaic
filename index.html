@@ -231,27 +231,36 @@ background:linear-gradient(90deg,hsl(var(--wh) 78% 44%),hsl(calc(var(--wh) + 50)
 .wdy{margin:0}
 .wdy .meta{margin-left:8px}
 .wdrl{display:grid}
-/* today: the nav's date tab, and the choice it opens between Song of the Day and Word of the Day: two big tiles, each lit from a
-   corner in its own colour, a faint grid of tiles fading across it */
+/* today: the nav's date tab, and the choice it opens between Song of the Day and Word of the Day: a yin and yang, song the pink side
+   and word the violet one. The side you point at lights up and the whole thing glows in its colour; it turns in as the page opens */
 nav .dtab{font-variant-numeric:tabular-nums}
 .dayb{margin-bottom:12px}
+.dayp{display:flex;flex-direction:column;align-items:center;text-align:center}
 .dayp .sdk{margin:0 0 2px}
-.dayh{margin:0 0 22px;font-size:clamp(34px,6vw,54px);font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
-.dayc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.dayo{--dc:var(--pop);position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px;min-height:230px;padding:26px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden;isolation:isolate;transition:transform .25s cubic-bezier(.2,.8,.3,1),box-shadow .25s,border-color .25s}
-.dayo::before{content:"";position:absolute;inset:-35%;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--dc) 50%,transparent),transparent 72%);opacity:.5;transform:translate(30%,-32%);transition:opacity .3s,transform .6s cubic-bezier(.2,.8,.3,1)}
-.dayo::after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:linear-gradient(205deg,#000,transparent 62%);mask-image:linear-gradient(205deg,#000,transparent 62%)}
-.dayo:hover,.dayo:focus-visible{transform:translateY(-3px);border-color:color-mix(in srgb,var(--dc) 55%,var(--line));box-shadow:0 16px 42px color-mix(in srgb,var(--dc) 26%,transparent)}
-.dayo:hover::before,.dayo:focus-visible::before{opacity:.95;transform:translate(24%,-26%) scale(1.08)}
-.dayo:focus-visible{outline:2px solid var(--dc);outline-offset:3px}
-.dayo b{font-size:24px;font-weight:700;letter-spacing:-.01em}
-.dayo .meta{font-size:15px}
-.dword{--dc:var(--violet)}
-.dayi{position:absolute;top:24px;right:24px;display:grid;place-items:center;width:64px;height:64px;border-radius:16px;background:color-mix(in srgb,var(--dc) 16%,transparent);color:var(--dc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dc) 35%,transparent),0 0 26px color-mix(in srgb,var(--dc) 30%,transparent)}
-.dayi svg{width:30px;height:30px}
-.dayl{display:flex;gap:3px}
-.dayl i{display:grid;place-items:center;width:16px;height:23px;border-radius:4px;background:color-mix(in srgb,var(--dc) 32%,transparent);font-style:normal;font-weight:700;font-size:14px;line-height:1;color:var(--ink)}
-@media (max-width:560px){.dayo{min-height:160px;padding:20px}.dayi{top:18px;right:18px;width:52px;height:52px}.dayi svg{width:26px;height:26px}.dayo b{font-size:21px}}
+.dayh{margin:0 0 20px;font-size:clamp(34px,6vw,54px);font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.yy{width:min(360px,86vw);aspect-ratio:1;filter:drop-shadow(0 10px 34px color-mix(in srgb,var(--pop) 22%,transparent)) drop-shadow(0 10px 34px color-mix(in srgb,var(--violet) 22%,transparent));transition:filter .35s}
+.yy:has(.sotd:hover),.yy:has(.sotd:focus-visible){filter:drop-shadow(0 12px 44px color-mix(in srgb,var(--pop) 55%,transparent))}
+.yy:has(.wotd:hover),.yy:has(.wotd:focus-visible){filter:drop-shadow(0 12px 44px color-mix(in srgb,var(--violet) 60%,transparent))}
+.yy.spin svg{animation:yyin 1s cubic-bezier(.2,.8,.25,1) both}
+@keyframes yyin{from{transform:rotate(-200deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.yy.spin svg{animation:none}}
+.yy svg{display:block;width:100%;height:100%;overflow:visible}
+.yys{cursor:pointer;outline:none}
+.yys .yyp{transition:filter .3s,stroke-width .2s;stroke:transparent;stroke-width:0}
+.yys.sotd .yyp{fill:url(#yyS)}
+.yys.wotd .yyp{fill:url(#yyW)}
+.yys:hover .yyp{filter:brightness(1.12) saturate(1.1)}
+.yys:focus-visible .yyp{stroke:#fff;stroke-width:3}
+.yys.off{cursor:default;opacity:.35}
+.yyt,.yyt2,.yyabc{fill:#fff;text-anchor:middle;pointer-events:none}
+.yyt{font-size:31px;font-weight:700;letter-spacing:-.01em}
+.yyt2{font-size:15px;font-weight:600;opacity:.88}
+.yyabc{font-size:22px;font-weight:700;letter-spacing:.04em}
+.yyi{pointer-events:none}
+.yye{pointer-events:none}
+.ye1{fill:#7d61f2}
+.ye2{fill:#f45ba3}
+.yyo{fill:none;stroke:color-mix(in srgb,#fff 22%,transparent);stroke-width:1.5;pointer-events:none}
 /* future features: a pink dot by each one, its votes on the right (pink when you've pushed it up, blue when down); Fred gets × to
    take one off, and the ideas others sent under the list */
 .fvt{flex:none;display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:999px;background:color-mix(in srgb,var(--line) 45%,transparent)}
@@ -2883,12 +2892,19 @@ ok.push({p:x.p,t:t,ex:x.ex,o:o,s:100-x.i*7+(x.w?6:0)-Math.max(0,t.length-60)/3+(
 ok.sort(function(a,b){return b.s-a.s||a.o-b.o});return ok}
 /* the plainest k meanings, one per part of speech (technical ones only if there's nothing else) */
 function dPick(c,k){var r=dRank(c,1);if(!r.length)r=dRank(c,0);var out=[],seen={};r.forEach(function(x){if(out.length<k&&!seen[x.p]){seen[x.p]=1;out.push(x)}});return out}
+/* meanings the way Google gives them: Mosaic's server (/api/define, see worker.js) has an AI model write them in plain everyday English
+   from what the dictionaries say ([{p,t,ex}], the most common first). Null when it can't (a name, a typo, no server, too slow); the
+   dictionaries' own meanings are used then */
+function aiDefine(w){DICT.ai=DICT.ai||{};if(DICT.ai[w])return DICT.ai[w];var to=new Promise(function(r){setTimeout(function(){r(null)},8000)});
+return DICT.ai[w]=Promise.race([fetch("/api/define?w="+encodeURIComponent(w)).then(function(r){return r.ok?r.json():null}).then(function(j){
+var s=(j&&Array.isArray(j.senses)?j.senses:[]).filter(function(x){return x&&x.def}).map(function(x){var d=String(x.def).trim();return {p:String(x.pos||""),t:dictClean(d.charAt(0).toUpperCase()+d.slice(1)),ex:String(x.ex||"").trim()}});
+return s.length?s:null},function(){return null}),to]).then(function(s){if(!s)delete DICT.ai[w];return s})}
 /* WordNet's meanings for a word (Datamuse works out the base word itself: coasting → coast), or null */
 function dmFetch(w){DICT.dm=DICT.dm||{};return DICT.dm[w]||(DICT.dm[w]=fetch("https://api.datamuse.com/words?sp="+encodeURIComponent(w)+"&md=d&max=1").then(function(r){return r.ok?r.json():null}).then(function(a){
 var x=Array.isArray(a)&&a[0];return x&&String(x.word||"").toLowerCase()===w&&Array.isArray(x.defs)&&x.defs.length?x.defs:null},function(){delete DICT.dm[w];return null}))}
 /* the short meaning of a word inside a definition: its plainest one */
 function dictShort(word,orig){DICT.s=DICT.s||{};if(DICT.s[word]!=null)return Promise.resolve(DICT.s[word]);var tries=dictTries(word),go=function(i){if(i>=tries.length)return Promise.resolve(null);return dictFetch(tries[i]).then(function(j){return j||go(i+1)})};
-return Promise.all([go(0).catch(function(){return null}),dmFetch(word)]).then(function(r){var p=dPick(dCands(r[0],r[1]),1)[0];return p?p.t:wikiShort(orig).then(function(w){return w?w.d:""})}).then(function(t){DICT.s[word]=t||"";return t||""},function(){return ""})}
+return Promise.all([go(0).catch(function(){return null}),dmFetch(word),aiDefine(word)]).then(function(r){var p=(r[2]||[])[0]||dPick(dCands(r[0],r[1]),1)[0];return p?p.t:wikiShort(orig).then(function(w){return w?w.d:""})}).then(function(t){DICT.s[word]=t||"";return t||""},function(){return ""})}
 /* clicking a word inside the box: a one-line meaning tucked under its line (click it again, or another word, to swap it out) */
 function dict2(b,w,x){var word=x.textContent.toLowerCase().replace(/^[-'’]+|[-'’]+$/g,""),p=x.closest("p")||b.querySelector(".dictsrc"),old=b.querySelector(".dict2"),was=x.classList.contains("on");
 if(old)old.remove();[].forEach.call(b.querySelectorAll(".dw2.on"),function(y){y.classList.remove("on")});if(was||!word||!p){dictPlace(b,w);return}
@@ -2914,11 +2930,12 @@ return '<p class="dictrh">From <b>'+esc(e.word||w)+'</b></p>'+(x.p?'<p class="di
 function dictLook(word,orig){if(DICT.c[word])return Promise.resolve(DICT.c[word]);DICT.rp=DICT.rp||{};
 /* try the word as written, then without a common ending (songs → song, played → play, slowly → slow) */
 var tries=dictTries(word),go=function(i){if(i>=tries.length)return Promise.resolve(null);return dictFetch(tries[i]).then(function(j){return j||go(i+1)})};
-var bad=0;return Promise.all([go(0).catch(function(){bad=1;return null}),dmFetch(word)]).then(function(r){var j=r[0],ps=dPick(dCands(j,r[1]),3);
-if(ps.length)return {j:j,ps:ps};if(bad)throw 0;return wikiShort(orig||word).then(function(wk){return {wk:wk}})}).then(function(o){var j=o.j,wk=o.wk;
+var bad=0;return Promise.all([go(0).catch(function(){bad=1;return null}),dmFetch(word),aiDefine(word)]).then(function(r){var j=r[0],ps=r[2]||dPick(dCands(j,r[1]),3);
+if(ps.length)return {j:j,ps:ps,ai:!!r[2]};if(bad)throw 0;return wikiShort(orig||word).then(function(wk){return {wk:wk}})}).then(function(o){var j=o.j,wk=o.wk;
 var h=o.ps?dictHTML(j,word,o.ps):wk?'<p class="dictd">'+dw2(wk.d)+'</p>'+(wk.u?'<a class="dictsrc" href="'+esc(wk.u)+'" target="_blank" rel="noopener">More on Wikipedia ↗</a>':''):'<p class="dictd na">No definition found.</p><a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(word)+'" target="_blank" rel="noopener">Search Wiktionary ↗</a>';DICT.c[word]=h;
-/* ...and, if it's built on another word, what that one means, shown under it once found */
-if(j&&j.length){var rs=dictRoots(String(j[0].word||word).toLowerCase(),j),tr=function(i){if(i>=rs.length)return Promise.resolve("");return dictFetch(rs[i]).then(function(rj){return rj?dictRootHTML(rj,rs[i]):tr(i+1)},function(){return ""})};DICT.rp[word]=tr(0)}
+/* ...and, if it's built on another word, what that one means, shown under it once found (not needed when the meaning was written
+   for this word) */
+if(j&&j.length&&!o.ai){var rs=dictRoots(String(j[0].word||word).toLowerCase(),j),tr=function(i){if(i>=rs.length)return Promise.resolve("");return dictFetch(rs[i]).then(function(rj){return rj?dictRootHTML(rj,rs[i]):tr(i+1)},function(){return ""})};DICT.rp[word]=tr(0)}
 return h},
 function(){return '<p class="dictd na">Couldn’t look that up just now.</p>'})}
 function dictOpen(w){var word=w.textContent.toLowerCase().replace(/^[-'’]+|[-'’]+$/g,"");if(!word)return;if(DICT.w===w){dictClose();return}dictClose();
@@ -2956,7 +2973,7 @@ function lsDistMove(x,e){var g=e.target.closest&&e.target.closest(".lsdr");if(!g
 if(!g._d){g._rs=songReviews(revSong(r));g._d=rdDens(g._rs)}var b=g.getBoundingClientRect(),i=Math.min(50,Math.max(1,Math.round((e.clientX-b.left)/b.width*50))),
 k=g._rs.filter(function(v){return Math.round(rnum(v.rating)*10)===i}).length,o=g.querySelector(".lsdo"),t=g.querySelector(".lsdt"),tp=36+rdY(g._d,i,40)/40*58;
 o.style.left=(i/50*100)+"%";o.style.top=tp+"%";t.textContent=(i/10).toFixed(1)+"★ · "+(k?pl(k,"tile"):"none");
-var tw=t.offsetWidth,th=t.offsetHeight,px=i/50*b.width,py=tp/100*b.height;t.style.left=Math.max(0,Math.min(px-tw/2,b.width-tw))+"px";t.style.top=(py-th-9)+"px";g.classList.add("on");g.classList.toggle("none",!k)}
+var tw=t.offsetWidth,th=t.offsetHeight,px=i/50*b.width,py=tp/100*b.height;t.style.left=Math.max(0,Math.min(px-tw/2,b.width-tw))+"px";t.style.top=(py-th-17)+"px";g.classList.add("on");g.classList.toggle("none",!k)}
 function lsDistLeave(e){var g=e.target.closest&&e.target.closest(".lsdr");if(!g)return;g.classList.remove("on");var o=g.querySelector(".lsdo");if(o){o.style.left=o.dataset.l;o.style.top=o.dataset.t}}
 /* where the artist is from (MusicBrainz: the town they started out in and their country), looked up once per artist and remembered */
 var LOCX={GB:"UK",US:"USA",AE:"UAE"};
@@ -3434,13 +3451,23 @@ api.deleteAccount().then(function(r){if(r&&r.error){er.textContent=r.error;go.di
 $("#dacx",d).onclick=function(){d.close()};d.showModal();qi.focus()}
 /* ---------- today: the nav's date tab opens a choice between Song of the Day and Word of the Day ---------- */
 function dayBack(today){return '<button type="button" class="linkbtn dayb" data-tab="today">← Back to '+esc(dayNum(today))+'</button>'}
+/* the choice is a yin and yang (radius 150): Song of the Day the pink side (its round head at the top), Word of the Day the violet side
+   (head at the bottom), each with the other's colour for an eye. Each side is a button */
 function todayView(){var today=ukDay(),wd=new Date(today+"T12:00:00Z").toLocaleDateString("en-GB",{weekday:"long",timeZone:"UTC"}),
-o=function(k,cls,ic,t,sub){return '<button type="button" class="dayo '+cls+'" data-day="'+k+'"><span class="dayi" aria-hidden="true">'+ic+'</span><b>'+t+'</b><span class="meta">'+sub+'</span></button>'};
-return '<section class="page dayp"><p class="sdk">'+esc(wd)+'</p><h2 class="dayh">'+esc(dayNum(today))+'</h2><div class="dayc">'+
-(S.sotdOK?o("sotd","dsong",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="18" cy="16" r="3" fill="currentColor"/></svg>',"Song of the Day","One song for everyone to tile today"):'')+
-(S.wotdOK?o("wotd","dword",'<span class="dayl"><i>A</i><i>b</i><i>c</i></span>',"Word of the Day","A word to try in your reviews today"):'')+'</div></section>'}
-function wireToday(){document.querySelectorAll("[data-day]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.day;S.q="";S.stack=[];S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}
-if(S.tab==="sotd")sdOpen();else if(S.tab==="wotd")wdOpen()}})}
+side=function(k,on,lab,d,eye,ic,t1,t2,ty){return '<g class="yys '+k+(on?'':' off')+'" data-day="'+(on?k:'')+'" role="button" tabindex="'+(on?0:-1)+'" aria-label="'+lab+'"'+(on?'':' aria-disabled="true"')+'>'+
+'<path class="yyp" d="'+d+'"/>'+ic+'<text class="yyt" x="'+t1[0]+'" y="'+t1[1]+'">'+t1[2]+'</text><text class="yyt2" x="'+t2[0]+'" y="'+t2[1]+'">'+t2[2]+'</text></g>'};
+return '<section class="page dayp"><p class="sdk">'+esc(wd)+'</p><h2 class="dayh">'+esc(dayNum(today))+'</h2><div class="yy'+(S.yyIn?'':' spin')+'"><svg viewBox="-160 -160 320 320">'+
+'<defs><linearGradient id="yyS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8cc2"/><stop offset="1" stop-color="#e2448f"/></linearGradient>'+
+'<linearGradient id="yyW" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6f52ea"/><stop offset="1" stop-color="#a68bff"/></linearGradient></defs>'+
+side("sotd",S.sotdOK,"Song of the Day","M0 -150A150 150 0 0 0 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",0,
+'<g class="yyi" transform="translate(-74 -84) scale(1.25)"><path d="M-3 9V-4l12-2v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="-6" cy="9" r="3.2" fill="#fff"/><circle cx="6" cy="7" r="3.2" fill="#fff"/></g>',
+[-58,-30,"Song"],[-58,-6,"of the Day"])+
+side("wotd",S.wotdOK,"Word of the Day","M0 -150A150 150 0 0 1 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",0,
+'<text class="yyi yyabc" x="74" y="92">Abc</text>',[58,24,"Word"],[58,48,"of the Day"])+
+'<circle class="yye ye1" cx="0" cy="-75" r="19"/><circle class="yye ye2" cx="0" cy="75" r="19"/><circle class="yyo" r="150"/></svg></div></section>'}
+function wireToday(){var y=$(".yy");if(y&&!S.yyIn){S.yyIn=1;y.addEventListener("animationend",function(){y.classList.remove("spin")},{once:true})}
+document.querySelectorAll("[data-day]").forEach(function(b){if(!b.dataset.day)return;var go=function(){S.tab=b.dataset.day;S.q="";S.stack=[];S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}
+if(S.tab==="sotd")sdOpen();else if(S.tab==="wotd")wdOpen()};b.onclick=go;b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}})}
 /* ---------- Word of the Day ----------
    Like Song of the Day: Fred (the admin) picks a word for each day, and today's goes up for everyone at midnight UK time (the
    database keeps days still to come hidden). The page shows the word big, what it means (and what the word it's built on means;
@@ -3477,13 +3504,17 @@ g.forEach(function(x){var ss=Object.keys(sy[x.p]||{}).slice(0,6);
 h+=(x.p?'<p class="dictpos">'+esc(x.p)+'</p>':'')+'<ol class="wdl'+(x.l.length<2?' one':'')+'">'+x.l.map(function(d){return '<li><p class="dictd">'+dw2(d.t)+'</p>'+(d.ex&&d.ex.length<180?'<p class="dictex">“'+dw2(d.ex)+'”</p>':'')+'</li>'}).join("")+'</ol>'+
 (ss.length?'<p class="wdsy">Similar: '+dw2(ss.join(", "))+'</p>':'')});
 return h+'<a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(e.word||word)+'" target="_blank" rel="noopener">More on Wiktionary ↗</a>'}
+/* Word of the Day's meaning as the AI model wrote it, each sense with its example */
+function wdAiHTML(j,word,ai){var e=j&&j[0]||{},ph=e.phonetic||((e.phonetics||[]).filter(function(p){return p.text})[0]||{}).text||"",h=ph?'<p class="dictph">'+esc(ph)+'</p>':'';
+ai.forEach(function(x){h+=(x.p?'<p class="dictpos">'+esc(x.p)+'</p>':'')+'<p class="dictd">'+dw2(x.t)+'</p>'+(x.ex?'<p class="dictex">“'+dw2(x.ex)+'”</p>':'')});
+return h+'<a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(e.word||word)+'" target="_blank" rel="noopener">More on Wiktionary ↗</a>'}
 function wdWiki(t){t=String(t||"").trim();if(t.length<2)return Promise.resolve(null);t=t.charAt(0).toUpperCase()+t.slice(1);
 return fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(t)).then(function(r){return r.ok?r.json():null}).then(function(j){if(!j||j.type==="disambiguation")return null;
 var d=String(j.extract||"").trim().split(/(?<=[.!?])\s+/).slice(0,2).join(" ")||String(j.description||"");if(!d)return null;if(d.length>340)d=d.slice(0,340).replace(/\s+\S*$/,"")+"…";
 return {d:d,u:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page||""}},function(){return null})}
 var WDC={};
 function wdLook(word,orig){if(WDC[word])return WDC[word];var tries=dictTries(word),go=function(i){if(i>=tries.length)return Promise.resolve(null);return dictFetch(tries[i]).then(function(j){return j||go(i+1)})};
-var bad=0;return WDC[word]=Promise.all([go(0).catch(function(){bad=1;return null}),dmFetch(word)]).then(function(r2){var j=r2[0],dm=r2[1];if(j||dm){var rs=j?dictRoots(String(j[0].word||word).toLowerCase(),j):[],tr=function(i){if(i>=rs.length)return Promise.resolve("");return dictFetch(rs[i]).then(function(rj){return rj?dictRootHTML(rj,rs[i]):tr(i+1)},function(){return ""})};
+var bad=0;return WDC[word]=Promise.all([go(0).catch(function(){bad=1;return null}),dmFetch(word),aiDefine(word)]).then(function(r2){var j=r2[0],dm=r2[1];if(r2[2])return {h:wdAiHTML(j,word,r2[2]),root:null};if(j||dm){var rs=j?dictRoots(String(j[0].word||word).toLowerCase(),j):[],tr=function(i){if(i>=rs.length)return Promise.resolve("");return dictFetch(rs[i]).then(function(rj){return rj?dictRootHTML(rj,rs[i]):tr(i+1)},function(){return ""})};
 return {h:wdDictHTML(j,word,dm),root:j?tr(0):null}}if(bad)throw 0;
 return wdWiki(orig||word).then(function(w){return {h:w?'<p class="dictd">'+dw2(w.d)+'</p>'+(w.u?'<a class="dictsrc" href="'+esc(w.u)+'" target="_blank" rel="noopener">More on Wikipedia ↗</a>':''):'<p class="dictd na">No definition found.</p><a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(word)+'" target="_blank" rel="noopener">Search Wiktionary ↗</a>'}})},
 function(){delete WDC[word];return {h:'<p class="dictd na">Couldn’t look that up just now.</p>'}})}
@@ -3733,7 +3764,7 @@ function cnt(i){return rs.filter(function(r){return Math.round(rnum(r.rating)*10
 function put(i,show){var W=g._W,H=g._H,px=i/50*W,py=rdY(d,i,H),k=cnt(i),lab=(i/10).toFixed(1)+"★ · "+(k?pl(k,"tile"):"none");
 if(cur!==i){o.setAttribute("cx",px.toFixed(1));o.setAttribute("cy",py.toFixed(1));ln.setAttribute("x1",px.toFixed(1));ln.setAttribute("x2",px.toFixed(1));ln.setAttribute("y1",py.toFixed(1));o.classList.remove("pop");void o.getBoundingClientRect();o.classList.add("pop");cur=i}
 /* the label floats just above the marker, and never past the curve's right end (the curve sits low enough that it never reaches the top of the box) */
-t.textContent=lab;var tw=t.offsetWidth,th=t.offsetHeight;t.style.left=Math.min(px-tw/2,W-tw)+"px";t.style.top=(py-th-9)+"px";
+t.textContent=lab;var tw=t.offsetWidth,th=t.offsetHeight;t.style.left=Math.min(px-tw/2,W-tw)+"px";t.style.top=(py-th-17)+"px";
 g.classList.toggle("none",!k);sv.setAttribute("aria-valuenow",(i/10).toFixed(1));sv.setAttribute("aria-valuetext",lab);if(show)g.classList.add("on")}
 function at(e){var r=sv.getBoundingClientRect();return Math.min(50,Math.max(1,Math.round((e.clientX-r.left)/r.width*50)))}
 function pick(i){if(!cnt(i))return;var v=i/10;S.sdist=S.sdist!=null&&Math.round(S.sdist*10)===i?null:v;distPaint()}

@@ -1,0 +1,10 @@
+// Mosaic on Cloudflare Workers: index.html is served as a static asset; worker.js handles /api/define (word meanings written by
+// Workers AI, see worker.js). Everything else goes to the assets.
+{
+  "name": "mosaicmusic",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}
