@@ -3092,6 +3092,7 @@ if(f.tab==="sotd")return "Back to Song of the Day"; if(f.tab==="wotd")return "Ba
 if(f.tab==="life")return f.view===S.user?"Back to your lifetime mosaic":"Back to "+f.view+"’s lifetime mosaic";
 if(f.tab==="msgs")return f.dmw?"Back to your chat with "+f.dmw:"Back to Messages";
 if(f.tab==="profile")return "Back to my profile";
+if(f.tab==="likes")return "Back to your likes and comments";
 if(f.tab==="user"&&f.view)return "Back to "+f.view+"’s profile";
 return "Back to Recommended"}
 /* under a song's cover: Logged (you've reviewed it) or Not logged, with a pencil to edit your review or a + to log it */
@@ -3124,6 +3125,10 @@ S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0,song:S
 S.song=s;S.sdist=null;S.tab="song";S.shut=keepShut();var o=ensureInfo(s);loadLoc(s,S.info[infoKey(s)]);
 appView();try{window.scrollTo(0,0)}catch(e){}
 if(o)o.p=loadInfo(s,o)}
+/* where you are now, as a step the Back links can return to */
+function navFrame(){return {tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null}}
+/* the Log page for a song or album, remembering where you came from (bq: the search it was picked from, if any) */
+function toLog(it,bq){if(S.tab!=="review"){S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift()}S.bq=bq||null;S.pre=it;S.tab="review";S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}}
 function goBack(){var f=S.stack.pop();
 if(!f){S.tab="feed";S.q="";S.shut=keepShut();appView();return}
 S.tab=f.tab;S.view=f.view;S.stab=f.stab;S.q=f.q||"";if(f.tab==="msgs"){S.dmWith=f.dmw||null;S.dmNew=false}S.shut=keepShut();
@@ -3153,7 +3158,7 @@ var bell=ic+'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M1
 var mag=ic+'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
 var chat=ic+'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 var body;
-if(S.tab==="review"){body='<section class="page">'+(S.bq?'<button type="button" class="linkbtn" id="bks" style="margin-bottom:14px">← Back to search</button><h2 class="vh">Log</h2>':'<h2>Log</h2>')+'<div class="card" id="rvhost"></div></section>'}
+if(S.tab==="review"){body='<section class="page">'+(S.bq?'<button type="button" class="linkbtn" id="bks" style="margin-bottom:14px">← Back to search</button><h2 class="vh">Log</h2>':S.stack.length?'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><h2 class="vh">Log</h2>':'<h2>Log</h2>')+'<div class="card" id="rvhost"></div></section>'}
 else if(S.tab==="user"&&acct(S.view)){var vu=S.view,va=acct(vu),vc=S.reviews.filter(function(r){return r.user===vu}).length;
 body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">Back to Recommended</button><section class="prof ig"><div class="pmain"><h2 class="pnm"><span>'+esc(vu)+'</span></h2>'+pavHTML(va,va.plats||[])+(vu!==S.user?'<span class="pbt">'+plusBtn(vu)+dmBtn(vu)+'</span>':'')+'<div class="igm">'+igStats(vu,va)+est(va)+'</div></div>'+mosaicHTML(vu,false)+'</section>'+psrHTML(vu)+'<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>'}
 else if(S.tab==="search"){body='<section class="page"><div class="swrow">'+(S.stile?'<h2 class="vh">Log</h2><label class="tsqw"><svg class="tsqp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="tsq" class="tsq" type="search" placeholder="'+(innerWidth<520?"Search":"Search for something to log")+'" aria-label="Search for a song or album to log" autocomplete="off" enterkeyhint="search" value="'+esc(S.sq||"")+'"></label>':'<h2>Results for “'+esc(S.sq||"")+'”</h2>')+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
@@ -3193,7 +3198,7 @@ var sw=$(".sw"),qi=$("#q"),sug=$("#sug"),sugs=[],sh=-1,stm=null,stk=0;
 searchHover=false;
 function clearSearch(){clearTimeout(stm);stk++;S.sv="";svDue=false;clearTimeout(svT);svT=null;sw.classList.remove("open");qi.value="";qi.blur();qi.readOnly=true;sugs=[];sh=-1;sug.hidden=true;sug.innerHTML=""}
 svClear=clearSearch;
-function pickSug(i){var it=sugs[i];if(!it)return;addRecent(qi.value);if(dupSong(it)){openSong(songFromHit(it));return}S.bq=qi.value.trim();S.pre=it;S.tab="review";S.stack=[];S.shut=keepShut();appView()}
+function pickSug(i){var it=sugs[i];if(!it)return;addRecent(qi.value);if(dupSong(it)){openSong(songFromHit(it));return}toLog(it,qi.value.trim())}
 function drawSug(){var cq=qi.value.trim();
 if(searchHover&&cq.length<2){var rl=recents();if(!rl.length){sug.hidden=true;sug.innerHTML="";return}
 var CLK='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
@@ -3282,7 +3287,7 @@ document.querySelectorAll("[data-life]").forEach(function(b){b.onclick=function(
 bindMos();
 document.querySelectorAll("[data-alb]").forEach(function(b){b.onclick=function(){var s=S.song,o=S.info[infoKey(s)]||{};if(o.albumId&&o.album)openSong({title:o.album,artist:o.albumArtist||s.artist,type:"Album",art:s.art||"",tid:o.albumId,album:o.year||""})}});
 document.querySelectorAll("[data-tilefav]").forEach(function(b){b.onclick=function(){tileToggle(S.song,appView)}});
-document.querySelectorAll("#srev,[data-tilenow]").forEach(function(b){b.onclick=function(){var s=S.song;if(!s)return;S.pre={title:s.title,artist:s.artist,art:s.art||"",tid:s.tid||null,type:s.type,demo:!!s.demo};S.stack=[];S.tab="review";S.shut=keepShut();appView()}});
+document.querySelectorAll("#srev,[data-tilenow]").forEach(function(b){b.onclick=function(){var s=S.song;if(!s)return;toLog({title:s.title,artist:s.artist,art:s.art||"",tid:s.tid||null,type:s.type,demo:!!s.demo})}});
 var slb=$("#slater");if(slb)slb.onclick=function(){toggleLater(S.song,function(){syncSongLater();refreshList()})};
 document.querySelectorAll("[data-seeq]").forEach(function(b){b.onclick=function(){S.q=b.dataset.seeq;S.tab="feed";S.stack=[];S.sopen=true;appView()}});
 document.querySelectorAll("[data-fol]").forEach(function(b){b.onclick=function(){api.toggleFol(b.dataset.fol).then(function(){appView()})}});
@@ -3414,7 +3419,7 @@ $("#rup",d).onclick=function(){rating=rnum(rating+0.1);paint("rup")};$("#rdn",d)
 if(fid)$("#"+fid,d).focus()}
 paint();
 starDrag($(".rate",d),"[data-r]",function(v){rating=v;var rv=$(".rval",d);if(rv)rv.textContent=v.toFixed(1)},function(){paint()});
-$("#cx",d).onclick=function(){if(host){S.tab="feed";appView()}else d.close()};
+$("#cx",d).onclick=function(){if(host){if(S.bq){var bk=$("#bks");if(bk){bk.click();return}}if(S.stack.length){goBack();return}S.tab="feed";appView()}else d.close()};
 var rdl=$("#rdl",d);if(rdl)rdl.onclick=function(){if(!confirm("Delete this review?"))return;rdl.disabled=true;api.delReview(r.id).then(function(){d.close();appView()}).catch(function(){rdl.disabled=false;err("Couldn't delete it. Check your connection and try again.")})};
 var txa=$("#tx",d),wcn=$("#wc",d);
 function wcount(){var v=txa.value,n=wordsOf(v);wcn.textContent=n+" / 5 words"+(n>5&&chained(v)?" · joined-up words count separately":"");wcn.classList.toggle("over",n>5)}
@@ -4127,7 +4132,7 @@ if(b=t.closest(".lsib")){var xs=b.closest(".lss");if(xs&&!(xs.classList.contains
 if(b=t.closest("[data-lstfav]")){var r0=LS.items[+b.closest(".lss").getAttribute("data-i")];if(r0)tileToggle(revSong(r0),lsRepaint);return}
 if(b=t.closest("[data-lsedit],[data-lstile]")){var r=LS.items[+b.closest(".lss").getAttribute("data-i")];if(!r)return;var s=revSong(r),mine=dupSong(s);closeListen();
 if(b.hasAttribute("data-lsedit")&&mine){openForm(mine);return}
-S.pre={title:r.title,artist:r.artist,art:r.art,tid:r.tid,type:r.type};S.bq=null;S.tab="review";S.stack=[];S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(_){}return}
+toLog({title:r.title,artist:r.artist,art:r.art,tid:r.tid,type:r.type});return}
 if(b=t.closest("[data-gw]")){var g=b.closest(".lsgen");if(g)genToggle(g.getAttribute("data-gk"),b.getAttribute("data-gw"))}}
 function lsSubmit(e){var f=e.target.closest&&e.target.closest(".lsgf");if(!f)return;e.preventDefault();genSubmit(f.querySelector("input"),f.closest(".lsgen").getAttribute("data-gk"))}
 function genSubmit(inp,k){if(genNorm(inp.value).length<2)return;var x=genFix(inp.value);
