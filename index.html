@@ -406,6 +406,18 @@ html.lifeon,html.lifeon body{overflow:hidden;overscroll-behavior:none}
 .rate button.on{color:var(--star)}
 dialog{border:0;border-radius:10px;padding:18px;width:min(640px,94vw);background:var(--surface);color:var(--ink);box-shadow:0 18px 50px rgba(0,0,0,.4)}
 dialog::backdrop{background:rgba(10,12,20,.55)}
+/* rename?: beside Your thoughts; on hover it glows green with a ? above it (click the ? for what it does); once on it stays green,
+   and so does what you write */
+.txh{display:flex;align-items:baseline;gap:12px}
+.rnw{position:relative;display:inline-flex;align-items:baseline}
+.rnb{padding:0;border:0;background:none;color:var(--mute);opacity:.55;font:inherit;font-size:13px;cursor:pointer;transition:color .2s,opacity .2s,text-shadow .25s}
+.rnw:hover .rnb,.rnb:focus-visible,.rnw.on .rnb{color:#5dff9b;opacity:1;text-shadow:0 0 6px rgba(93,255,155,.85),0 0 16px rgba(93,255,155,.5)}
+.rnq{position:absolute;left:50%;bottom:100%;display:grid;place-items:center;width:18px;height:18px;margin-bottom:2px;padding:0;border:1px solid rgba(93,255,155,.7);border-radius:50%;background:none;color:#5dff9b;font:600 11px/1 inherit;cursor:pointer;opacity:0;pointer-events:none;transform:translate(-50%,4px);transition:opacity .2s,transform .25s cubic-bezier(.3,.7,.4,1.3);box-shadow:0 0 8px rgba(93,255,155,.45)}
+.rnw:hover .rnq,.rnw:focus-within .rnq,.rnq[aria-expanded="true"]{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.rntip{position:absolute;left:50%;bottom:calc(100% + 26px);z-index:30;width:max-content;max-width:240px;padding:8px 11px;border:1px solid rgba(93,255,155,.45);border-radius:12px;background:var(--surface);color:var(--ink);font-size:12.5px;line-height:1.35;transform:translateX(-50%);box-shadow:0 10px 26px rgba(0,0,0,.35);animation:rdpop .2s ease-out}
+.rntip[hidden]{display:none}
+/* a rename: what they think it should have been called, in glowing green letters wherever it shows */
+.rn,textarea.rn{color:#62ff9e!important;-webkit-text-fill-color:#62ff9e;text-shadow:0 0 6px rgba(98,255,158,.7),0 0 18px rgba(98,255,158,.4)}
 /* the + search's recent searches */
 .trc{display:flex;flex-direction:column;gap:4px;margin:2px 0 14px}
 .trc .meta{margin:0 0 2px}
@@ -2754,7 +2766,7 @@ function resultsHTML(){var k=S.stab||"songs",q=esc(S.sq||"");
 if(S.stile&&(S.sq||"").trim().length<2){var rc=recents().slice(0,2);return (rc.length?'<div class="trc"><p class="meta">Recent</p>'+rc.map(function(x){return '<button type="button" class="trcq" data-trq="'+esc(x)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l2.9 1.9"/></svg><span>'+esc(x)+'</span></button>'}).join("")+'</div>':'')+'<div class="empty">Search for a song or album, then pick it to log it.</div>'}
 if(k==="reviews"){var w=(S.sq||"").trim(),re=new RegExp("(^|[^\\p{L}\\p{N}])("+reEsc(w)+")","iu"),l=S.reviews.filter(function(r){return !r.via&&r.text&&re.test(String(r.text))}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(+b.id||0)-(+a.id||0)});
 if(!l.length)return '<div class="empty">No reviews mention “'+q+'”.</div>';
-return '<p class="meta">'+pl(l.length,"review")+(l.length===1?' mentions':' mention')+' “'+q+'”</p>'+l.slice(0,80).map(function(r){return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")}
+return '<p class="meta">'+pl(l.length,"review")+(l.length===1?' mentions':' mention')+' “'+q+'”</p>'+l.slice(0,80).map(function(r){return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn'+(r.rename?' rn':'')+'">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")}
 if(k==="locations"){var lq=(S.sq||"").trim(),lo=LOCS[fold(lq)];if(lq.length<2)return '<div class="empty">Type a place to find artists from there.</div>';
 if(!lo||lo.busy){locSearch(lq);return '<div class="empty">Looking for artists from “'+q+'”…</div>'}
 if(lo.err){delete LOCS[fold(lq)];return '<div class="empty">Couldn’t look up places just now. Try again in a moment.</div>'}
@@ -2892,7 +2904,7 @@ if(sd)return sd.map(sdRowHTML).join("");
 var nc=!!sd;
 return l.map(function(r,i){var rb=rateBox(r,!nc),
 hd=(r.via?'<div class="meta via">↻ '+esc(r.via)+' reposted</div>':'')+(nc?rb:'<h3><a class="tlink" href="#" data-info="rv:'+esc(r.id)+'">'+esc(r.title)+'</a></h3><div class="meta rar'+(r.type==="Album"?' ra"><span class="ran">'+esc(r.artist)+'</span><span class="albg"><span class="tag alb">Album</span>'+(r.tracks&&r.tracks.length?tddHTML(r):'')+'</span>':'">'+esc(r.artist))+'</div>'),
-tx=r.text?'<p class="rtx">'+esc(r.text)+'</p>':'',
+tx=r.text?'<p class="rtx'+(r.rename?' rn" title="A rename: what they think it should have been called':'')+'">'+esc(r.text)+'</p>':'',
 ft=(r.user===S.user&&!r.via?'<div class="row"><button class="btn ghost sm" data-edit="'+r.id+'">Edit</button><button class="btn ghost sm" data-del="'+r.id+'">Delete</button></div>':'')+actsHTML(r)+footHTML(r,!nc);
 return '<article class="rev'+(nc?' nocv':'')+'" data-revid="'+esc(String(r.id))+'" style="--h:'+hue(r.title+r.artist)+'">'+glowHTML(r)+(nc?'':'<div class="rl">'+covBtn(r)+rb+'</div>')+'<div class="rc">'+(nc?hd+tx+ft:'<span class="tr">'+earHTML(r,null,1)+penBtn(r)+'</span><div class="rch">'+hd+'</div>'+tx+'<div class="rcf">'+ft+'<div class="rbt">'+earHTML(r,null,1)+penBtn(r)+'<span class="rbtd">'+esc(r.date)+'</span></div></div>')+'</div></article>'}).join("")}
 
@@ -3592,7 +3604,7 @@ var UPI='<svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="curre
 if(!host)d.className="rvd";
 d.innerHTML='<form id="rf" method="dialog" class="rvgrid">'+(host?'':'<h2 class="rvh" style="font-size:20px">'+(r?"Edit review":"Log")+'</h2>')+'<div id="sel" class="rvl"></div><div class="rvr">'+
 '<div class="rrw"><div class="rrow"><div class="rate" role="group" aria-labelledby="rl"></div><label id="rl" class="rlab">Rating</label></div></div>'+
-'<label for="tx">Your thoughts</label><textarea id="tx" rows="2" maxlength="120" placeholder="Five words or fewer" aria-describedby="wc">'+(r?esc(r.text):"")+'</textarea><p class="meta wc" id="wc" aria-live="polite"></p><div id="clpa"></div>'+
+'<div class="txh"><label for="tx" id="txl">Your thoughts</label><span class="rnw"><button type="button" class="rnq" id="rnq" aria-label="What does rename do?" aria-expanded="false">?</button><button type="button" class="rnb" id="rnb" aria-pressed="false" title="Log a rename instead">rename?</button><span class="rntip" id="rntip" role="tooltip" hidden>Select rename to log what you think this song should have been named</span></span></div><textarea id="tx" rows="2" maxlength="120" placeholder="Five words or fewer" aria-describedby="wc">'+(r?esc(r.text):"")+'</textarea><p class="meta wc" id="wc" aria-live="polite"></p><div id="clpa"></div>'+
 '<p class="err" id="re" role="alert"></p><div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px">'+(r&&!host?'<button type="button" class="linkbtn rdel" id="rdl">Delete review</button>':'')+'<button type="button" class="btn ghost" id="cx">Cancel</button><button class="btn" id="sv" value="x">'+(r?"Save changes":"Log")+'</button></div></div><div class="trk" id="trk" hidden></div></form>';
 function err(t){$("#re",d).textContent=t;var e2=$("#re2",d);if(e2)e2.textContent=t}
 function dupNote(x){[$("#re",d),$("#re2",d)].forEach(function(e){if(!e)return;e.innerHTML='You’ve already reviewed this '+(x&&x.type==="Album"?"album":"song")+'. <button type="button" class="linkbtn" data-dupe="1">Edit that review</button>';
@@ -3668,7 +3680,14 @@ paint();
 starDrag($(".rate",d),"[data-r]",function(v){rating=v;var rv=$(".rval",d);if(rv)rv.textContent=v.toFixed(1)},function(){paint()});
 $("#cx",d).onclick=function(){if(host){if(S.bq){var bk=$("#bks");if(bk){bk.click();return}}if(S.stack.length){goBack();return}S.tab="feed";appView()}else d.close()};
 var rdl=$("#rdl",d);if(rdl)rdl.onclick=function(){if(!confirm("Delete this review?"))return;rdl.disabled=true;api.delReview(r.id).then(function(){d.close();appView()}).catch(function(){rdl.disabled=false;err("Couldn't delete it. Check your connection and try again.")})};
-var txa=$("#tx",d),wcn=$("#wc",d);
+var txa=$("#tx",d),wcn=$("#wc",d),rename=!!(r&&r.rename);
+/* rename?: the review becomes what you think it should have been called (still five words), in glowing green */
+function rnPaint(){var w=$(".rnw",d),b=$("#rnb",d),l=$("#txl",d),ty=chosen&&chosen.type==="Album"?"album":"song";if(!w)return;w.classList.toggle("on",rename);b.setAttribute("aria-pressed",String(rename));b.textContent=rename?"rename":"rename?";
+l.textContent=rename?"Your rename":"Your thoughts";txa.classList.toggle("rn",rename);txa.placeholder=rename?"What should this "+ty+" have been called?":"Five words or fewer";$("#rntip",d).textContent="Select rename to log what you think this "+ty+" should have been named"}
+$("#rnb",d).onclick=function(){rename=!rename;rnPaint();var tp=$("#rntip",d);tp.hidden=true;$("#rnq",d).setAttribute("aria-expanded","false");txa.focus()};
+$("#rnq",d).onclick=function(e){e.stopPropagation();var tp=$("#rntip",d),op=tp.hidden;tp.hidden=!op;this.setAttribute("aria-expanded",String(op))};
+d.addEventListener("click",function(e){var tp=$("#rntip",d);if(tp&&!tp.hidden&&!e.target.closest(".rnw")){tp.hidden=true;$("#rnq",d).setAttribute("aria-expanded","false")}});
+rnPaint();
 function wcount(){var v=txa.value,n=wordsOf(v);wcn.textContent=n+" / 5 words"+(n>5&&chained(v)?" · joined-up words count separately":"");wcn.classList.toggle("over",n>5)}
 txa.oninput=function(){var v=txa.value,c=clipWords(v,5);if(c!==v){var p=Math.min(txa.selectionStart,c.length);txa.value=c;try{txa.setSelectionRange(p,p)}catch(e){}}wcount()};
 wcount();
@@ -3678,7 +3697,7 @@ else if(manual){var t=$("#ti",d).value.trim(),a=$("#ar",d).value.trim();if(!t||!
 else{err("Search for music and choose it, or enter it yourself.");return}
 var dx=dupSong(o,r&&r.id);if(dx){dupNote(dx);dupOn=true;toTop(fromEnd);return}
 if(!(rating>0)){err(o.type==="Album"?"Choose a star rating for the whole album.":"Choose a star rating.");toTop(fromEnd);return}
-o.rating=rating;o.text=$("#tx",d).value.trim();if(wordsOf(o.text)>5){err(chained(o.text)?"Reviews are limited to 5 words, and joined-up words like best-album-ever count separately. Shorten it to save.":"Reviews are limited to 5 words. Shorten it to save.");toTop(fromEnd);return}
+o.rating=rating;o.text=$("#tx",d).value.trim();o.rename=rename&&!!o.text;if(wordsOf(o.text)>5){err(chained(o.text)?"Reviews are limited to 5 words, and joined-up words like best-album-ever count separately. Shorten it to save.":"Reviews are limited to 5 words. Shorten it to save.");toTop(fromEnd);return}
 o.tracks=o.type==="Album"&&chosen?trkOut():null;o.clip=o.type==="Song"&&chosen&&clip!=null?clip:null;
 var bs=[$("#sv",d),$("#sv2",d)].filter(Boolean);bs.forEach(function(x){x.disabled=true});
 var wasL=S.laterOK&&inLater(o);api.saveReview(o,r).then(function(res){if(res&&res.error){bs.forEach(function(x){x.disabled=false});err(res.error);return}if(wasL)toggleLater(o,function(){});if(!r)toast(wasL?"Logged, and taken off your listen later.":"Logged.");if(host){S.tab="profile";appView()}else{d.close();appView()}}).catch(function(){bs.forEach(function(x){x.disabled=false});err("Couldn't save. Check your connection and try again.")})}
@@ -3795,7 +3814,7 @@ return new RegExp(B+"("+pre+reEsc(st)+"(?:"+reEsc(st.slice(-1))+"?(?:ing|ed|er|e
 /* under the meaning: the reviews that use the word (any form of it), whenever they were written, newest first */
 function wdRevHTML(w){var re=wdRe(w),l=S.reviews.filter(function(r){return !r.via&&r.text&&re.test(String(r.text))}).sort(function(a,b){var x=String(a.at||a.date),y=String(b.at||b.date);return x<y?1:x>y?-1:(+b.id||0)-(+a.id||0)});
 return '<h3 class="sdh">Used in reviews'+(l.length?' <span class="meta">'+l.length+'</span>':'')+'</h3>'+(l.length?'<div class="list wdrl">'+l.slice(0,60).map(function(r){
-return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")+'</div>':'<div class="empty">Nobody’s used “'+esc(w)+'”, or any form of it, in a review yet. Be the first.</div>')}
+return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn'+(r.rename?' rn':'')+'">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")+'</div>':'<div class="empty">Nobody’s used “'+esc(w)+'”, or any form of it, in a review yet. Be the first.</div>')}
 function wotdView(){var today=ukDay(),w=S.wotd.days[today],h=dayBack(today)+'<section class="page wotd">';
 if(!w)h+='<div class="sdhd"><h2>Word of the Day</h2><span class="meta">'+esc(dayNum(today))+'</span></div><div class="empty">'+(S.wotd.admin?"You haven’t picked today’s word yet. Pick one below.":"Today’s word isn’t up yet. Check back soon.")+'</div>';
 else h+='<div class="wdhero" style="--wh:'+hue(w)+'"><p class="sdk">Word of the Day · '+esc(dayNum(today))+'</p><h2 class="wdw'+(S.wdIntroOn?' wdhide':'')+'">'+esc(w)+'</h2><div class="wdd" id="wdd" data-w="'+esc(w)+'"><p class="dictd na">Looking it up…</p></div></div>'+wdRevHTML(w);
@@ -3960,7 +3979,7 @@ $("#wcx",d).onclick=function(){d.close()};d.showModal();qi.focus();if(cur)look()
 var STAR1='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.7l2.8 6 6.6.8-4.9 4.5 1.3 6.5L12 17.3l-5.8 3.2 1.3-6.5L2.6 9.5l6.6-.8z"/></svg>';
 function sdRowHTML(x){var r=x.r,id=r.id,v=rnum(r.rating),lk=S.likes[id]||[],cm=S.comments[id]||[],liked=lk.indexOf(S.user)>-1;
 return '<div class="sdr"><button type="button" class="avbtn sdra" data-u="'+esc(r.user)+'" aria-label="'+esc(r.user)+'\'s profile" data-name="'+esc(r.user)+'">'+avatar(acct(r.user),"xs")+'</button>'+
-'<span class="sdrr" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5">'+STAR1+v.toFixed(1)+'</span><span class="sdrt">'+esc(r.text||"")+'</span>'+
+'<span class="sdrr" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5">'+STAR1+v.toFixed(1)+'</span><span class="sdrt'+(r.rename?' rn':'')+'">'+esc(r.text||"")+'</span>'+
 (S.social?'<button type="button" class="act'+(liked?' on':'')+'" data-like="'+id+'" aria-pressed="'+liked+'" aria-label="Like">'+ico("like")+cntS(likeN(id))+'</button>'+
 '<button type="button" class="act'+(S.cm[id]?' on':'')+'" data-cmt="'+id+'" aria-expanded="'+!!S.cm[id]+'" aria-label="Comments">'+ico("cmt")+cntS(cmN(id))+'</button>':'')+
 '</div>'+(S.social&&S.cm[id]?cmtsHTML(id):'')}
@@ -4306,7 +4325,7 @@ return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.ti
 '<div class="lsbg" aria-hidden="true"><canvas class="soft" width="48" height="48" data-soft="'+esc(r.art)+'" data-blur="2.4"></canvas></div>'+
 '<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p>'+
 '<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars'+(v>=5?' s5':'')+'" style="--p:'+starPct(v)+'%">'+(v>=5?'<i></i><i></i><i></i><i></i><i></i>':'')+'</span><b>'+v.toFixed(1)+'</b></div>'+
-(r.text?'<p class="lsq">“'+esc(r.text)+'”</p>':'')+'</div>'+
+(r.text?'<p class="lsq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</p>':'')+'</div>'+
 '<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div><span class="lsst" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div><div class="lspb" aria-hidden="true"><i></i></div>'+
 '<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve logged this"':' not" title="You haven’t logged this yet"')+'><i aria-hidden="true"></i>'+(done?'Logged':'Not logged')+'</p>'+(done?tAct(1,what,1):'')+'</div></div>'+
 '<div class="lsmeta"><h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p><p class="lstn" hidden></p>'+
@@ -4620,7 +4639,7 @@ S.reviews.forEach(function(r){if(r.via||!r.user||r.user===S.user||seen[r.user]||
 o.notes=(o.notes||[]).filter(function(x){return !(x.kind==="tile"&&x.by===S.user&&String(x.rid)===String(r.id)&&(add||!x.read))});
 if(add){o.notes.unshift({by:S.user,date:day,read:false,kind:"tile",rid:r.id});o.notes=o.notes.slice(0,30)}});store.set("ln_accounts",accts)}
 /* one review row from the database, as the page uses it */
-function revRow(x,name){return {id:x.id,title:x.title,artist:x.artist,type:x.type,art:x.art||"",tid:x.tid,clip:x.clip==null||!isFinite(+x.clip)?null:+x.clip,rating:rnum(x.rating),text:x.body||"",tracks:cleanTracks(x.tracks),user:name,date:String(x.created_at).slice(0,10),at:x.created_at}}
+function revRow(x,name){return {id:x.id,title:x.title,artist:x.artist,type:x.type,art:x.art||"",tid:x.tid,clip:x.clip==null||!isFinite(+x.clip)?null:+x.clip,rating:rnum(x.rating),text:x.body||"",rename:!!x.rename,tracks:cleanTracks(x.tracks),user:name,date:String(x.created_at).slice(0,10),at:x.created_at}}
 /* the full load: every request goes out at once (one round trip instead of seven).
    It runs when you sign in, when the page opens, and quietly when you come back to the tab; actions don't trigger it. */
 async function loadRemote(){
@@ -4685,7 +4704,7 @@ var r=await sb.auth.signInWithPassword({email:email,password:pw});
 if(r.error){return {error:/not confirmed/i.test(r.error.message||"")?"Confirm your email first, then sign in.":"Username, email or password is incorrect."}}
 S.uid=r.data.user.id;S.email=r.data.user.email;await loadRemote();if(S.user)introFresh();return S.user?{}:{error:"Couldn't load your account. Refresh the page."}},
 async signOut(){await sb.auth.signOut();dmReset();S.user=null;S.uid=null;accts=[];S.reviews=[];S.later=[];S.plats=[];S.mos={};S.platOK=false;S.sotd={days:{},entries:{},admin:false};S.sotdOK=false;S.wotd={days:{},admin:false};S.wotdOK=false},
-async saveReview(o,r){var row={title:o.title,artist:o.artist,type:o.type,art:o.art||null,tid:o.tid||null,rating:o.rating,body:o.text,tracks:o.type==="Album"&&o.tracks?o.tracks:null,clip:o.type==="Song"&&o.clip!=null?o.clip:null};
+async saveReview(o,r){var row={title:o.title,artist:o.artist,type:o.type,art:o.art||null,tid:o.tid||null,rating:o.rating,body:o.text,rename:!!o.rename,tracks:o.type==="Album"&&o.tracks?o.tracks:null,clip:o.type==="Song"&&o.clip!=null?o.clip:null};
 var save=function(rw){return (r?sb.from("reviews").update(rw).eq("id",r.id):sb.from("reviews").insert(rw)).select("*").single()};
 var res=await save(row),whole=0;
 if(res.error&&/integer/i.test(res.error.message||"")){whole=Math.max(1,Math.round(o.rating));res=await save(Object.assign({},row,{rating:whole}))}
@@ -4839,7 +4858,7 @@ return (out+esc(t.slice(i))).replace(/\n/g,"<br>")}
 /* a shared review, as a little card (tap it for the song's page) */
 function dmRevHTML(x){var r=revOf(x.rid);if(!r)return '<div class="dmb dmgone">This review was deleted.</div>';
 return '<button type="button" class="dmrv" data-dminfo="rv:'+esc(r.id)+'" aria-label="'+esc(r.user)+'’s review of '+esc(r.title)+' by '+esc(r.artist)+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art})+
-'<span class="dmrvb"><b>'+esc(r.title)+'</b><span class="dmrva">'+esc(r.artist)+'</span><span class="dmrvr">'+STAR1+rnum(r.rating).toFixed(1)+'<span class="meta"> · '+esc(r.user)+'</span></span>'+(r.text?'<span class="dmrvt">“'+esc(r.text)+'”</span>':'')+'</span></button>'}
+'<span class="dmrvb"><b>'+esc(r.title)+'</b><span class="dmrva">'+esc(r.artist)+'</span><span class="dmrvr">'+STAR1+rnum(r.rating).toFixed(1)+'<span class="meta"> · '+esc(r.user)+'</span></span>'+(r.text?'<span class="dmrvt'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</span>':'')+'</span></button>'}
 function dmListHTML(){var th=dmThreads();if(!th.length)return '<p class="meta dmnone">No conversations yet.</p>';
 return th.map(function(t){var x=t.last,mine=x.from===S.user,r=x.rid!=null?revOf(x.rid):null,
 pv=x.fail?"Couldn’t send":x.pend?"Sending…":x.rid!=null?(mine?"You shared ":"Shared ")+(r?"“"+r.title+"”":"a review"):(mine?"You: ":"")+x.body.replace(/\s+/g," ");
