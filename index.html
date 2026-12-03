@@ -3464,7 +3464,7 @@ fetch("https://itunes.apple.com/search?media=music&entity=song&limit=8&term="+en
 drawRes();setS(results.length?"":"Nothing found. Try a different spelling.")})
 .catch(function(e){if(e&&e.name==="AbortError")return;if(!REMOTE){results=demoSongs(q);drawRes();setS(results.length?"Demo results. Live song search isn't available in this preview.":"No demo songs match. Try Bowie, Radiohead or Queen.");return}results=[];drawRes();setS("Music search isn't available right now. You can enter it yourself.")})}
 function renderSel(){var el=$("#sel",d);
-$("#rf",d).classList.toggle("split",!!chosen);trkSync();
+$("#rf",d).classList.toggle("split",!!chosen);trkSync();logBg(el,chosen);
 var dx=chosen?dupSong(chosen,r&&r.id):null;if(dx){dupNote(dx);dupOn=true}else if(dupOn){err("");dupOn=false}
 if(chosen){var told=!!(r||dx);el.innerHTML='<div class="pickbig tpk"><div class="aglw">'+artGlow(chosen)+'<div class="cvf tpf" id="tpf" data-k="'+esc(infoKey(chosen))+'"><div class="cvi"><button type="button" class="covbtn" aria-expanded="false" aria-label="Turn over for details about “'+esc(chosen.title)+'”" title="Turn over for details">'+cover(chosen)+'</button><button type="button" class="cvbk" tabindex="-1" aria-hidden="true"></button></div></div></div>'+
 (told?'<p class="tiled"><i aria-hidden="true"></i>Logged</p>':'<p class="tiled not" title="You haven’t logged this yet"><i aria-hidden="true"></i>Not logged</p>')+'<b>'+esc(chosen.title)+'</b><div class="meta">'+esc(chosen.artist)+'</div><button type="button" class="btn ghost sm" id="chs">Change</button></div>';paintSoft();tileFlip($("#tpf",d),chosen,!told);
@@ -3763,6 +3763,10 @@ return '<div class="sdr"><button type="button" class="avbtn sdra" data-u="'+esc(
 function sdStat(today,s,st){var m=st.filter(function(x){return x.user===S.user})[0];
 if(m){var i=st.indexOf(m);return m.likes?"You’re "+nth(i+1)+" with "+pl(m.likes,"like")+" today.":"You’re in. Likes from today decide the places."}
 return dupSong(s)?"You reviewed this before it was picked. Enter that review, or edit it first.":""}
+/* the Log page: once a song or album is picked, the whole page behind it is a blur of its artwork, as on the Song of the Day */
+function logBg(el,s){var host=document.getElementById("rvhost"),sec=host&&host.contains(el)?host.closest("section.page"):null;if(!sec)return;
+var b=sec.querySelector(".lgbg"),u=s&&s.art&&okArt(s.art)?bigArt(s.art):"";if(b&&b.getAttribute("data-u")===u)return;if(b)b.remove();if(!u)return;
+var hu=hue(s.title+s.artist);sec.insertAdjacentHTML("afterbegin",'<div class="sdbg lgbg" aria-hidden="true" data-u="'+esc(u)+'"><i style="background:linear-gradient(160deg,hsl('+hu+',70%,34%),hsl('+((hu+60)%360)+',74%,24%))"></i><canvas class="soft" width="96" height="96" data-soft="'+esc(u)+'" data-blur="3.4"></canvas></div>');paintSoft()}
 /* the Song of the Day's ear: your apps, or the big three if you haven't picked any */
 function sdPlats(){return S.platOK&&S.plats.length?S.plats:["spotify","applemusic","youtubemusic"]}
 function sotdView(){var today=ukDay(),s=S.sotd.days[today],st=standings(today),mine=s?dupSong(s):null,ent=st.filter(function(x){return x.user===S.user})[0];
