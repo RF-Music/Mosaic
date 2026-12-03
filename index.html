@@ -333,12 +333,16 @@ nav .dtab{font-variant-numeric:tabular-nums}
 .tact svg{width:12px;height:12px}
 .tact:hover,.tact:focus-visible{border-color:var(--pop);color:var(--pop)}
 .tact:active{transform:scale(.92)}
-.tact.add{background:linear-gradient(135deg,#7a5cf5,#c04fd8);border-color:transparent;color:#fff}
-.tact.add:hover,.tact.add:focus-visible{color:#fff;filter:brightness(1.12)}
+.tact.add{background:none;border:0;border-radius:6px}
+.tact.add:hover,.tact.add:focus-visible{filter:brightness(1.15)}
 .lscv .tiledrow{margin:10px 0 0}
 .lscv .tiledrow .tiled{color:rgba(255,255,255,.75);font-size:12.5px;margin:0}
 .lscv .tact:not(.add){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
 .srl .sbtns{margin-top:14px}
+/* the song page's + (log it): a square the height of the buttons beside it, with a + cut right through it like the one in the bar */
+.logp{flex:none;align-self:center;width:42px;height:42px;padding:0;border:0;background:none;cursor:pointer;transition:transform .18s cubic-bezier(.3,.7,.4,1.4)}
+.logp:hover{transform:scale(1.06)}
+.logp:focus-visible{outline:2px solid var(--pop);outline-offset:3px}
 .lscv .tiledrow .lstk{cursor:default}.lscv .tiledrow .lstk:hover{color:rgba(255,255,255,.75)}
 .tiled.not{opacity:.75}.tiled.not i{background:linear-gradient(160deg,#6a6a72,#45454c);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
 /* both marks flip: a quick snap every 1.5 seconds, round each way in turn (right, down, left, up) */
@@ -1607,13 +1611,9 @@ a.pl.act{padding:5px}
 @media (min-width:721px){header.top{flex-wrap:nowrap}header.top>h2,header.top nav,header.top .right{flex:none}header.top .sw{flex:0 1 auto;min-width:36px}}
 /* the + that adds a review */
 .btn.addb{width:38px;height:38px;padding:0;display:inline-grid;place-items:center;flex:none}
-/* the Tile button: flat (no raised edge), its + a crisp, square-cornered hole cut right through it, so whatever's behind the button
-   shows through in the shape of the + (the button's colour is on a layer with the + masked out of it) */
-#add.btn.addb{position:relative;isolation:isolate;background:none!important;box-shadow:none!important}
-#add.btn.addb::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:8px;background:linear-gradient(135deg,#7a5cf5,#c04fd8);
--webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.8 4h4.4v5.8H20v4.4h-5.8V20H9.8v-5.8H4V9.8h5.8z'/%3E%3C/svg%3E") center/22px 22px no-repeat,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.8 4h4.4v5.8H20v4.4h-5.8V20H9.8v-5.8H4V9.8h5.8z'/%3E%3C/svg%3E") center/22px 22px no-repeat exclude,linear-gradient(#000 0 0)}
-#add.btn.addb svg{display:none}
+/* the Log button: flat, its + a hole cut right through it (see holePlus) */
+#add.btn.addb{width:40px;height:40px;border:0;background:none!important;box-shadow:none!important}
+.hp{display:block}
 /* every + on the site grows a touch under the pointer, with the same springy ease as the Tile button on the Tile page */
 .btn.addb{transition:transform .18s cubic-bezier(.3,.7,.4,1.5),box-shadow .08s,filter .12s}
 .btn.addb:hover{transform:scale(1.07)}
@@ -3098,20 +3098,26 @@ if(f.tab==="profile")return "Back to my profile";
 if(f.tab==="likes")return "Back to your likes and comments";
 if(f.tab==="user"&&f.view)return "Back to "+f.view+"’s profile";
 return "Back to Recommended"}
-/* under a song's cover: Logged (you've reviewed it) or Not logged, with a pencil to edit your review or a + to log it */
+/* under a song's cover: Logged (you've reviewed it, with a pencil to edit your review) or Not logged (the + under the average logs it) */
 function songBadge(s,rs){if(!S.user)return "";var m=(rs||[]).filter(function(r){return r.user===S.user&&!r.via})[0],what=s.type==="Album"?"album":"song";
 var b=m?'<p class="tiled" title="You’ve logged this ('+rnum(m.rating).toFixed(1)+')"><i aria-hidden="true"></i>Logged</p>':'<p class="tiled not" title="You haven’t logged this yet"><i aria-hidden="true"></i>Not logged</p>';
-return '<div class="tiledrow">'+b+tAct(m?m.id:null,what)+'</div>'}
+return '<div class="tiledrow">'+b+(m?tAct(m.id,what):'')+'</div>'}
 /* the Tile button (beside the ear): tiles the song into this month's mosaic, or takes it out again */
 function tileBtn(s){if(!S.user||!S.mosOK)return "";var on=mosHas(s),mn=monthName();
 return '<button type="button" class="sgb sgtile'+(on?' on':'')+'" data-tilefav="1" aria-pressed="'+on+'" aria-label="'+(on?'Tiled: take it out of your '+mn+' mosaic':'Tile it into your '+mn+' mosaic')+'" title="'+(on?'Tiled into your '+mn+' mosaic':'Tile it')+'">'+GRIDI+'</button>'}
+/* a + cut right through a rounded square of the purple fade (whatever's behind shows through the +). n: size in px (even), r: corner
+   radius, bar: the +'s thickness (even), arm: half its length — all whole pixels, so its edges are sharp rather than blurred */
+function holePlus(n,r,bar,arm){var a=(n-bar)/2,b=a+bar,lo=n/2-arm,hi=n/2+arm,id="hpg"+n;
+return '<svg class="hp" width="'+n+'" height="'+n+'" viewBox="0 0 '+n+' '+n+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5cf5"/><stop offset="1" stop-color="#c04fd8"/></linearGradient></defs>'+
+'<path fill="url(#'+id+')" fill-rule="evenodd" d="M'+r+' 0H'+(n-r)+'A'+r+' '+r+' 0 0 1 '+n+' '+r+'V'+(n-r)+'A'+r+' '+r+' 0 0 1 '+(n-r)+' '+n+'H'+r+'A'+r+' '+r+' 0 0 1 0 '+(n-r)+'V'+r+'A'+r+' '+r+' 0 0 1 '+r+' 0Z'+
+'M'+a+' '+lo+'H'+b+'V'+a+'H'+hi+'V'+b+'H'+b+'V'+hi+'H'+a+'V'+b+'H'+lo+'V'+a+'H'+a+'Z"/></svg>'}
 /* beside Logged / Not logged: a pencil to edit your review, or a + to log it */
 var TPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
 TPLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function tAct(id,what,ls){return id!=null?'<button type="button" class="tact"'+(ls?' data-lsedit="1"':' data-edit="'+esc(String(id))+'"')+' aria-label="Edit your review" title="Edit your review">'+TPEN+'</button>':
-'<button type="button" class="tact add"'+(ls?' data-lstile="1"':' data-tilenow="1"')+' aria-label="Log this '+(what||"song")+'" title="Log it">'+TPLUS+'</button>'}
+'<button type="button" class="tact add"'+(ls?' data-lstile="1"':' data-tilenow="1"')+' aria-label="Log this '+(what||"song")+'" title="Log it">'+holePlus(22,6,4,6)+'</button>'}
 function songView(){var s=S.song,alb=s.type==="Album",what=alb?"album":"song",rs=songReviews(s),n=rs.length,avg=n?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/n:0,mine=S.user?rs.filter(function(r){return r.user===S.user&&!r.via})[0]||dupSong(s):null,gk=gKey(s),gOpen=S.sgOpen===gk,io=S.info[infoKey(s)];if(io)loadLoc(s,io);
-var btns=mine?'':'<div class="sbtns"><button type="button" class="btn ink" id="srev">Log this '+what+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):'')+'</div>',
+var btns=mine?'':'<div class="sbtns"><button type="button" class="logp" id="srev" aria-label="Log this '+what+'" title="Log this '+what+'">'+holePlus(42,10,4,11)+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):'')+'</div>',
 rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="snum">'+avg.toFixed(2)+'</span><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="Average '+avg.toFixed(2)+' out of 5"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p>'+btns+'</div>'+distHTML()+'</div>'
 :'<div class="srate none"><span class="noyet">No ratings yet</span></div><p class="meta scount">Be the first to log this '+what+'.</p>'+btns;
 return '<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button>'+
@@ -3177,7 +3183,7 @@ else if(S.tab==="likes"){body='<section class="page"><h2>My likes and comments</
 else if(S.tab==="editp"&&S.user){body=editHTML()}
 else if(S.tab==="account"){body='<section class="page"><h2>Privacy and account</h2><dl><dt>Username</dt><dd>'+nm+'</dd><dt>Email</dt><dd>'+esc(a&&a.email||"")+'</dd>'+(since(a)?'<dt>Account established</dt><dd>'+since(a)+'</dd>':'')+'<dt>Your data</dt><dd>'+(REMOTE?'Your profile and reviews are saved to your Mosaic account.':'Accounts and reviews are saved in this browser only.')+'</dd></dl>'+acctExtras()+'</section>'}
 else{body=(prof?'<section class="prof ig"><div class="pmain"><h2 class="pnm"><span>'+nm+'</span></h2>'+pavHTML(a,S.platOK?S.plats:[],1)+'<div class="igm">'+igStats(S.user,a)+est(a)+'</div></div>'+mosaicHTML(S.user,true)+'</section>':'')+
-(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl"><button class="btn addb" id="add" aria-label="Log" title="Log"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v6.5h6.5v4H14v6.5h-4V14H3.5v-4H10z"/></svg></button>'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option></select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select></div>'+(prof?psrHTML(S.user):'')+'</div>'+
+(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl"><button class="btn addb" id="add" aria-label="Log" title="Log">'+holePlus(40,9,4,10)+'</button>'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option></select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select></div>'+(prof?psrHTML(S.user):'')+'</div>'+
 '<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>'}
 $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK||S.wotdOK?'<button data-tab="today" class="dtab" aria-current="'+(S.tab==="today"||S.tab==="sotd"||S.tab==="wotd")+'" aria-label="Today, '+dayNum(ukDay())+': Song of the Day and Word of the Day">'+dayNum(ukDay())+'</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+'</nav>'+
 '<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to log" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>'+
