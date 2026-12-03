@@ -304,7 +304,7 @@ nav .dtab{font-variant-numeric:tabular-nums}
 .seg button:hover:not([aria-pressed="true"]){background:var(--line)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .seg button:focus-visible{outline-offset:-3px}
-.tools select{flex:0 1 130px}.tools #s{flex-basis:156px}
+.tools select{flex:0 1 130px}.tools #s{flex-basis:156px}.tools #sc{flex-basis:172px}
 .list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .rev{display:grid;grid-template-columns:72px 1fr;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 3px 10px rgba(0,0,0,.1)}
 .cover{width:72px;aspect-ratio:1;border-radius:6px;display:grid;place-items:end start;padding:6px;color:#fff;font:600 11px/1.1 "Montserrat",sans-serif;overflow:hidden;text-shadow:0 1px 4px rgba(0,0,0,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 4px rgba(0,0,0,.25)}
@@ -999,15 +999,13 @@ button.orb:hover,button.orb:focus-visible{border-color:var(--pop);color:var(--po
 .orbit .oear:hover,.orbit .oear.open,.orbit .oear:has(.earb:focus-visible){border-color:var(--pop)}
 .orbit .oear .earb:hover,.orbit .oear.open .earb{background:none;color:var(--pop)}
 .pav .orbit .oear .earb svg{width:60%;height:60%;fill:none}
-.orbit .oear .obd{position:absolute;top:calc(100% + 8px);right:-8px;z-index:30;display:flex;flex-direction:column;align-items:stretch;gap:1px;width:max-content;min-width:156px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 14px 30px rgba(0,0,0,.35);cursor:default;animation:obd .16s ease-out}
+.orbit .oear .obd{position:absolute;left:50%;top:calc(100% + 6px);z-index:30;padding:9px 7px;gap:9px;transform:translateX(-50%);border:1px solid var(--line);border-radius:999px;background:var(--surface);box-shadow:0 10px 24px rgba(0,0,0,.3);cursor:default}
 .orbit .oear .obd[hidden]{display:none}
 .orbit .oear .obd::before{display:none}
-.obh{padding:2px 7px 6px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
-.obr{display:flex;align-items:center;gap:10px;padding:6px 7px;border-radius:8px;font-size:13.5px;font-weight:500;line-height:1.2;color:var(--ink);white-space:nowrap}
-.pav .orbit .obr svg{flex:none;width:17px;height:17px;fill:var(--pc)}
-.pav .orbit .obr.dk svg{fill:var(--ink)}
-.obc{align-self:flex-start;margin:5px 7px 2px;font-size:12.5px}
-@keyframes obd{from{opacity:0;transform:translateY(-4px)}}
+.pav .orbit .obd .bead svg{width:15px;height:15px}
+.orbit .obd .obc{padding:0;font:inherit;color:var(--mute);cursor:pointer}
+.orbit .obd .obc:hover,.orbit .obd .obc:focus-visible{color:var(--pop);border-color:var(--pop)}
+.pav .orbit .obd .obc svg{width:13px;height:13px;fill:none}
 /* name over the picture; stats to its right; the mosaic stays on the far right */
 .pmain{flex:1;min-width:0;align-self:stretch;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto 1fr;grid-template-areas:"nm st" "pv st" "bt st";column-gap:18px;row-gap:10px;align-items:center}
 .pmain .pbt{grid-area:bt;align-self:start;justify-self:center;margin-top:4px}
@@ -1942,8 +1940,8 @@ function orbEar(ids,own){return !!(validPlats(ids).length||(own&&S.platOK))}
 function orbitHTML(ids,own,who){ids=validPlats(ids);var ear=orbEar(ids,own);if(!ear&&!own)return "";
 var lab=own?"Where you listen":"Where "+(who||"they")+" listen"+(who?"s":""),h='';
 if(ear)h+='<span class="orb oear ear" style="--x:1;--y:0"><button type="button" class="earb" aria-expanded="false" aria-label="'+esc(lab)+'" title="'+esc(lab)+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></svg></button>'+
-'<span class="beads obd" hidden>'+(ids.length?'<span class="obh">'+(own?'You listen on':'Listens on')+'</span>'+ids.map(function(id){var p=PLATIDX[id];return '<span class="obr'+(p.k?" "+p.k:"")+'" style="--pc:'+p.c+'">'+plLogo(id,16)+'<span>'+p.n+'</span></span>'}).join(""):'')+
-(own?'<button type="button" class="linkbtn obc" data-setplat="1">'+(ids.length?'Change':'Choose where you listen')+'</button>':'')+'</span></span>';
+'<span class="beads obd" hidden>'+ids.map(function(id,i){var p=PLATIDX[id];return '<span class="bead'+(p.k?" "+p.k:"")+'" style="--pc:'+p.c+';--i:'+i+'" role="img" aria-label="'+(own?'You listen on ':'Listens on ')+p.n+'" title="'+p.n+'">'+plLogo(id,15)+'</span>'}).join("")+
+(own?'<button type="button" class="bead obc" style="--i:'+ids.length+'" data-setplat="1" aria-label="'+(ids.length?'Change where you listen':'Choose where you listen')+'" title="'+(ids.length?'Change where you listen':'Choose where you listen')+'"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ids.length?'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>':'<path d="M12 5v14M5 12h14"/>')+'</svg></button>':'')+'</span></span>';
 if(own)h+='<button type="button" class="orb ed" id="edprof" style="--x:-1;--y:0" aria-label="Edit profile" title="Edit profile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>';
 return '<span class="orbit">'+h+'</span>'}
 function pavHTML(a,ids,own){var o=orbitHTML(ids,own,a&&a.name);return '<div class="pav'+(o?' has':'')+(orbEar(ids,own)?' hasr':'')+(own?' hasl':'')+'">'+avatar(a,"big")+o+'</div>'}
@@ -2650,6 +2648,8 @@ var l=S.reviews.slice();
 if(S.tab==="profile"||S.tab==="user"){var pn=S.tab==="profile"?S.user:S.view;l=l.filter(function(r){return r.user===pn}).concat(S.reviews.filter(function(r){return r.user!==pn&&(S.reposts[r.id]||[]).indexOf(pn)>-1}).map(function(r){return Object.assign({},r,{via:pn})}))}
 if(S.pq&&(S.tab==="profile"||S.tab==="user"))l=l.filter(pqMatch);
 if(S.tab==="feed"&&S.scope==="fol"){var fl=(me()&&me().following)||[];l=l.filter(function(r){return fl.indexOf(r.user)>-1})}
+/* Unreviewed: only reviews of songs and albums you haven't logged yet */
+if(S.tab==="feed"&&S.scope==="unl"&&S.user)l=l.filter(function(r){return r.user!==S.user&&!logged(revSong(r))});
 if(S.type!=="All")l=l.filter(function(r){return r.type===S.type});
 if(S.tab==="feed"&&!S.q)l=sdThin(l);
 if(S.q&&S.tab==="feed"){var q=S.q.toLowerCase();l=l.filter(function(r){return (r.title+" "+r.artist+" "+r.text+" "+r.user).toLowerCase().indexOf(q)>-1})}
@@ -2718,7 +2718,7 @@ t.map(function(o,j){var x=o.x;if(o.v!==pv){rk=j+1;pv=o.v}return '<span class="td
 function footHTML(r,na){var g=plgHTML(r);return '<div class="rf'+(g?'':' np')+'">'+byLine(r,"f",na)+g+'</div>'}
 function listHTML(){
 var sd=S.tab==="sotd"&&S.sotdOK?standings(ukDay()):null,l=sd?sd.map(function(x){return x.r}):filtered();
-if(!l.length)return '<div class="empty">'+(S.pq&&(S.tab==="profile"||S.tab==="user")?"No reviews match “"+esc(S.pq)+"”.":sd?"No reviews yet. Be the first.":S.tab==="profile"?"You haven't logged anything yet. Tap + to log your first song or album.":(S.tab==="user"?"No reviews from this person yet.":(S.q?"No reviews match that search.":(S.scope==="fol"?"Reviews from people you follow will show up here.":"No reviews yet. Add the first one."))))+'</div>';
+if(!l.length)return '<div class="empty">'+(S.pq&&(S.tab==="profile"||S.tab==="user")?"No reviews match “"+esc(S.pq)+"”.":sd?"No reviews yet. Be the first.":S.tab==="profile"?"You haven't logged anything yet. Tap + to log your first song or album.":(S.tab==="user"?"No reviews from this person yet.":(S.q?"No reviews match that search.":(S.scope==="fol"?"Reviews from people you follow will show up here.":S.scope==="unl"&&S.user?"You’ve logged everything in here. Nice.":"No reviews yet. Add the first one."))))+'</div>';
 if(sd)return sd.map(sdRowHTML).join("");
 var nc=!!sd;
 return l.map(function(r,i){var rb=rateBox(r,!nc),
@@ -3226,7 +3226,7 @@ else if(S.tab==="likes"){body='<section class="page"><h2>My likes and comments</
 else if(S.tab==="editp"&&S.user){body=editHTML()}
 else if(S.tab==="account"){body='<section class="page"><h2>Privacy and account</h2><dl><dt>Username</dt><dd>'+nm+'</dd><dt>Email</dt><dd>'+esc(a&&a.email||"")+'</dd>'+(since(a)?'<dt>Account established</dt><dd>'+since(a)+'</dd>':'')+'<dt>Your data</dt><dd>'+(REMOTE?'Your profile and reviews are saved to your Mosaic account.':'Accounts and reviews are saved in this browser only.')+'</dd></dl>'+acctExtras()+'</section>'}
 else{body=(prof?'<section class="prof ig"><div class="pmain"><h2 class="pnm"><span>'+nm+'</span></h2>'+pavHTML(a,S.platOK?S.plats:[],1)+'<div class="igm">'+igStats(S.user,a)+est(a)+'</div></div>'+mosaicHTML(S.user,true)+'</section>':'')+
-(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl"><button class="btn addb" id="add" aria-label="Log" title="Log">'+holePlus(40,9,4,10)+'</button>'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option></select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select></div>'+(prof?psrHTML(S.user):'')+'</div>'+
+(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl"><button class="btn addb" id="add" aria-label="Log" title="Log">'+holePlus(40,9,4,10)+'</button>'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option>'+(S.user?'<option value="unl">Unreviewed</option>':'')+'</select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select></div>'+(prof?psrHTML(S.user):'')+'</div>'+
 '<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>'}
 $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK||S.wotdOK?'<button data-tab="today" class="dtab" aria-current="'+(S.tab==="today"||S.tab==="sotd"||S.tab==="wotd")+'" aria-label="Today, '+dayNum(ukDay())+': Song of the Day and Word of the Day">'+dayNum(ukDay())+'</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+'</nav>'+
 '<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to log" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>'+
@@ -3285,7 +3285,7 @@ qi.oninput=function(){var q=qi.value.trim();S.sv=qi.value;armSv();sw.classList.t
 var clq=$("#clq");if(clq)clq.onclick=function(){S.q="";appView()};
 var add=$("#add");if(add){add.onclick=tileSearch;
 $("#t").value=S.type;$("#s").value=S.sort;
-var sc=$("#sc");if(sc){sc.value=S.scope||"all";sc.onchange=function(e){S.scope=e.target.value;$("#list").innerHTML=listHTML();bind()}}
+var sc=$("#sc");if(sc){if(S.scope==="unl"&&!S.user)S.scope="all";sc.value=S.scope||"all";sc.onchange=function(e){S.scope=e.target.value;$("#list").innerHTML=listHTML();bind()}}
 $("#t").onchange=function(e){S.type=e.target.value;$("#list").innerHTML=listHTML();bind()};
 $("#s").onchange=function(e){S.sort=e.target.value;$("#list").innerHTML=listHTML();bind()};
 bind()}
