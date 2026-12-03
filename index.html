@@ -3248,7 +3248,7 @@ var munread=S.user?dmUnread():0;
 var notesHTML=notes.length?notes.slice(0,8).map(function(n){var rv=n.rid!=null?S.reviews.filter(function(r){return r.id==n.rid})[0]:null,what=n.kind==="like"?"liked":n.kind==="comment"?"commented on":n.kind==="repost"?"reposted":n.kind==="genre"?"nominated "+noteGens(n.gs)+" on":"",
 lk=n.kind==="genre"?'data-ngen="'+esc(String(n.rid))+'" data-ngs="'+esc((n.gs||[]).join("|"))+'"':'data-nrev="'+esc(String(n.rid))+'"';
 return '<div class="note'+(n.read?'':' unread')+'"><button type="button" class="nav" data-u="'+esc(n.by)+'" aria-label="'+esc(n.by)+'’s profile" tabindex="-1">'+avatar(acct(n.by),"xs")+'</button><p class="ntx"><button type="button" class="ulink nu" data-u="'+esc(n.by)+'">'+esc(n.by)+'</button> '+
-(what?what+' '+(rv?'<button type="button" class="nlink" '+lk+'>your review of '+esc(rv.title)+'</button>':'your review'):'started following you')+'<span class="meta"> · '+esc(n.date)+'</span></p></div>'}).join(""):'<p class="meta" style="margin:0">Nothing new yet.</p>';
+(n.kind==="tile"?'tiled '+(rv?'<button type="button" class="nlink" '+lk+'>'+esc(rv.title)+'</button>':'a song you logged')+' into their mosaic':what?what+' '+(rv?'<button type="button" class="nlink" '+lk+'>your review of '+esc(rv.title)+'</button>':'your review'):'started following you')+'<span class="meta"> · '+esc(n.date)+'</span></p></div>'}).join(""):'<p class="meta" style="margin:0">Nothing new yet.</p>';
 var ic='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 var bell=ic+'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 var mag=ic+'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
@@ -4423,8 +4423,8 @@ async setPic(url){var ac=me();if(ac){if(url)ac.pic=url;else delete ac.pic;store.
 async setName(n){return {error:"Changing your username isn't available in this preview."}},
 async setPlats(list){var v=validPlats(list),ac=me();if(ac){ac.plats=v;store.set("ln_accounts",accts)}S.plats=v;return {}},
 async toggleFol(n){toggleFol(n)},
-async tile(it){var k="u:"+S.user;if(!mosHas(it)){if(mosOf(S.user).length>=MOSN)return {error:"full"};S.mos[k]=mosOf(S.user).concat([mosItem(it)])}saveMos();return {}},
-async untile(it){var key=mosKey(it);S.mos["u:"+S.user]=mosOf(S.user).filter(function(x){return mosKey(x)!==key});saveMos();return {}},
+async tile(it){var k="u:"+S.user;if(!mosHas(it)){if(mosOf(S.user).length>=MOSN)return {error:"full"};S.mos[k]=mosOf(S.user).concat([mosItem(it)])}saveMos();notifyTileLocal(it,true);return {}},
+async untile(it){var key=mosKey(it);S.mos["u:"+S.user]=mosOf(S.user).filter(function(x){return mosKey(x)!==key});saveMos();notifyTileLocal(it,false);return {}},
 async markRead(){store.set("ln_accounts",accts)},
 async dmSend(to,body,rid){if(!S.user||!acct(to)||to===S.user)return {error:"x"};var all=dmStore(),m=dmMk(Date.now()*10+Math.floor(Math.random()*10),S.user,to,body,rid,new Date().toISOString(),false);all.push(m);dmSave(all);return {msg:m}},
 async dmRead(u){var all=dmStore(),ch=0;all.forEach(function(x){if(x.from===u&&x.to===S.user&&!x.read){x.read=true;ch=1}});if(ch)dmSave(all)},
@@ -4443,6 +4443,11 @@ var ns=o.notes=o.notes||[],n=ns.filter(function(x){return x.kind==="genre"&&x.by
 if(add){if(n){n.gs=(n.gs||[]).filter(function(x){return x!==g}).concat([g]);n.date=day;ns.splice(ns.indexOf(n),1);ns.unshift(n)}else ns.unshift({by:S.user,date:day,read:false,kind:"genre",rid:r.id,gs:[g]})}
 else if(n){n.gs=(n.gs||[]).filter(function(x){return x!==g});if(!n.gs.length)ns.splice(ns.indexOf(n),1)}
 o.notes=ns.slice(0,30)});store.set("ln_accounts",accts)}
+/* a song or album tiled into your mosaic (or taken out): everyone else who has logged it hears about it (taken back if still unread) */
+function notifyTileLocal(it,add){var key=mosKey(it),seen={},day=new Date().toISOString().slice(0,10);
+S.reviews.forEach(function(r){if(r.via||!r.user||r.user===S.user||seen[r.user]||mosKey(revSong(r))!==key)return;seen[r.user]=1;var o=acct(r.user);if(!o)return;
+o.notes=(o.notes||[]).filter(function(x){return !(x.kind==="tile"&&x.by===S.user&&String(x.rid)===String(r.id)&&(add||!x.read))});
+if(add){o.notes.unshift({by:S.user,date:day,read:false,kind:"tile",rid:r.id});o.notes=o.notes.slice(0,30)}});store.set("ln_accounts",accts)}
 /* one review row from the database, as the page uses it */
 function revRow(x,name){return {id:x.id,title:x.title,artist:x.artist,type:x.type,art:x.art||"",tid:x.tid,clip:x.clip==null||!isFinite(+x.clip)?null:+x.clip,rating:rnum(x.rating),text:x.body||"",tracks:cleanTracks(x.tracks),user:name,date:String(x.created_at).slice(0,10),at:x.created_at}}
 /* the full load: every request goes out at once (one round trip instead of seven).
