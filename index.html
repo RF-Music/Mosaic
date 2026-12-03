@@ -2959,19 +2959,30 @@ return dictClean(s.charAt(0).toUpperCase()+s.slice(1))}
 function dCands(j,dm){var c=[],n={};
 (dm||[]).forEach(function(x){var k=String(x).split("\t"),p=DPOS[k[0]]!=null?DPOS[k[0]]:k[0];n["w"+p]=n["w"+p]||0;c.push({p:p,t:k.slice(1).join(" "),w:1,i:n["w"+p]++})});
 (j||[]).slice(0,2).forEach(function(e){(e.meanings||[]).forEach(function(m){(m.definitions||[]).slice(0,5).forEach(function(d,i){c.push({p:String(m.partOfSpeech||""),t:d.definition,ex:d.example,w:0,i:i})})})});return c}
+/* is b a form or close relative of a, so it can't be used to explain a? The same word with other endings (swoop, swooping;
+   syncopate, syncopation), or one that looks like it: the same consonants in the same order (swoop, sweep) or one letter off.
+   The server (worker.js) uses the same test on the meanings it writes */
+function wBase(w){w=String(w||"").toLowerCase().normalize("NFD").replace(/[^a-z]/g,"");var m=/^(.{3,}?)(?:ingly|edly|ings|ing|ies|ied|ers|er|ed|es|ly|s|y)$/.exec(w);if(m)w=m[1];return w.replace(/(.)\1$/,"$1").replace(/e$/,"")}
+function wSkel(w){return w.charAt(0)+w.slice(1).replace(/[aeiouy]/g,"").replace(/(.)\1+/g,"$1")}
+function wLev1(a,b){if(Math.abs(a.length-b.length)>1)return false;var i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1}
+function wKin(a,b){a=wBase(a);b=wBase(b);if(!a||!b)return false;if(a===b)return true;var n=Math.min(a.length,b.length);
+if(n>=4&&(b.indexOf(a.slice(0,Math.max(4,a.length-1)))===0||a.indexOf(b.slice(0,Math.max(4,b.length-1)))===0))return true;
+var sa=wSkel(a);if(sa.length>=3&&sa===wSkel(b))return true;return n>=5&&wLev1(a,b)}
+/* does a meaning lean on the word it explains (or one like it)? */
+function wCirc(w,t){var ps=String(w||"").split(/\s+/);return String(t||"").split(/[^\p{L}'’]+/u).some(function(x){return x.length>2&&ps.some(function(p){return wKin(p,x)})})}
 /* every plain meaning, best first (earlier, shorter and WordNet's win; music ones get a nudge), the same meaning only once. Ones that
-   just use the word itself ("tropical: a tropical plant") are left out if there's anything better */
+   use the word itself, a form of it or a word like it ("tropical: a tropical plant", "swoop: a sweeping dive") are left out */
 function dRank(c,strict,w){var ok=[],dup={},st=String(w||"").toLowerCase(),stem=st.length>4?st.slice(0,Math.max(4,st.length-2)):"";c.forEach(function(x,o){var t=dPlain(x.t,strict),key=x.p+"|"+t.toLowerCase().replace(/[^a-z]+/g," ").trim();if(!t||dup[key])return;dup[key]=1;
-ok.push({p:x.p,t:t,ex:x.ex,o:o,circ:!!stem&&t.toLowerCase().indexOf(stem)>-1,s:100-x.i*7+(x.w?6:0)-Math.max(0,t.length-60)/3+(/\b(?:music|musical|song|sound|rhythm|melod\w*|tune|beat)\b/i.test(t)?6:0)+(x.p==="adjective"?2:0)})});
-ok.sort(function(a,b){return b.s-a.s||a.o-b.o});var nc=ok.filter(function(x){return !x.circ});return nc.length?nc:ok}
+ok.push({p:x.p,t:t,ex:x.ex,o:o,circ:(!!stem&&t.toLowerCase().indexOf(stem)>-1)||wCirc(w,t),s:100-x.i*7+(x.w?6:0)-Math.max(0,t.length-60)/3+(/\b(?:music|musical|song|sound|rhythm|melod\w*|tune|beat)\b/i.test(t)?6:0)+(x.p==="adjective"?2:0)})});
+ok.sort(function(a,b){return b.s-a.s||a.o-b.o});return ok.filter(function(x){return !x.circ})}
 /* the plainest k meanings, one per part of speech (technical ones only if there's nothing else) */
 function dPick(c,k,w){var r=dRank(c,1,w);if(!r.length)r=dRank(c,0,w);var out=[],seen={};r.forEach(function(x){if(out.length<k&&!seen[x.p]){seen[x.p]=1;out.push(x)}});return out}
 /* meanings the way Google gives them: Mosaic's server (/api/define, see worker.js) has an AI model write them in plain everyday English
    from what the dictionaries say ([{p,t,ex}], the most common first). Null when it can't (a name, a typo, no server, too slow); the
    dictionaries' own meanings are used then */
 function aiDefine(w){DICT.ai=DICT.ai||{};if(DICT.ai[w])return DICT.ai[w];var to=new Promise(function(r){setTimeout(function(){r(null)},10000)});
-return DICT.ai[w]=Promise.race([fetch("/api/define?w="+encodeURIComponent(w)).then(function(r){return r.ok?r.json():null}).then(function(j){
-var s=(j&&Array.isArray(j.senses)?j.senses:[]).filter(function(x){return x&&x.def}).map(function(x){var d=String(x.def).trim();return {p:String(x.pos||""),t:dictClean(d.charAt(0).toUpperCase()+d.slice(1)),ex:String(x.ex||"").trim()}});
+return DICT.ai[w]=Promise.race([fetch("/api/define?w="+encodeURIComponent(w)+"&v=2").then(function(r){return r.ok?r.json():null}).then(function(j){
+var s=(j&&Array.isArray(j.senses)?j.senses:[]).filter(function(x){return x&&x.def&&!wCirc(w,x.def)}).map(function(x){var d=String(x.def).trim();return {p:String(x.pos||""),t:dictClean(d.charAt(0).toUpperCase()+d.slice(1)),ex:String(x.ex||"").trim()}});
 return s.length?s:null},function(){return null}),to]).then(function(s){if(!s)delete DICT.ai[w];return s})}
 /* WordNet's meanings for a word (Datamuse works out the base word itself: coasting → coast), or null */
 function dmFetch(w){DICT.dm=DICT.dm||{};return DICT.dm[w]||(DICT.dm[w]=fetch("https://api.datamuse.com/words?sp="+encodeURIComponent(w)+"&md=d&max=1").then(function(r){return r.ok?r.json():null}).then(function(a){
@@ -3005,7 +3016,7 @@ function dictLook(word,orig){if(DICT.c[word])return Promise.resolve(DICT.c[word]
 /* try the word as written, then without a common ending (songs → song, played → play, slowly → slow) */
 var tries=dictTries(word),go=function(i){if(i>=tries.length)return Promise.resolve(null);return dictFetch(tries[i]).then(function(j){return j||go(i+1)})};
 var bad=0;return Promise.all([go(0).catch(function(){bad=1;return null}),dmFetch(word),aiDefine(word)]).then(function(r){var j=r[0],ps=r[2]||dPick(dCands(j,r[1]),3,word);
-if(ps.length)return {j:j,ps:ps,ai:!!r[2]};if(bad)throw 0;return wikiShort(orig||word).then(function(wk){return {wk:wk}})}).then(function(o){var j=o.j,wk=o.wk;
+if(ps.length)return {j:j,ps:ps,ai:!!r[2]};if(bad)throw 0;var dw=!!(j||r[1]);return wikiShort(orig||word).then(function(wk){return {wk:wk&&!(dw&&wCirc(word,wk.d))?wk:null}})}).then(function(o){var j=o.j,wk=o.wk;
 var h=o.ps?dictHTML(j,word,o.ps):wk?'<p class="dictd">'+dw2(wk.d)+'</p>'+(wk.u?'<a class="dictsrc" href="'+esc(wk.u)+'" target="_blank" rel="noopener">More on Wikipedia ↗</a>':''):'<p class="dictd na">No definition found.</p><a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(word)+'" target="_blank" rel="noopener">Search Wiktionary ↗</a>';DICT.c[word]=h;
 /* ...and, if it's built on another word, what that one means, shown under it once found (not needed when the meaning was written
    for this word) */

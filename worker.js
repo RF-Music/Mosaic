@@ -18,7 +18,7 @@ Rules:
 - Skip technical, scientific, medical, archaic and rare senses unless the word has no everyday meaning.
 - The dictionary notes are only a guide to which meanings exist. Write your own wording.
 - 1 to 3 senses, the most common first. Usually one per part of speech; two only if a word has two very different everyday meanings.
-- "def": one phrase of about 5 to 18 words, starting lowercase, no full stop, never using the word itself or its close forms.
+- "def": one phrase of about 5 to 18 words, starting lowercase, no full stop. It must never contain the word itself, any form of it (for swoop: swoops, swooped, swooping), or any word that looks or sounds like it (for swoop: sweep, swipe, swap). Explain it in other words.
 - "ex": a short, natural example phrase or sentence that uses the word.
 - If the dictionary notes are missing, rely on what you know. If it isn't an English word you know (a name, a typo, made up), reply {"senses":[]}.
 Reply with JSON only, like:
@@ -43,7 +43,7 @@ async function define(url, env, ctx) {
   const w = (url.searchParams.get("w") || "").toLowerCase().replace(/\s+/g, " ").trim();
   if (!/^\p{L}[\p{L}\p{M}'’ -]{0,39}$/u.test(w)) return json({ senses: [] }, 400, 0);
   const cache = caches.default;
-  const key = new Request("https://mosaic-define.internal/v1/" + encodeURIComponent(w));
+  const key = new Request("https://mosaic-define.internal/v2/" + encodeURIComponent(w));
   const hit = await cache.match(key).catch(() => null);
   if (hit) return hit;
   const notes = await dictNotes(w).catch(() => []);
@@ -95,24 +95,69 @@ async function dictNotes(w) {
   return a.concat(b).slice(0, 14);
 }
 
+// is b a form or close relative of a, so it can't be used to explain a? The same word with other endings (swoop, swooping;
+// syncopate, syncopation), or a word that looks like it: the same consonants in the same order (swoop, sweep) or one letter off
+function base(w) {
+  w = String(w || "").toLowerCase().normalize("NFD").replace(/[^a-z]/g, "");
+  const m = /^(.{3,}?)(?:ingly|edly|ings|ing|ies|ied|ers|er|ed|es|ly|s|y)$/.exec(w);
+  if (m) w = m[1];
+  return w.replace(/(.)\1$/, "$1").replace(/e$/, "");
+}
+const skel = (w) => w.charAt(0) + w.slice(1).replace(/[aeiouy]/g, "").replace(/(.)\1+/g, "$1");
+function lev1(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, d = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++d > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return d + (a.length - i) + (b.length - j) <= 1;
+}
+export function kin(a, b) {
+  a = base(a); b = base(b);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const n = Math.min(a.length, b.length);
+  if (n >= 4 && (b.startsWith(a.slice(0, Math.max(4, a.length - 1))) || a.startsWith(b.slice(0, Math.max(4, b.length - 1))))) return true;
+  const sa = skel(a);
+  if (sa.length >= 3 && sa === skel(b)) return true;
+  return n >= 5 && lev1(a, b);
+}
+// the words in a meaning that are too close to the word it explains
+export const closeWords = (w, t) => [...new Set(String(t || "").split(/[^\p{L}'’]+/u).filter((x) => x.length > 2 && w.split(" ").some((p) => kin(p, x))).map((x) => x.toLowerCase()))];
+
 async function ask(env, w, notes) {
-  const messages = [
-    { role: "system", content: SYSTEM },
-    { role: "user", content: "Word: " + w + "\n\nDictionary notes:\n" + (notes.length ? notes.map((n) => "- " + n).join("\n") : "(none found)") + "\n\nReply with JSON only." },
-  ];
+  const sys = { role: "system", content: SYSTEM };
+  const user = { role: "user", content: "Word: " + w + "\n\nDictionary notes:\n" + (notes.length ? notes.map((n) => "- " + n).join("\n") : "(none found)") + "\n\nReply with JSON only." };
   const errs = [];
-  let answered = false;
+  let answered = false, calls = 0, keep = [];
   for (const model of MODELS) {
+    if (calls >= 4) break;
     try {
-      const r = await env.AI.run(model, { messages, max_tokens: 320, temperature: 0.2 });
-      answered = true;
-      const senses = parse(r && r.response !== undefined ? r.response : r);
-      if (senses.length) return senses;
-      if (r && r.response !== undefined && /"senses"\s*:\s*\[\s*\]/.test(String(typeof r.response === "string" ? r.response : JSON.stringify(r.response)))) return [];
+      let messages = [sys, user];
+      // a meaning that leans on the word (or one like it) is sent back once, saying which words to avoid
+      for (let round = 0; round < 2 && calls < 4; round++) {
+        const r = await env.AI.run(model, { messages, max_tokens: 320, temperature: 0.2 });
+        answered = true;
+        calls++;
+        const raw = r && r.response !== undefined ? r.response : r, text = typeof raw === "string" ? raw : JSON.stringify(raw);
+        const senses = parse(raw);
+        if (!senses.length) {
+          if (/"senses"\s*:\s*\[\s*\]/.test(text)) return keep;
+          break;
+        }
+        const bad = [...new Set(senses.flatMap((x) => closeWords(w, x.def)))];
+        const good = senses.filter((x) => !closeWords(w, x.def).length);
+        if (!bad.length) return good;
+        if (good.length > keep.length) keep = good;
+        messages = [sys, user, { role: "assistant", content: text }, { role: "user", content: "Those meanings used " + bad.map((x) => '"' + x + '"').join(", ") + ", which " + (bad.length > 1 ? "are" : "is") + " too close to \"" + w + "\". Rewrite every meaning without the word, any form of it, or any word that looks or sounds like it. Reply with JSON only." }];
+      }
+      if (keep.length) return keep;
     } catch (e) { errs.push(model.split("/").pop() + ": " + String((e && e.message) || e).slice(0, 120)); }
   }
   if (!answered && errs.length) throw new Error(errs.join(" | "));
-  return [];
+  return keep;
 }
 
 function parse(r) {
