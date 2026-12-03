@@ -1866,7 +1866,7 @@ function mimg(t,px){return t.art&&okArt(t.art)?'<img src="'+esc(t.art.replace(/\
 function mosRows(n){if(!n)return [];var r=Math.max(1,Math.round(Math.sqrt(n))),b=Math.floor(n/r),x=n-b*r,o=[];for(var i=0;i<r;i++)o.push(b+(i>=r-x?1:0));return o}
 function mosaicHTML(n,own){if(!S.mosOK)return "";var t=mosOf(n).slice(0,MOSN),N=t.length,mn=monthName();
 var h='<div class="mosw"><h3 class="mosh">'+esc(mn)+'</h3>';
-if(!N)return h+'<div class="mos empty"><p>'+(own?'Tile the songs and albums you love this month and they’ll build your mosaic here.':'Nothing tiled yet this month.')+'</p></div></div>';
+if(!N)return h+'<div class="mos empty"><p>'+(own?'Tile the songs and albums you love this month and they’ll build your mosaic here.':'Nothing tiled this month.')+'</p></div></div>';
 var rows=mosRows(N),px=N<=2?600:N<=6?300:200,k=0;
 h+='<div class="mos" role="list" aria-label="'+(own?'Your':esc(n)+'’s')+' '+esc(mn)+' mosaic">';
 rows.forEach(function(c){h+='<div class="mrow">';for(var j=0;j<c;j++,k++){var it=t[k],hu=hue(it.title+it.artist);
