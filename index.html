@@ -526,6 +526,15 @@ dialog::backdrop{background:rgba(10,12,20,.55)}
 .rate .step button:hover{color:var(--pop);background:color-mix(in srgb,var(--pop) 12%,transparent)}
 .rate .step button:active{transform:none;color:var(--pop)}
 .rval{font-size:22px;font-weight:600;min-width:2.4ch}
+/* the Log form's rating: big stars, the number and the word Rating after them, all centred */
+.rrow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;margin:8px 0 14px}
+.rrow .rate>button[data-r]{font-size:40px;line-height:1}
+.rrow .rate .step{margin:0 8px 0 10px}
+.rrow .rate .step button{width:26px;height:18px}
+.rrow .rate .step button svg{width:12px;height:8px}
+.rrow .rval{font-size:32px;min-width:2.2ch;line-height:1}
+.rrow .rlab{margin:0;font-size:21px;font-weight:600;color:var(--mute);line-height:1}
+@media (max-width:420px){.rrow{gap:4px 9px}.rrow .rate>button[data-r]{font-size:30px}.rrow .rate .step{margin:0 4px 0 6px}.rrow .rval{font-size:24px}.rrow .rlab{font-size:16px}}
 /* colour */
 :root{--teal:#1fb5a3;--violet:#8b6cff;--sun:#ffb43a}
 body{background:radial-gradient(900px 520px at 6% -8%,color-mix(in srgb,var(--pop) 15%,transparent),transparent 62%),radial-gradient(800px 520px at 100% 0%,color-mix(in srgb,var(--violet) 15%,transparent),transparent 62%),radial-gradient(800px 520px at 50% 115%,color-mix(in srgb,var(--teal) 13%,transparent),transparent 62%),var(--bg);background-attachment:fixed}
@@ -3432,7 +3441,7 @@ var s=cs,my=a._t=(a._t||0)+1;prevFor(s,null).then(function(p){if(a._t!==my||!a.i
 var UPI='<svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5.5 5 1.5l4 4"/></svg>',DNI='<svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4"/></svg>';
 if(!host)d.className="";
 d.innerHTML='<form id="rf" method="dialog" class="rvgrid">'+(host?'':'<h2 class="rvh" style="font-size:20px">'+(r?"Edit review":"Log")+'</h2>')+'<div id="sel" class="rvl"></div><div class="rvr">'+
-'<label id="rl">Rating</label><div class="rate" role="group" aria-labelledby="rl"></div>'+
+'<div class="rrow"><div class="rate" role="group" aria-labelledby="rl"></div><label id="rl" class="rlab">Rating</label></div>'+
 '<label for="tx">Your thoughts</label><textarea id="tx" rows="2" maxlength="120" placeholder="Five words or fewer" aria-describedby="wc">'+(r?esc(r.text):"")+'</textarea><p class="meta wc" id="wc" aria-live="polite"></p><div id="clpa"></div>'+
 '<p class="err" id="re" role="alert"></p><div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px">'+(r&&!host?'<button type="button" class="linkbtn rdel" id="rdl">Delete review</button>':'')+'<button type="button" class="btn ghost" id="cx">Cancel</button><button class="btn" id="sv" value="x">'+(r?"Save changes":"Log")+'</button></div></div><div class="trk" id="trk" hidden></div></form>';
 function err(t){$("#re",d).textContent=t;var e2=$("#re2",d);if(e2)e2.textContent=t}
