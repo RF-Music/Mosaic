@@ -343,6 +343,12 @@ nav .dtab{font-variant-numeric:tabular-nums}
 /* the song page's + (log it): a square the height of the buttons beside it, with a + cut right through it like the one in the bar */
 .logp{flex:none;align-self:center;width:42px;height:42px;padding:0;border:0;background:none;cursor:pointer;transition:transform .18s cubic-bezier(.3,.7,.4,1.4)}
 .logp:hover{transform:scale(1.06)}
+.tilep{flex:none;align-self:center;display:grid;place-items:center;box-sizing:border-box;width:42px;height:42px;padding:0;border:1.5px solid var(--line);border-radius:10px;background:none;color:var(--ink);cursor:pointer;transition:transform .18s cubic-bezier(.3,.7,.4,1.4),border-color .15s,color .15s}
+.tilep svg{width:20px;height:20px}
+.tilep.on{border:0}
+.tilep.on svg{width:42px;height:42px}
+.tilep:hover{transform:scale(1.06);border-color:var(--pop);color:var(--pop)}
+.tilep:focus-visible{outline:2px solid var(--pop);outline-offset:3px}
 .logp:focus-visible{outline:2px solid var(--pop);outline-offset:3px}
 .lscv .tiledrow .lstk{cursor:default}.lscv .tiledrow .lstk:hover{color:rgba(255,255,255,.75)}
 .tiled.not{opacity:.75}.tiled.not i{background:linear-gradient(160deg,#6a6a72,#45454c);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
@@ -3144,9 +3150,10 @@ return "Back to Recommended"}
 function songBadge(s,rs){if(!S.user)return "";var m=(rs||[]).filter(function(r){return r.user===S.user&&!r.via})[0],what=s.type==="Album"?"album":"song";
 var b=m?'<p class="tiled" title="You’ve logged this ('+rnum(m.rating).toFixed(1)+')"><i aria-hidden="true"></i>Logged</p>':'<p class="tiled not" title="You haven’t logged this yet"><i aria-hidden="true"></i>Not logged</p>';
 return '<div class="tiledrow">'+b+'</div>'}
-/* the Tile button (beside the ear): tiles the song into this month's mosaic, or takes it out again */
-function tileBtn(s){if(!S.user||!S.mosOK)return "";var on=mosHas(s),mn=monthName();
-return '<button type="button" class="sgb sgtile'+(on?' on':'')+'" data-tilefav="1" aria-pressed="'+on+'" aria-label="'+(on?'Tiled: take it out of your '+mn+' mosaic':'Tile it into your '+mn+' mosaic')+'" title="'+(on?'Tiled into your '+mn+' mosaic':'Tile it')+'">'+GRIDI+'</button>'}
+/* the Tile button: tiles the song into this month's mosaic, or takes it out again. Beside the ear, or (big: once you've logged it)
+   beside the pencil under the average, the same size: an outlined square, or once tiled the purple square with the tiles cut out */
+function tileBtn(s,big){if(!S.user||!S.mosOK)return "";var on=mosHas(s),mn=monthName();
+return '<button type="button" class="'+(big?'tilep':'sgb sgtile')+(on?' on':'')+'" data-tilefav="1" aria-pressed="'+on+'" aria-label="'+(on?'Tiled: take it out of your '+mn+' mosaic':'Tile it into your '+mn+' mosaic')+'" title="'+(on?'Tiled into your '+mn+' mosaic':'Tile it')+'">'+(big&&on?holeGrid(42,10):GRIDI)+'</button>'}
 /* a + cut right through a rounded square of the purple fade (whatever's behind shows through the +). n: size in px (even), r: corner
    radius, bar: the +'s thickness (even), arm: half its length — all whole pixels, so its edges are sharp rather than blurred */
 var HPN=0;
@@ -3155,6 +3162,9 @@ return '<svg class="hp" width="'+n+'" height="'+n+'" viewBox="0 0 '+n+' '+n+'" a
 '<path fill="url(#'+id+')" fill-rule="evenodd" d="M'+r+' 0H'+(n-r)+'A'+r+' '+r+' 0 0 1 '+n+' '+r+'V'+(n-r)+'A'+r+' '+r+' 0 0 1 '+(n-r)+' '+n+'H'+r+'A'+r+' '+r+' 0 0 1 0 '+(n-r)+'V'+r+'A'+r+' '+r+' 0 0 1 '+r+' 0Z'+hole+'"/></svg>'}
 function holePlus(n,r,bar,arm){var a=(n-bar)/2,b=a+bar,lo=n/2-arm,hi=n/2+arm;
 return holeBox(n,r,'M'+a+' '+lo+'H'+b+'V'+a+'H'+hi+'V'+b+'H'+b+'V'+hi+'H'+a+'V'+b+'H'+lo+'V'+a+'H'+a+'Z')}
+/* the same square with four tiles cut through it (tiled into your mosaic) */
+function holeGrid(n,r){var t=Math.round(n*.19),g=Math.round(n*.095),a=Math.round((n-2*t-g)/2),b=a+t+g;
+return holeBox(n,r,[[a,a],[b,a],[a,b],[b,b]].map(function(p){return 'M'+p[0]+' '+p[1]+'h'+t+'v'+t+'h'+(-t)+'Z'}).join(""))}
 /* the same square with a pencil cut through it (edit your review): point at the bottom left, a slit before the end */
 function holePencil(n,r){var c=n/2,L=n*.64,h=n*.105,tl=n*.17,el=n*.11,g=n*.05,k=Math.SQRT1_2,lb=L-el-g,tx=c-k*L/2,ty=c+k*L/2;
 function P(u,v){return (tx+k*u+k*v).toFixed(2)+' '+(ty-k*u+k*v).toFixed(2)}
@@ -3165,12 +3175,12 @@ TPLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 function tAct(id,what,ls){return id!=null?'<button type="button" class="tact"'+(ls?' data-lsedit="1"':' data-edit="'+esc(String(id))+'"')+' aria-label="Edit your review" title="Edit your review">'+TPEN+'</button>':
 '<button type="button" class="tact add"'+(ls?' data-lstile="1"':' data-tilenow="1"')+' aria-label="Log this '+(what||"song")+'" title="Log it">'+holePlus(22,6,4,6)+'</button>'}
 function songView(){var s=S.song,alb=s.type==="Album",what=alb?"album":"song",rs=songReviews(s),n=rs.length,avg=n?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/n:0,mine=S.user?rs.filter(function(r){return r.user===S.user&&!r.via})[0]||dupSong(s):null,gk=gKey(s),gOpen=S.sgOpen===gk,io=S.info[infoKey(s)];if(io)loadLoc(s,io);
-var btns='<div class="sbtns">'+(mine?'<button type="button" class="logp" data-edit="'+esc(String(mine.id))+'" aria-label="Edit your review" title="Edit your review">'+holePencil(42,10)+'</button>':
+var btns='<div class="sbtns">'+(mine?'<button type="button" class="logp" data-edit="'+esc(String(mine.id))+'" aria-label="Edit your review" title="Edit your review">'+holePencil(42,10)+'</button>'+tileBtn(s,1):
 '<button type="button" class="logp" id="srev" aria-label="Log this '+what+'" title="Log this '+what+'">'+holePlus(42,10,4,11)+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):''))+'</div>',
 rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="snum">'+avg.toFixed(2)+'</span><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="Average '+avg.toFixed(2)+' out of 5"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p>'+btns+'</div>'+distHTML()+'</div>'
 :'<div class="srate none"><span class="noyet">No ratings yet</span></div><p class="meta scount">Be the first to log this '+what+'.</p>'+btns;
 return '<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button>'+
-'<section class="song sbox card"><div class="pickbig"><div class="sart"><div class="aglw">'+artGlow(s)+(S.user&&S.mosOK&&mosHas(s)?artGlow(s,1):'')+heroCover(s)+'</div><div class="sgrow">'+songBadge(s,rs)+tileBtn(s)+(function(){var o=sdSong(s);o.type=s.type||"Song";o.id="song:"+infoKey(s);return earHTML(o,null,1)})()+'<button type="button" class="sgb" id="sgb" aria-expanded="'+gOpen+'" aria-label="Genres: what people call this '+what+'" title="Genres">'+GICO+'</button></div></div><div class="sbt"><h1>'+esc(s.title)+'</h1><div class="meta"><button type="button" class="ulink" data-seeq="'+esc(s.artist)+'" title="See Mosaic reviews by this artist">'+esc(s.artist)+'</button></div></div></div><div class="sgc" data-gk="'+esc(gk)+'" aria-live="polite"'+(gOpen?'>'+genCloud(gk):' hidden>')+'</div><div class="sinfo">'+rate+
+'<section class="song sbox card"><div class="pickbig"><div class="sart"><div class="aglw">'+artGlow(s)+(S.user&&S.mosOK&&mosHas(s)?artGlow(s,1):'')+heroCover(s)+'</div><div class="sgrow">'+songBadge(s,rs)+(mine?'':tileBtn(s))+(function(){var o=sdSong(s);o.type=s.type||"Song";o.id="song:"+infoKey(s);return earHTML(o,null,1)})()+'<button type="button" class="sgb" id="sgb" aria-expanded="'+gOpen+'" aria-label="Genres: what people call this '+what+'" title="Genres">'+GICO+'</button></div></div><div class="sbt"><h1>'+esc(s.title)+'</h1><div class="meta"><button type="button" class="ulink" data-seeq="'+esc(s.artist)+'" title="See Mosaic reviews by this artist">'+esc(s.artist)+'</button></div></div></div><div class="sgc" data-gk="'+esc(gk)+'" aria-live="polite"'+(gOpen?'>'+genCloud(gk):' hidden>')+'</div><div class="sinfo">'+rate+
 '<dl class="facts" id="sfacts">'+factsHTML()+'</dl>'+listenRow(s)+'<div id="stracks">'+tracksHTML()+'</div><p class="meta src" id="snote">'+noteHTML()+'</p></div><form class="sgf" data-gk="'+esc(gk)+'"'+(gOpen?'':' hidden')+'><input maxlength="24" placeholder="Nominate a genre" aria-label="Nominate a genre for this song" autocomplete="off" enterkeyhint="done" data-gsug="1"></form></section>'+
 '<section class="srevs"><div class="srh"><h2>Reviews'+(n?' <span class="meta">'+n+'</span>':'')+'</h2>'+(n?layoutSwitch():'')+'</div>'+(n?'<p class="dsf" id="dsf">'+dsfHTML()+'</p>':'')+(n?'<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>':'<div class="empty">Nobody has logged this '+what+' yet.</div>')+'</section>'}
 /* the genres in a notification: “shoegaze as a genre”, “shoegaze and dream pop as genres” */
@@ -3529,8 +3539,9 @@ function sdPv(s,day){var o=sdSong(s);o.id="sotd:"+day;return o}
 function sdSong(s){return {title:s.title,artist:s.artist,type:"Song",art:s.art||"",tid:s.tid||null,album:""}}
 /* likes given to a review on a given day, not counting the reviewer's own (a like with no known day counts only in this-browser previews) */
 function dayLikes(r,day){var at=S.likeAt[r.id]||{};return (S.likes[r.id]||[]).filter(function(u){return u!==r.user&&(at[u]||(REMOTE?"":day))===day}).length}
-function standings(day){var s=S.sotd.days[day],out=[];if(!s)return out;
-(S.sotd.entries[day]||[]).forEach(function(e){var r=revOf(e.rid);if(r&&r.user===e.user&&sdSame(r,s))out.push({r:r,user:e.user,at:String(e.at||""),likes:dayLikes(r,day)})});
+/* everyone's review of the day's song is in, whenever they wrote it (one each); likes from that day decide the places */
+function standings(day){var s=S.sotd.days[day],out=[],en={},seen={};if(!s)return out;(S.sotd.entries[day]||[]).forEach(function(e){en[e.user]=e});
+S.reviews.forEach(function(r){if(r.via||!r.user||seen[r.user]||!sdSame(r,s))return;seen[r.user]=1;var e=en[r.user];out.push({r:r,user:r.user,at:String(e&&e.at||r.at||r.date||""),likes:dayLikes(r,day)})});
 return out.sort(function(a,b){return b.likes-a.likes||(a.at<b.at?-1:a.at>b.at?1:0)})}
 function syncSotd(){var o=store.get("ln_sotd",null)||{};S.sotd={days:o.days&&typeof o.days==="object"?o.days:{},entries:o.entries&&typeof o.entries==="object"?o.entries:{},admin:true};S.sotdOK=true}
 function saveSotd(){store.set("ln_sotd",{days:S.sotd.days,entries:S.sotd.entries})}
@@ -3597,10 +3608,10 @@ if(!/^\p{L}+$/u.test(w))return new RegExp(B+"("+reEsc(w)+"(?:s|es|ed|d|ing|ly|'s
 var st=wdStem(w),pre="(?:un|non|re|over|under)?";
 if(st.length>=5)return new RegExp(B+"("+pre+reEsc(st)+"[\\p{L}'’]*)"+E,"iu");
 return new RegExp(B+"("+pre+reEsc(st)+"(?:"+reEsc(st.slice(-1))+"?(?:ing|ed|er|ers|est|y|ier|iest|ily|ish)|s|es|d|ful|less|ness|ly|'s|’s)?)"+E,"iu")}
-/* under the meaning: the reviews made today (UK time) that use the word, newest first */
-function wdRevHTML(w){var today=ukDay(),re=wdRe(w),l=S.reviews.filter(function(r){return !r.via&&r.text&&(r.at?ukDay(r.at):r.date)===today&&re.test(String(r.text))}).sort(function(a,b){var x=String(a.at||a.date),y=String(b.at||b.date);return x<y?1:x>y?-1:(+b.id||0)-(+a.id||0)});
-return '<h3 class="sdh">Used in reviews today'+(l.length?' <span class="meta">'+l.length+'</span>':'')+'</h3>'+(l.length?'<div class="list wdrl">'+l.slice(0,60).map(function(r){
-return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")+'</div>':'<div class="empty">Nobody’s used “'+esc(w)+'”, or any form of it, in a review today. Be the first.</div>')}
+/* under the meaning: the reviews that use the word (any form of it), whenever they were written, newest first */
+function wdRevHTML(w){var re=wdRe(w),l=S.reviews.filter(function(r){return !r.via&&r.text&&re.test(String(r.text))}).sort(function(a,b){var x=String(a.at||a.date),y=String(b.at||b.date);return x<y?1:x>y?-1:(+b.id||0)-(+a.id||0)});
+return '<h3 class="sdh">Used in reviews'+(l.length?' <span class="meta">'+l.length+'</span>':'')+'</h3>'+(l.length?'<div class="list wdrl">'+l.slice(0,60).map(function(r){
+return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")+'</div>':'<div class="empty">Nobody’s used “'+esc(w)+'”, or any form of it, in a review yet. Be the first.</div>')}
 function wotdView(){var today=ukDay(),w=S.wotd.days[today],h=dayBack(today)+'<section class="page wotd">';
 if(!w)h+='<div class="sdhd"><h2>Word of the Day</h2><span class="meta">'+esc(dayNum(today))+'</span></div><div class="empty">'+(S.wotd.admin?"You haven’t picked today’s word yet. Pick one below.":"Today’s word isn’t up yet. Check back soon.")+'</div>';
 else h+='<div class="wdhero" style="--wh:'+hue(w)+'"><p class="sdk">Word of the Day · '+esc(dayNum(today))+'</p><h2 class="wdw'+(S.wdIntroOn?' wdhide':'')+'">'+esc(w)+'</h2><div class="wdd" id="wdd" data-w="'+esc(w)+'"><p class="dictd na">Looking it up…</p></div></div>'+wdRevHTML(w);
