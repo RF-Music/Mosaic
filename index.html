@@ -993,6 +993,21 @@ background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,tran
 @media (max-width:520px){.pav{--avs:64px;--is:22px}.orb svg{width:13px;height:13px}}
 button.orb{padding:0;font:inherit;color:var(--ink);cursor:pointer;transition:border-color .12s,color .12s}
 button.orb:hover,button.orb:focus-visible{border-color:var(--pop);color:var(--pop)}
+/* the profile's ear and its drop-down of listening apps */
+.orbit .oear{display:grid}
+.orbit .oear .earb{width:100%;height:100%;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);justify-content:center}
+.orbit .oear:hover,.orbit .oear.open,.orbit .oear:has(.earb:focus-visible){border-color:var(--pop)}
+.orbit .oear .earb:hover,.orbit .oear.open .earb{background:none;color:var(--pop)}
+.pav .orbit .oear .earb svg{width:60%;height:60%;fill:none}
+.orbit .oear .obd{position:absolute;top:calc(100% + 8px);right:-8px;z-index:30;display:flex;flex-direction:column;align-items:stretch;gap:1px;width:max-content;min-width:156px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 14px 30px rgba(0,0,0,.35);cursor:default;animation:obd .16s ease-out}
+.orbit .oear .obd[hidden]{display:none}
+.orbit .oear .obd::before{display:none}
+.obh{padding:2px 7px 6px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.obr{display:flex;align-items:center;gap:10px;padding:6px 7px;border-radius:8px;font-size:13.5px;font-weight:500;line-height:1.2;color:var(--ink);white-space:nowrap}
+.pav .orbit .obr svg{flex:none;width:17px;height:17px;fill:var(--pc)}
+.pav .orbit .obr.dk svg{fill:var(--ink)}
+.obc{align-self:flex-start;margin:5px 7px 2px;font-size:12.5px}
+@keyframes obd{from{opacity:0;transform:translateY(-4px)}}
 /* name over the picture; stats to its right; the mosaic stays on the far right */
 .pmain{flex:1;min-width:0;align-self:stretch;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto 1fr;grid-template-areas:"nm st" "pv st" "bt st";column-gap:18px;row-gap:10px;align-items:center}
 .pmain .pbt{grid-area:bt;align-self:start;justify-self:center;margin-top:4px}
@@ -1918,12 +1933,17 @@ function sync(){var full=sel.length>=4;[].forEach.call(bs,function(x){x.classLis
 [].forEach.call(bs,function(b){b.onclick=function(){var id=b.dataset.p,i=sel.indexOf(id);
 if(i<0&&sel.length>=4){if(hint){hint.textContent="You can pick up to four. Tap one you've picked to swap it out.";hint.classList.add("warn")}return}
 if(i>-1)sel.splice(i,1);else sel.push(id);b.setAttribute("aria-pressed",String(i<0));sync()}});sync()}
-function orbitHTML(ids,own){ids=validPlats(ids);var n=ids.length+(own?1:0);if(!n)return "";var st=n>4?27:30;
+/* beside the picture: an ear whose drop-down lists the apps they listen on (on yours, with a way to change them), and on your own
+   profile the pencil to edit it */
+function orbitHTML(ids,own,who){ids=validPlats(ids);var ear=ids.length||(own&&S.platOK),n=(ear?1:0)+(own?1:0);if(!n)return "";var st=30;
 function pos(i){var a=(i-(n-1)/2)*st*Math.PI/180;return '--x:'+Math.cos(a).toFixed(4)+';--y:'+Math.sin(a).toFixed(4)}
-var h=ids.map(function(id,i){var p=PLATIDX[id];return '<span class="orb'+(p.k?" "+p.k:"")+'" style="--pc:'+p.c+';'+pos(i)+'" role="img" aria-label="Listens on '+p.n+'" title="'+p.n+'">'+plLogo(id,15)+'</span>'}).join("");
+var lab=own?"Where you listen":"Where "+(who||"they")+" listen"+(who?"s":""),h='';
+if(ear)h+='<span class="orb oear ear" style="'+pos(0)+'"><button type="button" class="earb" aria-expanded="false" aria-label="'+esc(lab)+'" title="'+esc(lab)+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></svg></button>'+
+'<span class="beads obd" hidden>'+(ids.length?'<span class="obh">'+(own?'You listen on':'Listens on')+'</span>'+ids.map(function(id){var p=PLATIDX[id];return '<span class="obr'+(p.k?" "+p.k:"")+'" style="--pc:'+p.c+'">'+plLogo(id,16)+'<span>'+p.n+'</span></span>'}).join(""):'')+
+(own?'<button type="button" class="linkbtn obc" data-setplat="1">'+(ids.length?'Change':'Choose where you listen')+'</button>':'')+'</span></span>';
 if(own)h+='<button type="button" class="orb ed" id="edprof" style="'+pos(n-1)+'" aria-label="Edit profile" title="Edit profile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>';
 return '<span class="orbit">'+h+'</span>'}
-function pavHTML(a,ids,own){var o=orbitHTML(ids,own);return '<div class="pav'+(o?' has':'')+'">'+avatar(a,"big")+o+'</div>'}
+function pavHTML(a,ids,own){var o=orbitHTML(ids,own,a&&a.name);return '<div class="pav'+(o?' has':'')+'">'+avatar(a,"big")+o+'</div>'}
 function editHTML(){var a=me()||{};
 return '<button type="button" class="linkbtn" data-tab="profile" style="margin-bottom:8px">← Back to my profile</button><section class="page dash"><h2>Edit profile</h2>'+
 '<div class="card dsec"><h3>Profile picture</h3><div class="dpic">'+avatar(a,"big")+'<div class="row2"><button type="button" class="btn ghost sm" id="chg">Change picture</button>'+(a.pic?'<button type="button" class="btn ghost sm" id="rmp">Remove picture</button>':'')+'</div><input id="pic" type="file" accept="image/*" hidden></div></div>'+
@@ -3290,7 +3310,7 @@ try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitReviews
 function fitLife(){var g=document.getElementById("lgrid");document.documentElement.classList.toggle("lifeon",S.tab==="life");if(!g)return;var c=+g.style.getPropertyValue("--c")||8,r=Math.ceil(g.children.length/c),gap=parseFloat(getComputedStyle(g).columnGap)||0,
 H=window.innerHeight-(g.getBoundingClientRect().top+(window.scrollY||0))-16,t=Math.floor(Math.min(96,(g.clientWidth-(c-1)*gap)/c,(H-(r-1)*gap)/r));g.style.setProperty("--t",Math.max(8,t)+"px")}
 function bind(){paintSoft();fitReviews();fitLife();wireExtras();if(CLIPA&&!document.getElementById("clp"))clipStop();
-document.querySelectorAll("[data-setplat]").forEach(function(b){b.onclick=openPlatDlg});
+document.querySelectorAll("[data-setplat]").forEach(function(b){b.onclick=function(){closeEar();openPlatDlg()}});
 var edp=$("#edpl");if(edp)edp.onclick=openPlatDlg;
 var epr=$("#edprof");if(epr)epr.onclick=function(){S.tab="editp";S.stack=[];S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}};
 document.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){
