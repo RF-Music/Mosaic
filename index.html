@@ -2611,6 +2611,9 @@ var had=lifeList(u).length;S.life[u]=all.map(function(x){return revRow(x,u)});if
 function est(a){var t=since(a);return t?'<p class="meta ige">Est. '+t+'</p>':''}
 /* a search result as a song page to open (used when you've already reviewed it) */
 function songFromHit(it){return {title:it.title,artist:it.artist,type:it.type||"Song",art:it.art||"",tid:it.tid||null,album:it.album||""}}
+/* have you logged this song or album? (once you have, there's no Listen later for it) */
+function logged(it){if(!it||!S.user)return false;var ty=it.type==="Album"?"Album":"Song",t=String(it.title||"").toLowerCase(),a=String(it.artist||"").toLowerCase();
+return S.reviews.some(function(r){return r.user===S.user&&!r.via&&(r.type==="Album"?"Album":"Song")===ty&&String(r.title).toLowerCase()===t&&String(r.artist).toLowerCase()===a})}
 function dupSong(it,skip){if(!it||(it.type||"Song")!=="Song"||!S.user)return null;var t=String(it.title).toLowerCase(),a=String(it.artist).toLowerCase();return S.reviews.filter(function(r){return r.user===S.user&&r.type==="Song"&&String(r.id)!==String(skip)&&r.title.toLowerCase()===t&&r.artist.toLowerCase()===a})[0]||null}
 function songReviews(s){var t=s.title.toLowerCase(),a=s.artist.toLowerCase();return S.reviews.filter(function(r){return r.type===s.type&&r.title.toLowerCase()===t&&r.artist.toLowerCase()===a})}
 function filtered(){
@@ -2709,7 +2712,7 @@ h+='<button type="button" class="act'+(liked?' on':'')+'" data-like="'+id+'" ari
 h+='<button type="button" class="act'+(S.cm[id]?' on':'')+'" data-cmt="'+id+'" aria-expanded="'+!!S.cm[id]+'" aria-label="Comments">'+ico("cmt")+(cmN(id)?cntS(cmN(id)):'')+'</button>';
 h+='<button type="button" class="act'+(reposted?' on':'')+'" data-rp="'+id+'" aria-pressed="'+reposted+'" aria-label="Repost"'+(own?' disabled title="You can\'t repost your own review"':'')+'>'+ico("rp")+(rpN(id)?cntS(rpN(id)):'')+'</button>'}
 h+='<span class="sendw" data-sw="'+id+'"><button type="button" class="act" data-send="'+id+'" aria-label="Share" aria-haspopup="true">'+ico("send")+(shN(id)?cntS(shN(id)):'')+'</button><span class="tray" role="group" aria-label="Share">'+trayHTML(id)+'</span></span>';
-if(S.laterOK){var lt=inLater(r);h+='<button type="button" class="act later'+(lt?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt+'" aria-label="'+(lt?'Remove from listen later':'Listen later')+'" title="'+(lt?'On your listen later list':'Listen later')+'">'+ico("bm")+'</button>'}
+if(S.laterOK&&!logged(r)){var lt=inLater(r);h+='<button type="button" class="act later'+(lt?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt+'" aria-label="'+(lt?'Remove from listen later':'Listen later')+'" title="'+(lt?'On your listen later list':'Listen later')+'">'+ico("bm")+'</button>'}
 h+='</div>';
 if(S.social&&S.cm[id])h+=cmtsHTML(id);
 return h}
@@ -3108,7 +3111,7 @@ TPLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 function tAct(id,what,ls){return id!=null?'<button type="button" class="tact"'+(ls?' data-lsedit="1"':' data-edit="'+esc(String(id))+'"')+' aria-label="Edit your review" title="Edit your review">'+TPEN+'</button>':
 '<button type="button" class="tact add"'+(ls?' data-lstile="1"':' data-tilenow="1"')+' aria-label="Log this '+(what||"song")+'" title="Log it">'+TPLUS+'</button>'}
 function songView(){var s=S.song,alb=s.type==="Album",what=alb?"album":"song",rs=songReviews(s),n=rs.length,avg=n?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/n:0,mine=S.user?rs.filter(function(r){return r.user===S.user&&!r.via})[0]||dupSong(s):null,gk=gKey(s),gOpen=S.sgOpen===gk,io=S.info[infoKey(s)];if(io)loadLoc(s,io);
-var btns='<div class="sbtns">'+(mine?'<button type="button" class="btn ink" data-edit="'+esc(mine.id)+'">Edit your review</button>':'<button type="button" class="btn ink" id="srev">Log this '+what+'</button>')+(S.laterOK?laterBtn(s):'')+'</div>',
+var btns=mine?'':'<div class="sbtns"><button type="button" class="btn ink" id="srev">Log this '+what+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):'')+'</div>',
 rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="snum">'+avg.toFixed(2)+'</span><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="Average '+avg.toFixed(2)+' out of 5"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p>'+btns+'</div>'+distHTML()+'</div>'
 :'<div class="srate none"><span class="noyet">No ratings yet</span></div><p class="meta scount">Be the first to log this '+what+'.</p>'+btns;
 return '<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button>'+
@@ -4038,7 +4041,7 @@ if(S.social)it.push('<button type="button" class="lsb'+(lk?' on':'')+'" data-lik
 '<button type="button" class="lsb'+(rp?' on':'')+'" data-rp="'+id+'" aria-pressed="'+rp+'" aria-label="Repost"'+(own?' disabled title="You can’t repost your own review"':'')+'>'+ico("rp")+c(rpN(id))+'</button>');
 it.push('<span class="sendw lssw" data-sw="'+id+'"><button type="button" class="lsb" data-send="'+id+'" aria-label="Share" aria-haspopup="true">'+ico("send")+c(shN(id))+'</button><span class="tray" role="group" aria-label="Share">'+trayHTML(id)+'</span></span>');
 if(S.user&&S.mosOK){var tl=mosHas(s);it.unshift('<button type="button" class="lsb lstl'+(tl?' on':'')+'" data-lstfav="'+id+'" aria-pressed="'+tl+'" aria-label="'+(tl?'Tiled: take it out of your mosaic':'Tile it into your mosaic')+'" title="'+(tl?'Tiled':'Tile it')+'">'+GRIDI+c(0)+'</button>')}
-if(S.laterOK){var lt=inLater(r);it.unshift('<button type="button" class="lsb'+(lt?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt+'" aria-label="'+(lt?'Remove from listen later':'Listen later')+'">'+ico("bm")+c(0)+'</button>')}
+if(S.laterOK&&!logged(s)){var lt=inLater(r);it.unshift('<button type="button" class="lsb'+(lt?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt+'" aria-label="'+(lt?'Remove from listen later':'Listen later')+'">'+ico("bm")+c(0)+'</button>')}
 return it.join("")}
 function openListen(){if(LS)return;clipStop();pvStop();var items=lsItems();if(!items.length){toast("Nothing to listen to yet");return}
 /* starting a (silent) sound inside the tap lets the previews play afterwards, on phones too */
