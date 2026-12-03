@@ -334,6 +334,7 @@ nav .dtab{font-variant-numeric:tabular-nums}
 .tact:hover,.tact:focus-visible{border-color:var(--pop);color:var(--pop)}
 .tact:active{transform:scale(.92)}
 .tact.add{background:none;border:0;border-radius:6px}
+.tact .hp{width:22px;height:22px}
 .tact.add:hover,.tact.add:focus-visible{filter:brightness(1.15)}
 .lscv .tiledrow{margin:10px 0 0}
 .lscv .tiledrow .tiled{color:rgba(255,255,255,.75);font-size:12.5px;margin:0}
@@ -419,6 +420,10 @@ dialog::backdrop{background:rgba(10,12,20,.55)}
 .note .nu{font-weight:600}
 .note .nlink{padding:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--pop) 60%,transparent);text-underline-offset:2px;cursor:pointer}
 .note .nlink:hover{color:var(--pop)}
+.note .ngs{font-weight:600}
+/* the genres a notification led to: lit in the cloud, with a glow at first */
+.sgc .lsgw.ghl,.lsgc .lsgw.ghl{color:var(--pop);opacity:1!important;animation:ghl 2.8s ease-out .7s backwards}
+@keyframes ghl{0%,30%{text-shadow:0 0 16px color-mix(in srgb,var(--pop) 85%,transparent)}100%{text-shadow:none}}
 .note.unread .ntx::before{content:"";display:inline-block;width:6px;height:6px;margin:0 6px 1px 0;border-radius:50%;background:var(--pop);vertical-align:middle}
 /* the review a notification led to glows for a moment */
 .rev.hl{animation:revhl 2.4s ease-out}
@@ -3107,7 +3112,8 @@ function tileBtn(s){if(!S.user||!S.mosOK)return "";var on=mosHas(s),mn=monthName
 return '<button type="button" class="sgb sgtile'+(on?' on':'')+'" data-tilefav="1" aria-pressed="'+on+'" aria-label="'+(on?'Tiled: take it out of your '+mn+' mosaic':'Tile it into your '+mn+' mosaic')+'" title="'+(on?'Tiled into your '+mn+' mosaic':'Tile it')+'">'+GRIDI+'</button>'}
 /* a + cut right through a rounded square of the purple fade (whatever's behind shows through the +). n: size in px (even), r: corner
    radius, bar: the +'s thickness (even), arm: half its length — all whole pixels, so its edges are sharp rather than blurred */
-function holePlus(n,r,bar,arm){var a=(n-bar)/2,b=a+bar,lo=n/2-arm,hi=n/2+arm,id="hpg"+n;
+var HPN=0;
+function holePlus(n,r,bar,arm){var a=(n-bar)/2,b=a+bar,lo=n/2-arm,hi=n/2+arm,id="hpg"+(++HPN);
 return '<svg class="hp" width="'+n+'" height="'+n+'" viewBox="0 0 '+n+' '+n+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5cf5"/><stop offset="1" stop-color="#c04fd8"/></linearGradient></defs>'+
 '<path fill="url(#'+id+')" fill-rule="evenodd" d="M'+r+' 0H'+(n-r)+'A'+r+' '+r+' 0 0 1 '+n+' '+r+'V'+(n-r)+'A'+r+' '+r+' 0 0 1 '+(n-r)+' '+n+'H'+r+'A'+r+' '+r+' 0 0 1 0 '+(n-r)+'V'+r+'A'+r+' '+r+' 0 0 1 '+r+' 0Z'+
 'M'+a+' '+lo+'H'+b+'V'+a+'H'+hi+'V'+b+'H'+b+'V'+hi+'H'+a+'V'+b+'H'+lo+'V'+a+'H'+a+'Z"/></svg>'}
@@ -3124,6 +3130,13 @@ return '<button type="button" class="linkbtn" data-back="1" style="margin-bottom
 '<section class="song sbox card"><div class="pickbig"><div class="sart"><div class="aglw">'+artGlow(s)+(S.user&&S.mosOK&&mosHas(s)?artGlow(s,1):'')+heroCover(s)+'</div><div class="sgrow">'+songBadge(s,rs)+tileBtn(s)+(function(){var o=sdSong(s);o.type=s.type||"Song";o.id="song:"+infoKey(s);return earHTML(o,null,1)})()+'<button type="button" class="sgb" id="sgb" aria-expanded="'+gOpen+'" aria-label="Genres: what people call this '+what+'" title="Genres">'+GICO+'</button></div></div><div class="sbt"><h1>'+esc(s.title)+'</h1><div class="meta"><button type="button" class="ulink" data-seeq="'+esc(s.artist)+'" title="See Mosaic reviews by this artist">'+esc(s.artist)+'</button></div></div></div><div class="sgc" data-gk="'+esc(gk)+'" aria-live="polite"'+(gOpen?'>'+genCloud(gk):' hidden>')+'</div><div class="sinfo">'+rate+
 '<dl class="facts" id="sfacts">'+factsHTML()+'</dl>'+listenRow(s)+'<div id="stracks">'+tracksHTML()+'</div><p class="meta src" id="snote">'+noteHTML()+'</p></div><form class="sgf" data-gk="'+esc(gk)+'"'+(gOpen?'':' hidden')+'><input maxlength="24" placeholder="Nominate a genre" aria-label="Nominate a genre for this song" autocomplete="off" enterkeyhint="done" data-gsug="1"></form></section>'+
 '<section class="srevs"><div class="srh"><h2>Reviews'+(n?' <span class="meta">'+n+'</span>':'')+'</h2>'+(n?layoutSwitch():'')+'</div>'+(n?'<p class="dsf" id="dsf">'+dsfHTML()+'</p>':'')+(n?'<div class="list cols'+S.cols+'" id="list">'+listHTML()+'</div>':'<div class="empty">Nobody has logged this '+what+' yet.</div>')+'</section>'}
+/* the genres in a notification: “shoegaze as a genre”, “shoegaze and dream pop as genres” */
+function noteGens(gs){var w=(gs||[]).filter(Boolean).map(function(g){return '<b class="ngs">'+esc(g)+'</b>'});if(!w.length)return "a genre";
+return (w.length===1?w[0]:w.slice(0,-1).join(", ")+" and "+w[w.length-1])+(w.length===1?" as a genre":" as genres")}
+/* a genre notification's link: the song's page with its genre cloud open and the genres they nominated lit up */
+function openGenLink(id,gs){var r=S.reviews.filter(function(x){return String(x.id)===String(id)})[0];if(!r){toast("That review isn’t there any more");return}
+var s=revSong(r),k=gKey(s);S.genHl={k:k,gs:gs||[],t:Date.now()+15000};S.sdist=null;openSong(s);
+setTimeout(function(){var G=$("#sgb"),box=document.querySelector(".sgc");if(!G||!box){openRevLink(id);return}if(box.hidden)G.click();else genPaint(k)},160)}
 /* a link to one review (from a notification): open its song's page, show every review, and bring that one into view with a glow */
 function openRevLink(id){var r=S.reviews.filter(function(x){return String(x.id)===String(id)})[0];if(!r){toast("That review isn’t there any more");return}
 S.sdist=null;openSong(revSong(r));setTimeout(function(){var c=document.querySelector('#list .rev[data-revid="'+String(id).replace(/["\\]/g,"")+'"]');if(!c)return;
@@ -3159,9 +3172,10 @@ var a=me(),nm=esc(S.user||""),prof=S.tab==="profile",mcur=prof||S.tab==="likes"|
 var cnt=S.reviews.filter(function(r){return r.user===S.user}).length;
 var notes=(a&&a.notes)||[],unread=notes.filter(function(n){return !n.read}).length;
 var munread=S.user?dmUnread():0;
-var notesHTML=notes.length?notes.slice(0,8).map(function(n){var rv=n.rid!=null?S.reviews.filter(function(r){return r.id==n.rid})[0]:null,what=n.kind==="like"?"liked":n.kind==="comment"?"commented on":n.kind==="repost"?"reposted":"";
+var notesHTML=notes.length?notes.slice(0,8).map(function(n){var rv=n.rid!=null?S.reviews.filter(function(r){return r.id==n.rid})[0]:null,what=n.kind==="like"?"liked":n.kind==="comment"?"commented on":n.kind==="repost"?"reposted":n.kind==="genre"?"nominated "+noteGens(n.gs)+" on":"",
+lk=n.kind==="genre"?'data-ngen="'+esc(String(n.rid))+'" data-ngs="'+esc((n.gs||[]).join("|"))+'"':'data-nrev="'+esc(String(n.rid))+'"';
 return '<div class="note'+(n.read?'':' unread')+'"><button type="button" class="nav" data-u="'+esc(n.by)+'" aria-label="'+esc(n.by)+'’s profile" tabindex="-1">'+avatar(acct(n.by),"xs")+'</button><p class="ntx"><button type="button" class="ulink nu" data-u="'+esc(n.by)+'">'+esc(n.by)+'</button> '+
-(what?what+' '+(rv?'<button type="button" class="nlink" data-nrev="'+esc(String(rv.id))+'">your review of '+esc(rv.title)+'</button>':'your review'):'started following you')+'<span class="meta"> · '+esc(n.date)+'</span></p></div>'}).join(""):'<p class="meta" style="margin:0">Nothing new yet.</p>';
+(what?what+' '+(rv?'<button type="button" class="nlink" '+lk+'>your review of '+esc(rv.title)+'</button>':'your review'):'started following you')+'<span class="meta"> · '+esc(n.date)+'</span></p></div>'}).join(""):'<p class="meta" style="margin:0">Nothing new yet.</p>';
 var ic='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 var bell=ic+'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 var mag=ic+'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
@@ -3199,6 +3213,7 @@ document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function()
 $("#so").onclick=async function(){closePops();var arts=S.reviews.map(function(r){return r.art}),so=api.signOut().catch(function(){});await amzArrive(arts,function(){return so.then(function(){S.tab="feed";S.q="";authView()})})};
 wirePop($("#nb"),$("#np"));
 document.querySelectorAll("[data-nrev]").forEach(function(b){b.onclick=function(e){e.stopPropagation();closePops();openRevLink(b.dataset.nrev)}});
+document.querySelectorAll("[data-ngen]").forEach(function(b){b.onclick=function(e){e.stopPropagation();closePops();openGenLink(b.dataset.ngen,(b.getAttribute("data-ngs")||"").split("|").filter(Boolean))}});
 $("#nb").addEventListener("click",function(){var a2=me();if(a2&&a2.notes&&a2.notes.some(function(n){return !n.read})){a2.notes.forEach(function(n){n.read=true});api.markRead();var dt=this.querySelector(".dot");if(dt)dt.remove()}});
 var mbb=$("#mb");if(mbb)mbb.onclick=function(){var t=dmThreads().filter(function(x){return x.un})[0];dmOpen(dmWide()?(t?t.u:S.dmWith):null)};
 document.querySelectorAll("[data-dmto]").forEach(function(b){b.onclick=function(){dmOpen(b.dataset.dmto)}});
@@ -4168,12 +4183,12 @@ if(bad)return null;f=GAL[f]||f;return genOK(f)&&f.length<=24?{g:f,near:true}:nul
 function gKey(s){return (s.type||"Song")+"|"+fold(s.title)+"|"+fold(s.artist)}
 function genNorm(t){return fold(t).replace(/[^a-z0-9 &'+./-]+/g," ").replace(/\s+/g," ").trim().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g,"").slice(0,24).replace(/[^a-z0-9]+$/,"")}
 function genHTML(r){var k=gKey(revSong(r));return '<div class="lsgen" data-gk="'+esc(k)+'"><form class="lsgf"><input maxlength="24" placeholder="Nominate a genre" aria-label="Nominate a genre for this song" autocomplete="off" enterkeyhint="done" data-gsug="1"></form><div class="lsgc" aria-live="polite">'+genCloud(k)+'</div></div>'}
-function genCloud(k){var rows=S.gen[k];if(!rows||!rows.length)return '';var me=genMe(),c={},mine={};
+function genCloud(k){var rows=S.gen[k];if(!rows||!rows.length)return '';var me=genMe(),c={},mine={},hl=S.genHl&&S.genHl.k===k&&Date.now()<S.genHl.t?S.genHl.gs:[];
 rows.forEach(function(x){c[x.g]=(c[x.g]||0)+1;if(x.u===me)mine[x.g]=1});
 var ws=Object.keys(c).sort(function(a,b){return c[b]-c[a]||(a<b?-1:1)}).slice(0,30),top=c[ws[0]];
 return ws.map(function(w){var n=c[w],t=top>1?Math.pow((n-1)/(top-1),.75):.45;
 var vt=n+(n===1?' vote':' votes')+(mine[w]?' · incl. yours':'');
-return '<button type="button" class="lsgw" data-gw="'+esc(w)+'" data-n="'+vt+'" style="font-size:'+Math.round(15+25*t)+'px;opacity:'+(.6+.4*t).toFixed(2)+'" aria-label="'+esc(w)+', '+vt+(mine[w]?'. Tap to take yours away':'. Tap to add yours')+'">'+esc(w)+'</button>'}).join("")}
+return '<button type="button" class="lsgw'+(hl.indexOf(w)>-1?' ghl':'')+'" data-gw="'+esc(w)+'" data-n="'+vt+'" style="font-size:'+Math.round(15+25*t)+'px;opacity:'+(.6+.4*t).toFixed(2)+'" aria-label="'+esc(w)+', '+vt+(mine[w]?'. Tap to take yours away':'. Tap to add yours')+'">'+esc(w)+'</button>'}).join("")}
 function genLayout(box){if(!box)return;var ws=[].slice.call(box.querySelectorAll(".lsgw"));box.classList.remove("lay");box.style.height="";
 ws.forEach(function(w){w.style.left=w.style.top=w.style.display=""});var W=box.clientWidth;if(!ws.length||!W)return;
 ws.forEach(function(w){var ow=w.offsetWidth;if(ow>W-10)w.style.fontSize=Math.max(11,Math.floor(parseFloat(w.style.fontSize)*(W-10)/ow))+"px"});
@@ -4223,7 +4238,7 @@ document.addEventListener("submit",function(){if(GS.inp)gsugClose()},true);
 function genToggle(k,g){if(!S.user)return;var me=genMe(),rows=S.gen[k]||(S.gen[k]=[]),has=rows.some(function(x){return x.u===me&&x.g===g});
 if(!has&&rows.filter(function(x){return x.u===me}).length>=10){toast("You can nominate up to 10 genres for a song. Tap one of yours to take it away first.");return}
 if(has)S.gen[k]=rows.filter(function(x){return !(x.u===me&&x.g===g)});else rows.push({g:g,u:me});genPaint(k);if(S.gn&&S.gn[S.user]!=null)S.gn[S.user]=Math.max(0,S.gn[S.user]+(has?-1:1));
-var p;if(!REMOTE){var all=store.get("ln_genres",{}),l=(all[k]||[]).filter(function(x){return !(x.u===S.user&&x.g===g)});if(!has)l.push({g:g,u:S.user});all[k]=l;store.set("ln_genres",all);p=Promise.resolve({})}
+var p;if(!REMOTE){var all=store.get("ln_genres",{}),l=(all[k]||[]).filter(function(x){return !(x.u===S.user&&x.g===g)});if(!has)l.push({g:g,u:S.user});all[k]=l;store.set("ln_genres",all);notifyGenreLocal(k,g,!has);p=Promise.resolve({})}
 else p=Promise.resolve(has?sb.from("song_genres").delete().eq("song_key",k).eq("genre",g).eq("user_id",S.uid):sb.from("song_genres").insert({song_key:k,genre:g}));
 var sync=function(){genLoad(k,true).then(function(){genPaint(k)})};
 p.then(function(r){if(r&&r.error)toast(has?"Couldn't take that away. Try again.":/genre/.test(r.error.message||"")?"That doesn’t look like a genre.":"Couldn't nominate that. Try again.");sync()},function(){toast("Couldn't save that. Check your connection.");sync()})}
@@ -4333,6 +4348,13 @@ async addComment(rid,text){var a=S.comments[rid]=S.comments[rid]||[];a.push({id:
 async delComment(cid,rid){S.comments[rid]=(S.comments[rid]||[]).filter(function(c){return String(c.id)!==String(cid)||c.user!==S.user});saveSoc()}
 };
 function notifyLocal(kind,rid){var r=S.reviews.filter(function(x){return String(x.id)===String(rid)})[0];if(!r||r.user===S.user)return;var o=acct(r.user);if(!o)return;o.notes=(o.notes||[]).filter(function(n){return kind==="comment"||!(n.by===S.user&&n.kind===kind&&String(n.rid)===String(rid))});o.notes.unshift({by:S.user,date:new Date().toISOString().slice(0,10),read:false,kind:kind,rid:rid});o.notes=o.notes.slice(0,30);store.set("ln_accounts",accts)}
+/* a genre nominated (or taken back) for a song: everyone else who has logged it gets one notification, gathering the genres while it's unread */
+function notifyGenreLocal(k,g,add){var seen={},day=new Date().toISOString().slice(0,10);
+S.reviews.forEach(function(r){if(r.via||!r.user||r.user===S.user||seen[r.user]||gKey(revSong(r))!==k)return;seen[r.user]=1;var o=acct(r.user);if(!o)return;
+var ns=o.notes=o.notes||[],n=ns.filter(function(x){return x.kind==="genre"&&x.by===S.user&&String(x.rid)===String(r.id)&&!x.read})[0];
+if(add){if(n){n.gs=(n.gs||[]).filter(function(x){return x!==g}).concat([g]);n.date=day;ns.splice(ns.indexOf(n),1);ns.unshift(n)}else ns.unshift({by:S.user,date:day,read:false,kind:"genre",rid:r.id,gs:[g]})}
+else if(n){n.gs=(n.gs||[]).filter(function(x){return x!==g});if(!n.gs.length)ns.splice(ns.indexOf(n),1)}
+o.notes=ns.slice(0,30)});store.set("ln_accounts",accts)}
 /* one review row from the database, as the page uses it */
 function revRow(x,name){return {id:x.id,title:x.title,artist:x.artist,type:x.type,art:x.art||"",tid:x.tid,clip:x.clip==null||!isFinite(+x.clip)?null:+x.clip,rating:rnum(x.rating),text:x.body||"",tracks:cleanTracks(x.tracks),user:name,date:String(x.created_at).slice(0,10),at:x.created_at}}
 /* the full load: every request goes out at once (one round trip instead of seven).
@@ -4342,7 +4364,7 @@ function safe(q){return Promise.resolve(q).then(null,function(e){return {error:e
 var mosP=safe(sb.from("month_tiles").select("user_id,title,artist,type,art,tid,created_at").eq("month",monthKey()).order("created_at")),sdP=sotdQ(),wdP=wotdQ();sdP.catch(function(){});wdP.catch(function(){});
 var rs=await Promise.all([sb.from("profiles").select("id,username,pic,created_at,platforms"),sb.from("reviews").select("*").order("created_at",{ascending:false}),sb.from("follows").select("follower,following"),sb.from("notifications").select("id,actor_id,read,created_at").order("created_at",{ascending:false}).limit(30),
 safe(sb.from("messages").select(DMC).or("sender.eq."+S.uid+",recipient.eq."+S.uid).order("created_at",{ascending:false}).limit(500)),
-safe(sb.from("review_likes").select("review_id,user_id,created_at")),safe(sb.from("review_reposts").select("review_id,user_id")),safe(sb.from("review_comments").select("id,review_id,user_id,body,created_at").order("created_at",{ascending:true})),safe(sb.from("notifications").select("id,kind,review_id")),
+safe(sb.from("review_likes").select("review_id,user_id,created_at")),safe(sb.from("review_reposts").select("review_id,user_id")),safe(sb.from("review_comments").select("id,review_id,user_id,body,created_at").order("created_at",{ascending:true})),safe(sb.from("notifications").select("id,kind,review_id,genres")),
 loadLater(),loadPlats(),safe(sb.from("like_boosts").select("review_id,n,inf,cm_inf,rp_inf,sh_inf")),safe(sb.from("review_dwell").select("review_id,views,total_ms,skips"))]);
 for(var i=0;i<4;i++)if(rs[i].error)throw rs[i].error;
 var by={};
@@ -4360,7 +4382,7 @@ if(!sr[0].error&&!sr[1].error&&!sr[2].error){S.social=true;
 (sr[0].data||[]).forEach(function(x){if(by[x.user_id]){var nm=by[x.user_id].name;(S.likes[x.review_id]=S.likes[x.review_id]||[]).push(nm);(S.likeAt[x.review_id]=S.likeAt[x.review_id]||{})[nm]=ukDay(x.created_at)}});
 (sr[1].data||[]).forEach(function(x){if(by[x.user_id])(S.reposts[x.review_id]=S.reposts[x.review_id]||[]).push(by[x.user_id].name)});
 (sr[2].data||[]).forEach(function(x){if(by[x.user_id])(S.comments[x.review_id]=S.comments[x.review_id]||[]).push({id:x.id,user:by[x.user_id].name,text:x.body,date:String(x.created_at).slice(0,10)})});
-if(m&&!sr[3].error){var km={};(sr[3].data||[]).forEach(function(x){km[x.id]=x});m.notes.forEach(function(n){var x=km[n.id];if(x&&x.kind&&x.kind!=="follow"){n.kind=x.kind;n.rid=x.review_id}})}}}catch(e){S.social=false}
+if(m&&!sr[3].error){var km={};(sr[3].data||[]).forEach(function(x){km[x.id]=x});m.notes.forEach(function(n){var x=km[n.id];if(x&&x.kind&&x.kind!=="follow"){n.kind=x.kind;n.rid=x.review_id;if(x.genres)n.gs=x.genres}})}}}catch(e){S.social=false}
 S.laterOK=rs[9];if(!S.laterOK)S.later=[];
 S.platOK=rs[10];if(!S.platOK)S.plats=[];
 S.boost={};S.bx={};if(!rs[11].error)(rs[11].data||[]).forEach(function(x){var v=x.inf?Infinity:+x.n;if(v>0)S.boost[x.review_id]=v;
