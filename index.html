@@ -764,7 +764,7 @@ background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,tran
 .lspb i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left;transition:transform .25s linear}
 .lsmeta{margin-top:16px;max-width:100%}
 .lsmeta h3{margin:0;line-height:1.2}
-.lstop .lsh{margin:8px 0 0;line-height:1.2}
+.lstop .lsh{margin:12px 0 0;line-height:1.2}
 .lsmeta .lsq{margin:0}
 .lsti{background:none;border:0;padding:0;color:#fff;font:inherit;font-size:22px;font-weight:700;cursor:pointer;text-align:center}
 .lsti:hover{text-decoration:underline}
@@ -774,8 +774,6 @@ background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,tran
 .lsr{display:inline-flex;align-items:center;gap:3px;color:var(--star);font-weight:600}
 .lsq{margin:8px 0 0;font-size:15px;line-height:1.4;color:rgba(255,255,255,.92)}
 .lsno{margin:12px 0 0;font-size:13px;color:rgba(255,255,255,.6)}
-.lsap{display:inline-block;margin-top:12px;font-size:12px;color:rgba(255,255,255,.7)}
-.lsap:hover{color:#fff}
 .lsact{position:absolute;right:max(12px,calc(50% - 340px));bottom:18%;display:flex;flex-direction:column;gap:18px;align-items:center}
 .lsb{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .lsb svg{width:24px;height:24px;padding:13px;border-radius:50%;background:rgba(255,255,255,.13);box-sizing:content-box;transition:transform .15s,background .15s}
@@ -888,6 +886,10 @@ background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,tran
 .lsear,.lsn .lsact{position:absolute;left:calc(50% + var(--chw) + 16px);z-index:3}
 .lsear{top:var(--ct,30%);transition:top .2s}
 .lsn .lsact{top:var(--gt,40%);right:auto;bottom:auto;display:flex;flex-direction:column;align-items:center;gap:6px;transform:none;transition:top .2s}
+/* listen later and tile: the cover's left, their bottom level with the right-hand column's (so they sit beside repost and share);
+   out of the way while the details and genres are open on that side */
+.lsn .lsact.lsal{left:auto;right:calc(50% + var(--chw) + 16px);top:var(--gl,var(--gt,40%));transition:top .2s,opacity .2s}
+.lss.lsflip .lsact.lsal{opacity:0;pointer-events:none}
 .lsn .lsact .lsb{position:relative}
 .lsn .lsact .lsb svg{width:18px;height:18px;padding:9px}
 .lsn .lsact .lsb>span{position:absolute;top:-4px;right:-6px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#fff;color:#111;font-size:9.5px;font-weight:700;line-height:16px;text-align:center;pointer-events:none;box-shadow:0 2px 5px rgba(0,0,0,.35)}
@@ -922,6 +924,7 @@ background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,tran
 .lsby b{font-weight:600}
 @media (max-width:980px){
 .lsear,.lsn .lsact{left:calc(50% + var(--chw) + 10px)}
+.lsn .lsact.lsal{left:auto;right:calc(50% + var(--chw) + 10px)}
 .lsn .lsact{gap:5px}
 .lsn .lsact .lsb svg{width:17px;height:17px;padding:8px}
 .lsn .lsear .earb{width:33px;height:33px}
@@ -4162,21 +4165,24 @@ function lsGlow(v){var g=Math.pow(Math.max(0,Math.min(1,(v-3)/2)),1.3);return g?
 function lsSlide(r,i){var s=revSong(r),done=!!dupSong(s),v=rnum(r.rating),what=r.type==="Album"?"album":"song";
 return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.title)+' by '+esc(r.artist)+'">'+
 '<div class="lsbg" aria-hidden="true"><canvas class="soft" width="48" height="48" data-soft="'+esc(r.art)+'" data-blur="2.4"></canvas></div>'+
-'<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p><h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p>'+
-'<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars'+(v>=5?' s5':'')+'" style="--p:'+starPct(v)+'%">'+(v>=5?'<i></i><i></i><i></i><i></i><i></i>':'')+'</span><b>'+v.toFixed(1)+'</b></div></div>'+
+'<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p>'+
+'<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars'+(v>=5?' s5':'')+'" style="--p:'+starPct(v)+'%">'+(v>=5?'<i></i><i></i><i></i><i></i><i></i>':'')+'</span><b>'+v.toFixed(1)+'</b></div>'+
+'<h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p></div>'+
 '<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div><span class="lsst" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div><div class="lspb" aria-hidden="true"><i></i></div>'+
-'<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve logged this"':' not" title="You haven’t logged this yet"')+'><i aria-hidden="true"></i>'+(done?'Logged':'Not logged')+'</p>'+tAct(done?1:null,what,1)+'</div></div>'+
+'<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve logged this"':' not" title="You haven’t logged this yet"')+'><i aria-hidden="true"></i>'+(done?'Logged':'Not logged')+'</p>'+(done?tAct(1,what,1):'')+'</div></div>'+
 '<div class="lsmeta">'+(r.text?'<p class="lsq">“'+esc(r.text)+'”</p>':'')+'<p class="lstn" hidden></p>'+
-'<p class="lsno" hidden>No preview for this one</p><a class="lsap" href="#" target="_blank" rel="noopener" hidden>Listen on Apple Music ↗</a></div></div>'+
-'<button type="button" class="lsib" aria-expanded="false" aria-label="Details and genres" title="Details and genres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 9.8H12v7.9"/><path d="M9.9 17.7h4.2"/><path d="M12 6.2h.01" stroke-width="2.8"/></svg></button><div class="lsear">'+lsEar(r)+'</div><div class="lsact" data-li="'+i+'">'+lsActs(r)+'</div><div class="lscm" hidden></div>'+genHTML(r)+'</section>'}
-function lsActs(r){var id=r.id,s=revSong(r),lk=(S.likes[id]||[]).indexOf(S.user)>-1,rp=(S.reposts[id]||[]).indexOf(S.user)>-1,own=r.user===S.user,it=[],
+'<p class="lsno" hidden>No preview for this one</p></div></div>'+
+'<button type="button" class="lsib" aria-expanded="false" aria-label="Details and genres" title="Details and genres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 9.8H12v7.9"/><path d="M9.9 17.7h4.2"/><path d="M12 6.2h.01" stroke-width="2.8"/></svg></button><div class="lsear">'+lsEar(r)+'</div><div class="lsact" data-li="'+i+'">'+lsActs(r)+'</div><div class="lsact lsal" data-li="'+i+'">'+lsActs(r,1)+'</div><div class="lscm" hidden></div>'+genHTML(r)+'</section>'}
+/* Listen's buttons: down the cover's right, like, comment, repost and share; on its left (left), listen later and tile */
+function lsActs(r,left){var id=r.id,s=revSong(r),lk=(S.likes[id]||[]).indexOf(S.user)>-1,rp=(S.reposts[id]||[]).indexOf(S.user)>-1,own=r.user===S.user,it=[],
 c=function(v){return '<span>'+(v?numS(v):'')+'</span>'};
+if(left){if(S.laterOK&&!logged(s)){var lt0=inLater(r);it.push('<button type="button" class="lsb'+(lt0?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt0+'" aria-label="'+(lt0?'Remove from listen later':'Listen later')+'">'+ico("bm")+c(0)+'</button>')}
+if(S.user&&S.mosOK){var tl0=mosHas(s);it.push('<button type="button" class="lsb lstl'+(tl0?' on':'')+'" data-lstfav="'+id+'" aria-pressed="'+tl0+'" aria-label="'+(tl0?'Tiled: take it out of your mosaic':'Tile it into your mosaic')+'" title="'+(tl0?'Tiled':'Tile it')+'">'+GRIDI+c(0)+'</button>')}
+return it.join("")}
 if(S.social)it.push('<button type="button" class="lsb'+(lk?' on':'')+'" data-like="'+id+'" aria-pressed="'+lk+'" aria-label="Like">'+ico("like")+c(likeN(id))+'</button>',
 '<button type="button" class="lsb lscb'+(LS&&LS.cm===String(id)?' on':'')+'" data-lscm="'+id+'" aria-label="Comments">'+ico("cmt")+c(cmN(id))+'</button>',
 '<button type="button" class="lsb'+(rp?' on':'')+'" data-rp="'+id+'" aria-pressed="'+rp+'" aria-label="Repost"'+(own?' disabled title="You can’t repost your own review"':'')+'>'+ico("rp")+c(rpN(id))+'</button>');
 it.push('<span class="sendw lssw" data-sw="'+id+'"><button type="button" class="lsb" data-send="'+id+'" aria-label="Share" aria-haspopup="true">'+ico("send")+c(shN(id))+'</button><span class="tray" role="group" aria-label="Share">'+trayHTML(id)+'</span></span>');
-if(S.user&&S.mosOK){var tl=mosHas(s);it.unshift('<button type="button" class="lsb lstl'+(tl?' on':'')+'" data-lstfav="'+id+'" aria-pressed="'+tl+'" aria-label="'+(tl?'Tiled: take it out of your mosaic':'Tile it into your mosaic')+'" title="'+(tl?'Tiled':'Tile it')+'">'+GRIDI+c(0)+'</button>')}
-if(S.laterOK&&!logged(s)){var lt=inLater(r);it.unshift('<button type="button" class="lsb'+(lt?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt+'" aria-label="'+(lt?'Remove from listen later':'Listen later')+'">'+ico("bm")+c(0)+'</button>')}
 return it.join("")}
 function openListen(){if(LS)return;clipStop();pvStop();var items=lsItems();if(!items.length){toast("Nothing to listen to yet");return}
 /* starting a (silent) sound inside the tap lets the previews play afterwards, on phones too */
@@ -4208,7 +4214,7 @@ clearTimeout(L.mt);L.mt=setTimeout(function(){if(LS===L&&L.i===i)lsMark(L.items[
 try{L.au.pause()}catch(e){}L.end=0;var bar=x.querySelector(".lspb i");if(bar)bar.style.transform="scaleX(0)";
 if(i>=L.n-3)lsMore();if(i>0)L.el.classList.add("moved");
 var r=L.items[i];prevFor(revSong(r),r).then(function(p){if(!LS||LS.i!==i)return;requestAnimationFrame(lsCy);
-var ap=x.querySelector(".lsap");if(p.l){ap.href=p.l;ap.hidden=false}
+
 var tn=x.querySelector(".lstn");if(p.tn&&r.type==="Album"){tn.textContent="Playing “"+p.tn+"”";tn.hidden=false}
 if(!p.u){x.querySelector(".lsno").hidden=false;return}
 var c=r.type==="Song"&&r.clip!=null?+r.clip:null;LS.st0=c||0;LS.end=c!=null?c+CLIPW:0;
@@ -4218,8 +4224,8 @@ var nx=L.items[i+1];if(nx)prevFor(revSong(nx),nx)}
 /* Listen's buttons: like, repost, share and listen later use the same handlers as the tiles (bind); these draw them again from the
    current state, and run the rest: the comments sheet, the genre panel (phones open it as a sheet) and the Tile button */
 function lsCy(){if(!LS)return;[].forEach.call(LS.list.querySelectorAll(".lss"),function(x){var c=x.querySelector(".lscv");if(!c)return;
-var ct=c.offsetTop,cy=ct+c.offsetWidth/2,g=x.querySelector(".lsact"),e=x.querySelector(".lsear"),gh=g?g.offsetHeight:0,eh=e?e.offsetHeight:0;
-x.style.setProperty("--ct",ct+"px");x.style.setProperty("--cy",Math.round(cy)+"px");x.style.setProperty("--gt",Math.round(Math.max(ct+c.offsetWidth-gh,ct+(eh?eh+12:0)))+"px")})}
+var ct=c.offsetTop,cy=ct+c.offsetWidth/2,g=x.querySelector(".lsact:not(.lsal)"),gl=x.querySelector(".lsal"),e=x.querySelector(".lsear"),gh=g?g.offsetHeight:0,eh=e?e.offsetHeight:0,gt=Math.round(Math.max(ct+c.offsetWidth-gh,ct+(eh?eh+12:0)));
+x.style.setProperty("--ct",ct+"px");x.style.setProperty("--cy",Math.round(cy)+"px");x.style.setProperty("--gt",gt+"px");x.style.setProperty("--gl",(gt+gh-(gl?gl.offsetHeight:0))+"px")})}
 /* turns the cover over (a random way each time, like the home page tiles) to show the details on its back */
 function lsFlip(x,on,force){var f=x.querySelector(".lscf"),cv=f&&f.querySelector(".cvi"),r=LS&&LS.items[+x.getAttribute("data-i")];if(!cv||!r)return false;
 if(f.classList.contains("on")===on)return true;if(!force&&f._ft&&Date.now()-f._ft<560)return false;
@@ -4258,7 +4264,7 @@ lsInfo(x,true,true);if(!x.classList.contains("lsflip"))return;x._hov=Date.now();
 /* the ear's apps, placed round it in a fan centred on its right: wider apart and further out the more apps there are */
 function lsEar(r){var ids=sdPlats(),n=ids.length,sp=n>1?Math.min(150,(n-1)*40):0,st=n>1?sp/(n-1):0,R=Math.round(Math.min(92,Math.max(58,st?40/(st*Math.PI/180):58)));
 return earHTML(r,ids).replace(/--i:(\d+)"/g,function(m,i){var a=(-sp/2+(+i)*st)*Math.PI/180,x=Math.round(Math.cos(a)*R),y=Math.round(Math.sin(a)*R);return '--i:'+i+';--bx:'+x+'px;--by:'+y+'px;--bxl:'+(-x)+'px"'})}
-function lsRepaint(){if(!LS)return;[].forEach.call(LS.list.querySelectorAll(".lsact"),function(a){var r=LS.items[+a.getAttribute("data-li")];if(r)a.innerHTML=lsActs(r)});lsCmPaint();bind()}
+function lsRepaint(){if(!LS)return;[].forEach.call(LS.list.querySelectorAll(".lsact"),function(a){var r=LS.items[+a.getAttribute("data-li")];if(r)a.innerHTML=lsActs(r,a.classList.contains("lsal"))});lsCmPaint();bind()}
 function lsCmPaint(){if(!LS)return;[].forEach.call(LS.list.querySelectorAll(".lss"),function(x){var r=LS.items[+x.getAttribute("data-i")],c=x.querySelector(".lscm");if(!r||!c)return;var on=LS.cm===String(r.id);
 c.hidden=!on;if(!on){c.innerHTML="";return}var f=LS.cmFocus||(c.querySelector("input")===document.activeElement);
 c.innerHTML='<div class="lscmh"><b>Comments</b><button type="button" class="lscx" data-lscx="1" aria-label="Close comments">'+lsIco("x")+'</button></div>'+cmtsHTML(String(r.id)).replace('id="cmi'+r.id+'"','id="lcmi'+r.id+'"');
