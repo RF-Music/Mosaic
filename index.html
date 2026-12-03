@@ -764,8 +764,11 @@ background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,tran
 .lspb i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left;transition:transform .25s linear}
 .lsmeta{margin-top:16px;max-width:100%}
 .lsmeta h3{margin:0;line-height:1.2}
-.lstop .lsh{margin:12px 0 0;line-height:1.2}
-.lsmeta .lsq{margin:0}
+/* the stars sit dead centre over the cover (the middle star on its middle); the number hangs off to their right */
+.lstop .lsrate{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:0}
+.lstop .lsrate>.stars{grid-column:2}
+.lstop .lsrate>b{grid-column:3;justify-self:start;margin-left:18px}
+.lstop .lsq{margin-top:12px}
 .lsti{background:none;border:0;padding:0;color:#fff;font:inherit;font-size:22px;font-weight:700;cursor:pointer;text-align:center}
 .lsti:hover{text-decoration:underline}
 .lsar{margin:4px 0 0;color:rgba(255,255,255,.75)}
@@ -4167,10 +4170,10 @@ return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.ti
 '<div class="lsbg" aria-hidden="true"><canvas class="soft" width="48" height="48" data-soft="'+esc(r.art)+'" data-blur="2.4"></canvas></div>'+
 '<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p>'+
 '<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars'+(v>=5?' s5':'')+'" style="--p:'+starPct(v)+'%">'+(v>=5?'<i></i><i></i><i></i><i></i><i></i>':'')+'</span><b>'+v.toFixed(1)+'</b></div>'+
-'<h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p></div>'+
+(r.text?'<p class="lsq">“'+esc(r.text)+'”</p>':'')+'</div>'+
 '<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div><span class="lsst" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div><div class="lspb" aria-hidden="true"><i></i></div>'+
 '<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve logged this"':' not" title="You haven’t logged this yet"')+'><i aria-hidden="true"></i>'+(done?'Logged':'Not logged')+'</p>'+(done?tAct(1,what,1):'')+'</div></div>'+
-'<div class="lsmeta">'+(r.text?'<p class="lsq">“'+esc(r.text)+'”</p>':'')+'<p class="lstn" hidden></p>'+
+'<div class="lsmeta"><h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p><p class="lstn" hidden></p>'+
 '<p class="lsno" hidden>No preview for this one</p></div></div>'+
 '<button type="button" class="lsib" aria-expanded="false" aria-label="Details and genres" title="Details and genres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 9.8H12v7.9"/><path d="M9.9 17.7h4.2"/><path d="M12 6.2h.01" stroke-width="2.8"/></svg></button><div class="lsear">'+lsEar(r)+'</div><div class="lsact" data-li="'+i+'">'+lsActs(r)+'</div><div class="lsact lsal" data-li="'+i+'">'+lsActs(r,1)+'</div><div class="lscm" hidden></div>'+genHTML(r)+'</section>'}
 /* Listen's buttons: down the cover's right, like, comment, repost and share; on its left (left), listen later and tile */
