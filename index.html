@@ -3586,12 +3586,21 @@ function saveWotd(){store.set("ln_wotd",{days:S.wotd.days})}
 function wotdQ(){return Promise.all([sb.from("daily_words").select("day,word"),S.uid?sb.rpc("is_admin"):Promise.resolve({data:false})])}
 async function loadWotd(pre){try{var rs=await (pre||wotdQ());if(rs[0].error)return false;var days={};(rs[0].data||[]).forEach(function(x){days[x.day]=x.word});
 S.wotd={days:days,admin:!rs[1].error&&rs[1].data===true};return true}catch(e){return false}}
-/* a word and the ways it's commonly written in a review (play → plays, played, playing) */
-function wdRe(w){return new RegExp("(^|[^\\p{L}\\p{N}])("+reEsc(w)+"(?:s|es|ed|d|ing|ly|'s|’s)?)(?![\\p{L}\\p{N}])","iu")}
+/* the stem a word's family shares: syncopate → syncop (syncopated, syncopating, syncopation, syncope), harmony → harmon (harmonic,
+   harmonious, harmonise), dissonance → disson (dissonant). Never cut shorter than five letters, so lyric stays lyric */
+var WDSUF=["izations","isations","ization","isation","ations","ation","ically","ities","ments","ating","izing","ising","ings","ical","ness","ment","ance","ence","ated","ates","ized","ised","izes","ises","ions","ious","ists","ity","ate","ize","ise","ing","ies","ied","ous","ism","ist","ion","ers","ors","ant","ent","ly","ed","es","ic","al","er","or","y","s","e"].sort(function(a,b){return b.length-a.length});
+function wdStem(w){w=String(w).toLowerCase();for(var i=0;i<WDSUF.length;i++){var x=WDSUF[i];if(w.length-x.length>=5&&w.slice(-x.length)===x)return w.slice(0,-x.length)}return w}
+/* a word and its whole family as it might turn up in a review: syncopate also finds syncopated, syncopating, syncopation and
+   unsyncopated. A short word (pop, riff) only takes its usual endings (pops, popped, popping), so it doesn't catch popular */
+function wdRe(w){w=String(w).trim();var B="(^|[^\\p{L}\\p{N}])",E="(?![\\p{L}\\p{N}])";
+if(!/^\p{L}+$/u.test(w))return new RegExp(B+"("+reEsc(w)+"(?:s|es|ed|d|ing|ly|'s|’s)?)"+E,"iu");
+var st=wdStem(w),pre="(?:un|non|re|over|under)?";
+if(st.length>=5)return new RegExp(B+"("+pre+reEsc(st)+"[\\p{L}'’]*)"+E,"iu");
+return new RegExp(B+"("+pre+reEsc(st)+"(?:"+reEsc(st.slice(-1))+"?(?:ing|ed|er|ers|est|y|ier|iest|ily|ish)|s|es|d|ful|less|ness|ly|'s|’s)?)"+E,"iu")}
 /* under the meaning: the reviews made today (UK time) that use the word, newest first */
 function wdRevHTML(w){var today=ukDay(),re=wdRe(w),l=S.reviews.filter(function(r){return !r.via&&r.text&&(r.at?ukDay(r.at):r.date)===today&&re.test(String(r.text))}).sort(function(a,b){var x=String(a.at||a.date),y=String(b.at||b.date);return x<y?1:x>y?-1:(+b.id||0)-(+a.id||0)});
 return '<h3 class="sdh">Used in reviews today'+(l.length?' <span class="meta">'+l.length+'</span>':'')+'</h3>'+(l.length?'<div class="list wdrl">'+l.slice(0,60).map(function(r){
-return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")+'</div>':'<div class="empty">Nobody’s used “'+esc(w)+'” in a review today. Be the first.</div>')}
+return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")+'</div>':'<div class="empty">Nobody’s used “'+esc(w)+'”, or any form of it, in a review today. Be the first.</div>')}
 function wotdView(){var today=ukDay(),w=S.wotd.days[today],h=dayBack(today)+'<section class="page wotd">';
 if(!w)h+='<div class="sdhd"><h2>Word of the Day</h2><span class="meta">'+esc(dayNum(today))+'</span></div><div class="empty">'+(S.wotd.admin?"You haven’t picked today’s word yet. Pick one below.":"Today’s word isn’t up yet. Check back soon.")+'</div>';
 else h+='<div class="wdhero" style="--wh:'+hue(w)+'"><p class="sdk">Word of the Day · '+esc(dayNum(today))+'</p><h2 class="wdw'+(S.wdIntroOn?' wdhide':'')+'">'+esc(w)+'</h2><div class="wdd" id="wdd" data-w="'+esc(w)+'"><p class="dictd na">Looking it up…</p></div></div>'+wdRevHTML(w);
