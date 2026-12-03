@@ -3904,10 +3904,11 @@ var LOCKI='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y=
 function tileBack(s,hide){var o=S.info[infoKey(s)]||{},w=!!o.busy,rs=songReviews(s),n=rs.length,av=n?(rs.reduce(function(a,x){return a+rnum(x.rating)},0)/n).toFixed(2):"";
 function row(ic,k,v,wait,extra){return '<span class="cvr"><span class="cvl"><svg viewBox="0 0 24 24" aria-hidden="true">'+CVI[ic]+'</svg><span class="cvt">'+k+'</span></span><span class="cvv'+(v?'':' na')+'"'+(v&&ic==="alb"?' title="'+esc(v)+'"':'')+'>'+(v?esc(v)+(extra||''):(wait?'…':'—'))+'</span></span>'}
 var a=hide?'<span class="cvr"><span class="cvl"><svg viewBox="0 0 24 24" aria-hidden="true">'+CVI.avg+'</svg><span class="cvt">Avg rating</span></span><span class="cvv hid" title="Shown once you’ve logged it, so it can’t sway your rating">'+LOCKI+'<span class="hidt">After you log</span></span></span>':row("avg","Avg rating",av,false,n?'<span class="cnt">('+n+')</span>':'');
-return (s.art&&okArt(s.art)?'<img class="cbg" src="'+esc(s.art)+'" alt="">':'')+'<span class="vh">Hide details. </span><span class="cvd">'+a+(s.type==="Album"?row("rel","Released",fmtRel(o),w)+row("len","Length",fmtTotal(o.ms),w)+row("trk","Tracks",o.count?String(o.count):"",w):row("alb","Album",o.album||"",w)+row("rel","Released",fmtRel(o),w)+row("len","Length",fmtLen(o.ms),w)+row("bpm","BPM",o.bpm?String(o.bpm):"",w||o.bpmBusy))+'</span>'}
+var fr=row("loc","From",o.loc||"",!!o.locBusy||o.loc==null);
+return (s.art&&okArt(s.art)?'<img class="cbg" src="'+esc(s.art)+'" alt="">':'')+'<span class="vh">Hide details. </span><span class="cvd">'+a+(s.type==="Album"?row("rel","Released",fmtRel(o),w)+fr+row("len","Length",fmtTotal(o.ms),w)+row("trk","Tracks",o.count?String(o.count):"",w):row("alb","Album",o.album||"",w)+row("rel","Released",fmtRel(o),w)+fr+row("len","Length",fmtLen(o.ms),w)+row("bpm","BPM",o.bpm?String(o.bpm):"",w||o.bpmBusy))+'</span>'}
 function tileFlip(f,s,hide){if(!f)return;var fb=f.querySelector(".covbtn"),bk=f.querySelector(".cvbk");f._s=s;f._h=hide;
 function turn(on){if(f._ft&&Date.now()-f._ft<560)return;f._ft=Date.now();
-if(on){var o=ensureInfo(s);bk.innerHTML=tileBack(s,hide);if(o)o.p=loadInfo(s,o)}
+if(on){var o=ensureInfo(s);if(S.info[infoKey(s)])loadLoc(s,S.info[infoKey(s)]);bk.innerHTML=tileBack(s,hide);if(o)o.p=loadInfo(s,o)}
 f.classList.toggle("on",on);fb.setAttribute("aria-expanded",String(on));
 if(on){bk.removeAttribute("tabindex");bk.removeAttribute("aria-hidden");fb.setAttribute("tabindex","-1");try{bk.focus({preventScroll:true})}catch(e){}}
 else{fb.removeAttribute("tabindex");bk.setAttribute("tabindex","-1");bk.setAttribute("aria-hidden","true");try{fb.focus({preventScroll:true})}catch(e){}}}
