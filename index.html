@@ -1085,6 +1085,9 @@ button.orb:hover,button.orb:focus-visible{border-color:var(--pop);color:var(--po
 .prof.ig .orb svg{width:13px;height:13px}
 .prof.ig .pmain .pbt{grid-area:bt;justify-self:center;align-self:start;margin:2px 0 0;gap:6px}
 .prof.ig .pmain:has(.pav.has) .pbt{margin-right:calc(var(--is,24px) + 6px)}
+/* room for the ear on the picture's right and the pencil (your own) on its left */
+.prof.ig .pmain .pav.has:not(.hasr){margin-right:0}
+.prof.ig .pmain .pav.hasl{margin-left:calc(var(--is) + 6px)}
 .prof.ig .pmain .igm{grid-area:st;align-self:start;display:grid;grid-template-columns:repeat(2,max-content);gap:9px 24px;align-items:center}
 .prof.ig .igs.igv{display:contents}
 .prof.ig .igv>li,.prof.ig .igv>li>span,.prof.ig .igv .fdd,.prof.ig .igv .fddb>span{font-size:14px}
@@ -1935,15 +1938,15 @@ if(i<0&&sel.length>=4){if(hint){hint.textContent="You can pick up to four. Tap o
 if(i>-1)sel.splice(i,1);else sel.push(id);b.setAttribute("aria-pressed",String(i<0));sync()}});sync()}
 /* beside the picture: an ear whose drop-down lists the apps they listen on (on yours, with a way to change them), and on your own
    profile the pencil to edit it */
-function orbitHTML(ids,own,who){ids=validPlats(ids);var ear=ids.length||(own&&S.platOK),n=(ear?1:0)+(own?1:0);if(!n)return "";var st=30;
-function pos(i){var a=(i-(n-1)/2)*st*Math.PI/180;return '--x:'+Math.cos(a).toFixed(4)+';--y:'+Math.sin(a).toFixed(4)}
+function orbEar(ids,own){return !!(validPlats(ids).length||(own&&S.platOK))}
+function orbitHTML(ids,own,who){ids=validPlats(ids);var ear=orbEar(ids,own);if(!ear&&!own)return "";
 var lab=own?"Where you listen":"Where "+(who||"they")+" listen"+(who?"s":""),h='';
-if(ear)h+='<span class="orb oear ear" style="'+pos(0)+'"><button type="button" class="earb" aria-expanded="false" aria-label="'+esc(lab)+'" title="'+esc(lab)+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></svg></button>'+
+if(ear)h+='<span class="orb oear ear" style="--x:1;--y:0"><button type="button" class="earb" aria-expanded="false" aria-label="'+esc(lab)+'" title="'+esc(lab)+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></svg></button>'+
 '<span class="beads obd" hidden>'+(ids.length?'<span class="obh">'+(own?'You listen on':'Listens on')+'</span>'+ids.map(function(id){var p=PLATIDX[id];return '<span class="obr'+(p.k?" "+p.k:"")+'" style="--pc:'+p.c+'">'+plLogo(id,16)+'<span>'+p.n+'</span></span>'}).join(""):'')+
 (own?'<button type="button" class="linkbtn obc" data-setplat="1">'+(ids.length?'Change':'Choose where you listen')+'</button>':'')+'</span></span>';
-if(own)h+='<button type="button" class="orb ed" id="edprof" style="'+pos(n-1)+'" aria-label="Edit profile" title="Edit profile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>';
+if(own)h+='<button type="button" class="orb ed" id="edprof" style="--x:-1;--y:0" aria-label="Edit profile" title="Edit profile"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>';
 return '<span class="orbit">'+h+'</span>'}
-function pavHTML(a,ids,own){var o=orbitHTML(ids,own,a&&a.name);return '<div class="pav'+(o?' has':'')+'">'+avatar(a,"big")+o+'</div>'}
+function pavHTML(a,ids,own){var o=orbitHTML(ids,own,a&&a.name);return '<div class="pav'+(o?' has':'')+(orbEar(ids,own)?' hasr':'')+(own?' hasl':'')+'">'+avatar(a,"big")+o+'</div>'}
 function editHTML(){var a=me()||{};
 return '<button type="button" class="linkbtn" data-tab="profile" style="margin-bottom:8px">← Back to my profile</button><section class="page dash"><h2>Edit profile</h2>'+
 '<div class="card dsec"><h3>Profile picture</h3><div class="dpic">'+avatar(a,"big")+'<div class="row2"><button type="button" class="btn ghost sm" id="chg">Change picture</button>'+(a.pic?'<button type="button" class="btn ghost sm" id="rmp">Remove picture</button>':'')+'</div><input id="pic" type="file" accept="image/*" hidden></div></div>'+
@@ -3123,27 +3126,33 @@ if(f.tab==="profile")return "Back to my profile";
 if(f.tab==="likes")return "Back to your likes and comments";
 if(f.tab==="user"&&f.view)return "Back to "+f.view+"’s profile";
 return "Back to Recommended"}
-/* under a song's cover: Logged (you've reviewed it, with a pencil to edit your review) or Not logged (the + under the average logs it) */
+/* under a song's cover: Logged or Not logged (under the average: the + logs it, the pencil edits your review) */
 function songBadge(s,rs){if(!S.user)return "";var m=(rs||[]).filter(function(r){return r.user===S.user&&!r.via})[0],what=s.type==="Album"?"album":"song";
 var b=m?'<p class="tiled" title="You’ve logged this ('+rnum(m.rating).toFixed(1)+')"><i aria-hidden="true"></i>Logged</p>':'<p class="tiled not" title="You haven’t logged this yet"><i aria-hidden="true"></i>Not logged</p>';
-return '<div class="tiledrow">'+b+(m?tAct(m.id,what):'')+'</div>'}
+return '<div class="tiledrow">'+b+'</div>'}
 /* the Tile button (beside the ear): tiles the song into this month's mosaic, or takes it out again */
 function tileBtn(s){if(!S.user||!S.mosOK)return "";var on=mosHas(s),mn=monthName();
 return '<button type="button" class="sgb sgtile'+(on?' on':'')+'" data-tilefav="1" aria-pressed="'+on+'" aria-label="'+(on?'Tiled: take it out of your '+mn+' mosaic':'Tile it into your '+mn+' mosaic')+'" title="'+(on?'Tiled into your '+mn+' mosaic':'Tile it')+'">'+GRIDI+'</button>'}
 /* a + cut right through a rounded square of the purple fade (whatever's behind shows through the +). n: size in px (even), r: corner
    radius, bar: the +'s thickness (even), arm: half its length — all whole pixels, so its edges are sharp rather than blurred */
 var HPN=0;
-function holePlus(n,r,bar,arm){var a=(n-bar)/2,b=a+bar,lo=n/2-arm,hi=n/2+arm,id="hpg"+(++HPN);
+function holeBox(n,r,hole){var id="hpg"+(++HPN);
 return '<svg class="hp" width="'+n+'" height="'+n+'" viewBox="0 0 '+n+' '+n+'" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5cf5"/><stop offset="1" stop-color="#c04fd8"/></linearGradient></defs>'+
-'<path fill="url(#'+id+')" fill-rule="evenodd" d="M'+r+' 0H'+(n-r)+'A'+r+' '+r+' 0 0 1 '+n+' '+r+'V'+(n-r)+'A'+r+' '+r+' 0 0 1 '+(n-r)+' '+n+'H'+r+'A'+r+' '+r+' 0 0 1 0 '+(n-r)+'V'+r+'A'+r+' '+r+' 0 0 1 '+r+' 0Z'+
-'M'+a+' '+lo+'H'+b+'V'+a+'H'+hi+'V'+b+'H'+b+'V'+hi+'H'+a+'V'+b+'H'+lo+'V'+a+'H'+a+'Z"/></svg>'}
+'<path fill="url(#'+id+')" fill-rule="evenodd" d="M'+r+' 0H'+(n-r)+'A'+r+' '+r+' 0 0 1 '+n+' '+r+'V'+(n-r)+'A'+r+' '+r+' 0 0 1 '+(n-r)+' '+n+'H'+r+'A'+r+' '+r+' 0 0 1 0 '+(n-r)+'V'+r+'A'+r+' '+r+' 0 0 1 '+r+' 0Z'+hole+'"/></svg>'}
+function holePlus(n,r,bar,arm){var a=(n-bar)/2,b=a+bar,lo=n/2-arm,hi=n/2+arm;
+return holeBox(n,r,'M'+a+' '+lo+'H'+b+'V'+a+'H'+hi+'V'+b+'H'+b+'V'+hi+'H'+a+'V'+b+'H'+lo+'V'+a+'H'+a+'Z')}
+/* the same square with a pencil cut through it (edit your review): point at the bottom left, a slit before the end */
+function holePencil(n,r){var c=n/2,L=n*.64,h=n*.105,tl=n*.17,el=n*.11,g=n*.05,k=Math.SQRT1_2,lb=L-el-g,tx=c-k*L/2,ty=c+k*L/2;
+function P(u,v){return (tx+k*u+k*v).toFixed(2)+' '+(ty-k*u+k*v).toFixed(2)}
+return holeBox(n,r,'M'+P(0,0)+'L'+P(tl,h)+'L'+P(lb,h)+'L'+P(lb,-h)+'L'+P(tl,-h)+'Z'+'M'+P(lb+g,h)+'L'+P(L,h)+'L'+P(L,-h)+'L'+P(lb+g,-h)+'Z')}
 /* beside Logged / Not logged: a pencil to edit your review, or a + to log it */
 var TPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
 TPLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function tAct(id,what,ls){return id!=null?'<button type="button" class="tact"'+(ls?' data-lsedit="1"':' data-edit="'+esc(String(id))+'"')+' aria-label="Edit your review" title="Edit your review">'+TPEN+'</button>':
 '<button type="button" class="tact add"'+(ls?' data-lstile="1"':' data-tilenow="1"')+' aria-label="Log this '+(what||"song")+'" title="Log it">'+holePlus(22,6,4,6)+'</button>'}
 function songView(){var s=S.song,alb=s.type==="Album",what=alb?"album":"song",rs=songReviews(s),n=rs.length,avg=n?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/n:0,mine=S.user?rs.filter(function(r){return r.user===S.user&&!r.via})[0]||dupSong(s):null,gk=gKey(s),gOpen=S.sgOpen===gk,io=S.info[infoKey(s)];if(io)loadLoc(s,io);
-var btns=mine?'':'<div class="sbtns"><button type="button" class="logp" id="srev" aria-label="Log this '+what+'" title="Log this '+what+'">'+holePlus(42,10,4,11)+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):'')+'</div>',
+var btns='<div class="sbtns">'+(mine?'<button type="button" class="logp" data-edit="'+esc(String(mine.id))+'" aria-label="Edit your review" title="Edit your review">'+holePencil(42,10)+'</button>':
+'<button type="button" class="logp" id="srev" aria-label="Log this '+what+'" title="Log this '+what+'">'+holePlus(42,10,4,11)+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):''))+'</div>',
 rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="snum">'+avg.toFixed(2)+'</span><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="Average '+avg.toFixed(2)+' out of 5"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p>'+btns+'</div>'+distHTML()+'</div>'
 :'<div class="srate none"><span class="noyet">No ratings yet</span></div><p class="meta scount">Be the first to log this '+what+'.</p>'+btns;
 return '<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button>'+
