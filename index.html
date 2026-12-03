@@ -1148,7 +1148,6 @@ button.orb:hover,button.orb:focus-visible{border-color:var(--pop);color:var(--po
 .prof.ig .igs.igv b{font-size:16px}.prof.ig .igv>li,.prof.ig .igv>li>span,.prof.ig .igv .fdd,.prof.ig .igv .fddb>span{font-size:13px}}
 /* ---- profile box (pv2) ---- */
 .prof.ig.pv2{--pfs:120px;align-items:stretch;gap:22px 28px;padding:22px 24px;border-radius:20px}
-.prof.ig.pv2.own{padding-bottom:76px}
 .prof.ig.pv2 .pm2{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-self:center}
 .prof.ig.pv2 .phd{display:flex;align-items:center;gap:18px}
 .prof.ig.pv2 .pfpb{flex:none;display:block;width:var(--pfs);height:var(--pfs);padding:0;border:0;border-radius:50%;background:none;cursor:default}
@@ -1159,17 +1158,20 @@ button.orb:hover,button.orb:focus-visible{border-color:var(--pop);color:var(--po
 .prof.ig.pv2 .pid{display:grid;grid-template-rows:1fr 1fr;height:var(--pfs);min-width:0}
 .prof.ig.pv2 .pnm2{align-self:end;margin:0 0 4px;font-size:28px;font-weight:600;line-height:1.1;letter-spacing:-.01em;overflow-wrap:anywhere}
 .prof.ig.pv2 .ige2{align-self:start;margin:4px 0 0;font-size:14px;color:var(--mute);opacity:.8}
-.prof.ig.pv2 .pcl{display:grid;grid-template-columns:repeat(2,max-content);column-gap:44px;margin-top:20px}
+/* the two columns share their rows (three each, filled down the left then the right), so each line sits level with its neighbour */
+.prof.ig.pv2 .pcl{display:grid;grid-template-rows:repeat(3,auto);grid-auto-flow:column;grid-auto-columns:max-content;column-gap:44px;row-gap:12px;align-items:center;margin-top:20px}
+.prof.ig.pv2 .pcl>.igs.igv{display:contents}
 .prof.ig.pv2 .igs.igv{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:0;padding:0;list-style:none}
 .prof.ig.pv2 .igv>li,.prof.ig.pv2 .igv>li>span,.prof.ig.pv2 .igv .fdd,.prof.ig.pv2 .igv .fddb>span{font-size:15px}
 .prof.ig.pv2 .igs.igv b{font-size:20px;margin-right:6px}
 .prof.ig.pv2 .pfol{display:flex;align-items:center;gap:8px;margin-top:2px}
 .prof.ig.pv2 .pfol .btn{margin:0;border-radius:999px;padding:6px 16px}
 .prof.ig.pv2 .mosw{align-self:center}
-.prof.ig.pv2 .pedit{position:absolute;left:24px;bottom:20px}
+.prof.ig.pv2 .pedit{width:28px;height:28px;border-radius:8px;margin-left:-2px}
+.prof.ig.pv2 .pedit svg{width:14px;height:14px}
 @media (max-width:840px){.prof.ig.pv2 .pm2{flex-basis:100%}}
-@media (max-width:520px){.prof.ig.pv2{--pfs:88px;padding:16px 16px 18px;gap:16px}.prof.ig.pv2.own{padding-bottom:66px}.prof.ig.pv2 .phd{gap:14px}.prof.ig.pv2 .pnm2{font-size:22px}.prof.ig.pv2 .ige2{font-size:13px}
-.prof.ig.pv2 .pcl{column-gap:26px;margin-top:16px}.prof.ig.pv2 .igs.igv{gap:10px}.prof.ig.pv2 .igv>li,.prof.ig.pv2 .igv>li>span,.prof.ig.pv2 .igv .fdd,.prof.ig.pv2 .igv .fddb>span{font-size:13.5px}.prof.ig.pv2 .igs.igv b{font-size:17px}.prof.ig.pv2 .pedit{left:16px;bottom:16px}}
+@media (max-width:520px){.prof.ig.pv2{--pfs:88px;padding:16px 16px 18px;gap:16px}.prof.ig.pv2 .phd{gap:14px}.prof.ig.pv2 .pnm2{font-size:22px}.prof.ig.pv2 .ige2{font-size:13px}
+.prof.ig.pv2 .pcl{column-gap:26px;row-gap:10px;margin-top:16px}.prof.ig.pv2 .igv>li,.prof.ig.pv2 .igv>li>span,.prof.ig.pv2 .igv .fdd,.prof.ig.pv2 .igv .fddb>span{font-size:13.5px}.prof.ig.pv2 .igs.igv b{font-size:17px}}
 /* a picture, big */
 .pfz{position:fixed;inset:0;z-index:2147483100;display:grid;place-items:center;background:rgba(6,6,12,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:zoom-out;animation:pfzin .22s ease-out}
 .pfz img{width:min(520px,82vw,78vh);aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 30px 80px rgba(0,0,0,.55);animation:pfzimg .32s cubic-bezier(.3,.7,.4,1.2)}
@@ -2625,9 +2627,9 @@ function profHTML(n,a,own){var rs=S.reviews.filter(function(r){return r.user===n
 pic=a&&okPic(a.pic),av=avatar(a,"big");
 return '<section class="prof ig pv2'+(own?' own':'')+'"><div class="pm2"><div class="phd">'+(pic?'<button type="button" class="pfpb" data-pfp="'+esc(n)+'" aria-label="See '+esc(own?"your":n+"’s")+' picture bigger" title="See it bigger">'+av+'</button>':'<span class="pfpb">'+av+'</span>')+
 '<div class="pid"><h2 class="pnm2">'+esc(n)+'</h2>'+estD(a)+'</div></div>'+
-'<div class="pcl"><ul class="igs igv pc1"><li class="fls">'+ddHTML("fl",fll.length,fll)+'</li><li class="fgs">'+ddHTML("fg",fgl.length,fgl)+'</li>'+(!own&&n!==S.user&&S.user?'<li class="pfol">'+folBtn(n)+'</li>':'')+'</ul>'+
+'<div class="pcl"><ul class="igs igv pc1"><li class="fls">'+ddHTML("fl",fll.length,fll)+'</li><li class="fgs">'+ddHTML("fg",fgl.length,fgl)+'</li>'+(own?'<li class="pedl"><button type="button" class="skb pedit" id="edprof" aria-label="Edit profile" title="Edit profile">'+SKI.pen+'</button></li>':n!==S.user&&S.user?'<li class="pfol">'+folBtn(n)+'</li>':'<li class="pnone" aria-hidden="true"></li>')+'</ul>'+
 '<ul class="igs igv pc2"><li><span><b>'+rv+'</b> '+(rv===1?"review":"reviews")+'</span></li><li><span><b>'+numS(lk)+'</b> '+(lk===1?"like":"likes")+'</span></li>'+gnLi(n)+'</ul></div></div>'+
-mosaicHTML(n,own)+(own?'<button type="button" class="skb pedit" id="edprof" aria-label="Edit profile" title="Edit profile">'+SKI.pen+'</button>':'')+'</section>'}
+mosaicHTML(n,own)+'</section>'}
 /* when they joined, as Est. dd/mm/yyyy */
 function estD(a){if(!a||!a.created)return "";var d=new Date(a.created);if(isNaN(d))return "";return '<p class="ige2">Est. '+d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"})+'</p>'}
 /* someone's picture, big, over the page; a click anywhere (or Esc) puts it away */
