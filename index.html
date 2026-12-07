@@ -416,6 +416,19 @@ dialog::backdrop{background:rgba(10,12,20,.55)}
 .rnw:hover .rnq,.rnw:focus-within .rnq,.rnq[aria-expanded="true"]{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 .rntip{position:absolute;left:50%;bottom:calc(100% + 26px);z-index:30;width:max-content;max-width:240px;padding:8px 11px;border:1px solid rgba(93,255,155,.45);border-radius:12px;background:var(--surface);color:var(--ink);font-size:12.5px;line-height:1.35;transform:translateX(-50%);box-shadow:0 10px 26px rgba(0,0,0,.35);animation:rdpop .2s ease-out}
 .rntip[hidden]{display:none}
+/* the orbiting ? (see rnOrbHTML): the wrapper squashes the circle into an ellipse, the inner part turns once a minute, and the ?
+   turns back and unsquashes so it always reads upright */
+.rnorb{position:absolute;left:50%;top:50%;width:0;height:0;z-index:4;pointer-events:none;transform:scaleY(var(--e,.5))}
+.rnorb>i{position:absolute;left:0;top:0;width:0;height:0;animation:rnspin 60s linear infinite;animation-delay:var(--d,0s)}
+.rnoq,.rnq2{display:grid;place-items:center;width:18px;height:18px;padding:0;border:1px solid rgba(98,255,158,.75);border-radius:50%;background:rgba(6,28,16,.45);color:#62ff9e;font:600 11px/1 "Montserrat",sans-serif;cursor:pointer;box-shadow:0 0 8px rgba(98,255,158,.55),inset 0 0 4px rgba(98,255,158,.25);text-shadow:0 0 6px rgba(98,255,158,.85);-webkit-text-stroke:0;transition:box-shadow .2s,background-color .2s}
+.rnoq{position:absolute;left:var(--rx,60px);top:0;margin:-9px 0 0 -9px;pointer-events:auto;animation:rnspinq 60s linear infinite;animation-delay:var(--d,0s)}
+.rnoq:hover,.rnq2:hover,.rnoq[aria-expanded="true"],.rnq2[aria-expanded="true"]{background:rgba(98,255,158,.18);box-shadow:0 0 12px rgba(98,255,158,.85)}
+@keyframes rnspin{to{transform:rotate(360deg)}}
+@keyframes rnspinq{from{transform:rotate(0deg) scaleY(var(--ie,2))}to{transform:rotate(-360deg) scaleY(var(--ie,2))}}
+.rnorb.paused>i,.rnorb.paused .rnoq{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.rnorb>i,.rnoq{animation-play-state:paused}}
+.rnq2{flex:none;align-self:center;margin-left:8px}
+.rntf{position:fixed;z-index:2147483200;max-width:240px;padding:8px 11px;border:1px solid rgba(98,255,158,.5);border-radius:12px;background:var(--surface);color:var(--ink);font-size:12.5px;line-height:1.35;box-shadow:0 0 14px rgba(98,255,158,.25),0 10px 26px rgba(0,0,0,.35);animation:rdpop .18s ease-out;pointer-events:none}
 /* a rename: what they think it should have been called, in glowing green letters wherever it shows */
 .rn,textarea.rn{color:#62ff9e!important;-webkit-text-fill-color:#62ff9e;text-shadow:0 0 6px rgba(98,255,158,.7),0 0 18px rgba(98,255,158,.4)}
 /* the + search's recent searches */
@@ -2065,6 +2078,27 @@ if(!on&&mosOf(S.user).length>=MOSN){toast(full);return}
 S.mos[k]=on?mosOf(S.user).filter(function(x){return mosKey(x)!==mosKey(s)}):mosOf(S.user).concat([mosItem(s)]);if(done)done();
 (on?api.untile(s):api.tile(s)).then(function(r){if(r&&r.error){toast(r.error==="full"?full:r.error);if(done)done();return}
 toast(on?"Taken out of your "+mn+" mosaic":"Tiled into your "+mn+" mosaic");if(done)done()}).catch(function(){toast("Couldn't save that. Try again.");if(done)done()})}
+/* a rename's ?: a small green ? that circles the green words very slowly (once a minute, from a random point), round an ellipse that
+   fits them. Click it and it stops where it is and says what the glow means; click again (or anywhere) and it carries on */
+var RNTXT="Green glow indicates a rename idea.";
+function rnOrbHTML(){return '<span class="rnorb" style="--d:-'+(Math.random()*60).toFixed(2)+'s"><i><button type="button" class="rnoq" aria-label="What does the green glow mean?" aria-expanded="false">?</button></i></span>'}
+/* each one sized and centred on its words (after the words are laid out) */
+function rnOrbs(root){(root||document).querySelectorAll(".rnorb").forEach(function(o){var p=o.previousElementSibling,cb=o.offsetParent;if(!p||!cb||!p.offsetWidth)return;
+var rg=document.createRange();rg.selectNodeContents(p);var tr=rg.getBoundingClientRect(),cr=cb.getBoundingClientRect();if(!tr.width)tr=p.getBoundingClientRect();
+var cw=cb.clientWidth,rx=Math.min(tr.width/2+16,cw/2+4),ry=tr.height/2+13,e=Math.max(.2,Math.min(1.5,ry/rx));
+o.style.left=Math.round(tr.left-cr.left-cb.clientLeft+tr.width/2)+"px";o.style.top=Math.round(tr.top-cr.top-cb.clientTop+tr.height/2)+"px";
+o.style.setProperty("--rx",rx.toFixed(1)+"px");o.style.setProperty("--e",e.toFixed(4));o.style.setProperty("--ie",(1/e).toFixed(4))})}
+/* a small green note by a ? (fixed to the screen so a tile's edge can't cut it off); closing it calls back */
+var RNT=null;
+function rnTip(btn,txt,onClose){rnTipClose();var t=document.createElement("div");t.className="rntf";t.setAttribute("role","tooltip");t.textContent=txt;document.body.appendChild(t);
+var b=btn.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight,x=Math.max(8,Math.min(innerWidth-w-8,b.left+b.width/2-w/2)),y=b.top-h-10<8?b.bottom+10:b.top-h-10;
+t.style.left=x+"px";t.style.top=y+"px";btn.setAttribute("aria-expanded","true");RNT={t:t,b:btn,c:onClose}}
+function rnTipClose(){if(!RNT)return;var r=RNT;RNT=null;r.t.remove();r.b.setAttribute("aria-expanded","false");if(r.c)r.c()}
+document.addEventListener("click",function(e){var q=e.target.closest&&e.target.closest(".rnoq,.rnq2");
+if(q){e.preventDefault();e.stopPropagation();var was=RNT&&RNT.b===q;rnTipClose();if(was)return;var o=q.closest(".rnorb");if(o)o.classList.add("paused");rnTip(q,RNTXT,function(){if(o)o.classList.remove("paused")});return}
+if(RNT)rnTipClose()},true);
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&RNT)rnTipClose()});
+addEventListener("scroll",function(){if(RNT)rnTipClose()},{passive:true,capture:true});
 /* the review tiles' tile buttons, brought up to date in place (every card of that song) */
 function actTilePaint(){var mn=monthName();document.querySelectorAll("[data-actfav]").forEach(function(b){var r=revOf(b.dataset.actfav);if(!r)return;var on=mosHas(revSong(r));b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
 b.setAttribute("aria-label",on?"Tiled: take it out of your "+mn+" mosaic":"Tile it into your "+mn+" mosaic");b.title=on?"Tiled into your "+mn+" mosaic":"Tile it"})}
@@ -2932,7 +2966,7 @@ if(sd)return sd.map(sdRowHTML).join("");
 var nc=!!sd;
 return l.map(function(r,i){var rb=rateBox(r,!nc),
 hd=(r.via?'<div class="meta via">↻ '+esc(r.via)+' reposted</div>':'')+(nc?rb:'<h3><a class="tlink" href="#" data-info="rv:'+esc(r.id)+'">'+esc(r.title)+'</a></h3><div class="meta rar'+(r.type==="Album"?' ra"><span class="ran">'+esc(r.artist)+'</span><span class="albg"><span class="tag alb">Album</span>'+(r.tracks&&r.tracks.length?tddHTML(r):'')+'</span>':'">'+esc(r.artist))+'</div>'),
-tx=r.text?'<p class="rtx'+(r.rename?' rn" title="A rename: what they think it should have been called':'')+'">'+esc(r.text)+'</p>':'',
+tx=r.text?'<p class="rtx'+(r.rename?' rn" title="A rename: what they think it should have been called':'')+'">'+esc(r.text)+'</p>'+(r.rename?rnOrbHTML():''):'',
 ft=(r.user===S.user&&!r.via?'<div class="row"><button class="btn ghost sm" data-edit="'+r.id+'">Edit</button><button class="btn ghost sm" data-del="'+r.id+'">Delete</button></div>':'')+actsHTML(r)+footHTML(r,!nc);
 return '<article class="rev'+(nc?' nocv':'')+'" data-revid="'+esc(String(r.id))+'" style="--h:'+hue(r.title+r.artist)+'">'+glowHTML(r)+(nc?'':'<div class="rl">'+covBtn(r)+rb+'</div>')+'<div class="rc">'+(nc?hd+tx+ft:'<span class="tr">'+earHTML(r,null,1)+penBtn(r)+'</span><div class="rch">'+hd+'</div>'+tx+'<div class="rcf">'+ft+'<div class="rbt">'+earHTML(r,null,1)+penBtn(r)+'<span class="rbtd">'+esc(r.date)+'</span></div></div>')+'</div></article>'}).join("")}
 
@@ -3546,12 +3580,12 @@ var ws=ps.map(function(p){try{var l=Infinity,r=-Infinity,tw=document.createTreeW
 while((n=tw.nextNode())){re=/\S+/g;while((m=re.exec(n.data))){rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);rs=rg.getClientRects();
 for(i=0;i<rs.length;i++){if(rs[i].width<1)continue;if(rs[i].left<l)l=rs[i].left;if(rs[i].right>r)r=rs[i].right}}}return r>l?Math.ceil(r-l)+1:0}catch(e){return 0}});
 ps.forEach(function(p,i){if(ws[i])p.style.width=ws[i]+"px"})}
-window.addEventListener("resize",function(){clearTimeout(fitT);fitT=setTimeout(function(){fitReviews();fitLife();wireDist();lsCy();[].forEach.call(document.querySelectorAll(".lsgc"),genLayout)},120)});
+window.addEventListener("resize",function(){clearTimeout(fitT);fitT=setTimeout(function(){fitReviews();rnOrbs();fitLife();wireDist();lsCy();[].forEach.call(document.querySelectorAll(".lsgc"),genLayout)},120)});
 try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitReviews)}catch(e){}
 /* the lifetime mosaic, as big as it can be with every tile on screen at once */
 function fitLife(){var g=document.getElementById("lgrid");document.documentElement.classList.toggle("lifeon",S.tab==="life");if(!g)return;var c=+g.style.getPropertyValue("--c")||8,r=Math.ceil(g.children.length/c),gap=parseFloat(getComputedStyle(g).columnGap)||0,
 H=window.innerHeight-(g.getBoundingClientRect().top+(window.scrollY||0))-16,t=Math.floor(Math.min(96,(g.clientWidth-(c-1)*gap)/c,(H-(r-1)*gap)/r));g.style.setProperty("--t",Math.max(8,t)+"px")}
-function bind(){paintSoft();fitReviews();fitLife();wireExtras();if(CLIPA&&!document.getElementById("clp"))clipStop();
+function bind(){paintSoft();fitReviews();rnOrbs();fitLife();wireExtras();if(CLIPA&&!document.getElementById("clp"))clipStop();
 document.querySelectorAll("[data-setplat]").forEach(function(b){b.onclick=function(){closeEar();openPlatDlg()}});
 var edp=$("#edpl");if(edp)edp.onclick=openPlatDlg;
 document.querySelectorAll("[data-pfp]").forEach(function(b){b.onclick=function(){pfpZoom(b.dataset.pfp)}});
@@ -3634,7 +3668,7 @@ var UPI='<svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="curre
 if(!host)d.className="rvd";
 d.innerHTML='<form id="rf" method="dialog" class="rvgrid">'+(host?'':'<h2 class="rvh" style="font-size:20px">'+(r?"Edit review":"Log")+'</h2>')+'<div id="sel" class="rvl"></div><div class="rvr">'+
 '<div class="rrw"><div class="rrow"><div class="rate" role="group" aria-labelledby="rl"></div><label id="rl" class="rlab">Rating</label></div></div>'+
-'<div class="txh"><label for="tx" id="txl">Your thoughts</label><span class="rnw"><button type="button" class="rnq" id="rnq" aria-label="What does rename do?" aria-expanded="false">?</button><button type="button" class="rnb" id="rnb" aria-pressed="false" title="Log a rename instead">rename?</button><span class="rntip" id="rntip" role="tooltip" hidden>Select rename to log what you think this song should have been named</span></span></div><textarea id="tx" rows="2" maxlength="120" placeholder="Five words or fewer" aria-describedby="wc">'+(r?esc(r.text):"")+'</textarea><p class="meta wc" id="wc" aria-live="polite"></p><div id="clpa"></div>'+
+'<div class="txh"><label for="tx" id="txl">Your thoughts</label><span class="rnw"><button type="button" class="rnq" id="rnq" aria-label="What does rename do?" aria-expanded="false">?</button><button type="button" class="rnb" id="rnb" aria-pressed="false" title="Log a rename instead">rename?</button><button type="button" class="rnq2" aria-label="What does the green glow mean?" aria-expanded="false">?</button><span class="rntip" id="rntip" role="tooltip" hidden>Select rename to log what you think this song should have been named</span></span></div><textarea id="tx" rows="2" maxlength="120" placeholder="Five words or fewer" aria-describedby="wc">'+(r?esc(r.text):"")+'</textarea><p class="meta wc" id="wc" aria-live="polite"></p><div id="clpa"></div>'+
 '<p class="err" id="re" role="alert"></p><div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px">'+(r&&!host?'<button type="button" class="linkbtn rdel" id="rdl">Delete review</button>':'')+'<button type="button" class="btn ghost" id="cx">Cancel</button><button class="btn" id="sv" value="x">'+(r?"Save changes":"Log")+'</button></div></div><div class="trk" id="trk" hidden></div></form>';
 function err(t){$("#re",d).textContent=t;var e2=$("#re2",d);if(e2)e2.textContent=t}
 function dupNote(x){[$("#re",d),$("#re2",d)].forEach(function(e){if(!e)return;e.innerHTML='You’ve already reviewed this '+(x&&x.type==="Album"?"album":"song")+'. <button type="button" class="linkbtn" data-dupe="1">Edit that review</button>';
@@ -4355,7 +4389,7 @@ return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.ti
 '<div class="lsbg" aria-hidden="true"><canvas class="soft" width="48" height="48" data-soft="'+esc(r.art)+'" data-blur="2.4"></canvas></div>'+
 '<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p>'+
 '<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars'+(v>=5?' s5':'')+'" style="--p:'+starPct(v)+'%">'+(v>=5?'<i></i><i></i><i></i><i></i><i></i>':'')+'</span><b>'+v.toFixed(1)+'</b></div>'+
-(r.text?'<p class="lsq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</p>':'')+'</div>'+
+(r.text?'<p class="lsq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</p>'+(r.rename?rnOrbHTML():''):'')+'</div>'+
 '<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div><span class="lsst" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div><div class="lspb" aria-hidden="true"><i></i></div>'+
 '<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve logged this"':' not" title="You haven’t logged this yet"')+'><i aria-hidden="true"></i>'+(done?'Logged':'Not logged')+'</p>'+(done?tAct(1,what,1):'')+'</div></div>'+
 '<div class="lsmeta"><h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p><p class="lstn" hidden></p>'+
@@ -4413,7 +4447,7 @@ var nx=L.items[i+1];if(nx)prevFor(revSong(nx),nx)}
    current state, and run the rest: the comments sheet, the genre panel (phones open it as a sheet) and the Tile button */
 function lsCy(){if(!LS)return;[].forEach.call(LS.list.querySelectorAll(".lss"),function(x){var c=x.querySelector(".lscv");if(!c)return;
 var ct=c.offsetTop,cy=ct+c.offsetWidth/2,g=x.querySelector(".lsact:not(.lsal)"),gl=x.querySelector(".lsal"),e=x.querySelector(".lsear"),gh=g?g.offsetHeight:0,eh=e?e.offsetHeight:0,gt=Math.round(Math.max(ct+c.offsetWidth-gh,ct+(eh?eh+12:0)));
-x.style.setProperty("--ct",ct+"px");x.style.setProperty("--cy",Math.round(cy)+"px");x.style.setProperty("--gt",gt+"px");x.style.setProperty("--gl",(gt+gh-(gl?gl.offsetHeight:0))+"px")})}
+x.style.setProperty("--ct",ct+"px");x.style.setProperty("--cy",Math.round(cy)+"px");rnOrbs(x);x.style.setProperty("--gt",gt+"px");x.style.setProperty("--gl",(gt+gh-(gl?gl.offsetHeight:0))+"px")})}
 /* turns the cover over (a random way each time, like the home page tiles) to show the details on its back */
 function lsFlip(x,on,force){var f=x.querySelector(".lscf"),cv=f&&f.querySelector(".cvi"),r=LS&&LS.items[+x.getAttribute("data-i")];if(!cv||!r)return false;
 if(f.classList.contains("on")===on)return true;if(!force&&f._ft&&Date.now()-f._ft<560)return false;
