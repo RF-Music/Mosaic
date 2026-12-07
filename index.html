@@ -642,6 +642,7 @@ header.top h2{margin-right:10px}
 .act:active:not(:disabled){transform:scale(.92)}
 .act:disabled{opacity:.4;cursor:not-allowed}
 .act.on{color:var(--pop)}
+.act.tlb.on svg rect{fill:currentColor;fill-opacity:.35}
 .act[data-rp].on{color:var(--teal)}
 .act[data-like].on svg{fill:currentColor}
 .act:has(>.inf){position:relative}.act>.inf{position:absolute;left:calc(100% - 8px);top:0;font-size:12px;line-height:1;font-weight:600;pointer-events:none}
@@ -1546,8 +1547,8 @@ canvas.soft.now{transition:none}
 .cols2 .rev:not(.nocv) .rch{padding-right:30px}
 .cols2 .rev:not(.nocv) .rch>h3{font-size:16px;line-height:1.25}
 .cols2 .rev:not(.nocv) .rc>p{justify-self:center;max-width:100%;padding:6px 0;text-align:left;text-wrap:balance}
-.cols2 .rev:not(.nocv) .rcf>.acts{margin:0 -5px 0 0;padding-top:0;justify-content:flex-end;gap:1px}
-.cols2 .rev:not(.nocv) .act{padding:5px}
+.cols2 .rev:not(.nocv) .rcf>.acts{margin:0 -4px 0 0;padding-top:0;justify-content:flex-end;flex-wrap:nowrap;gap:0}
+.cols2 .rev:not(.nocv) .act{padding:5px 3.5px}
 .cols2 .rev:not(.nocv) .act.later{margin-left:0}
 }
 /* sign-in page: a full-screen mosaic of review artwork; a couple of tiles turn over every second.
@@ -2064,6 +2065,9 @@ if(!on&&mosOf(S.user).length>=MOSN){toast(full);return}
 S.mos[k]=on?mosOf(S.user).filter(function(x){return mosKey(x)!==mosKey(s)}):mosOf(S.user).concat([mosItem(s)]);if(done)done();
 (on?api.untile(s):api.tile(s)).then(function(r){if(r&&r.error){toast(r.error==="full"?full:r.error);if(done)done();return}
 toast(on?"Taken out of your "+mn+" mosaic":"Tiled into your "+mn+" mosaic");if(done)done()}).catch(function(){toast("Couldn't save that. Try again.");if(done)done()})}
+/* the review tiles' tile buttons, brought up to date in place (every card of that song) */
+function actTilePaint(){var mn=monthName();document.querySelectorAll("[data-actfav]").forEach(function(b){var r=revOf(b.dataset.actfav);if(!r)return;var on=mosHas(revSong(r));b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
+b.setAttribute("aria-label",on?"Tiled: take it out of your "+mn+" mosaic":"Tile it into your "+mn+" mosaic");b.title=on?"Tiled into your "+mn+" mosaic":"Tile it"})}
 /* recent searches, per user, newest first */
 function recentStore(k){var o=store.get(k||"ln_recent",{});return o&&typeof o==="object"&&!Array.isArray(o)?o:{}}
 function recents(k){var l=recentStore(k)["u:"+S.user];return Array.isArray(l)?l.filter(function(x){return typeof x==="string"&&x}).slice(0,10):[]}
@@ -2940,6 +2944,7 @@ bm:'<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'};
 function ico(k){return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[k]+'</svg>'}
 function actsHTML(r){var id=r.id,lk=S.likes[id]||[],rp=S.reposts[id]||[],cm=S.comments[id]||[],liked=lk.indexOf(S.user)>-1,reposted=rp.indexOf(S.user)>-1,own=r.user===S.user;
 var h='<div class="acts">';
+if(S.user&&S.mosOK){var tl=mosHas(revSong(r)),mn=monthName();h+='<button type="button" class="act tlb'+(tl?' on':'')+'" data-actfav="'+id+'" aria-pressed="'+tl+'" aria-label="'+(tl?'Tiled: take it out of your '+mn+' mosaic':'Tile it into your '+mn+' mosaic')+'" title="'+(tl?'Tiled into your '+mn+' mosaic':'Tile it')+'"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></button>'}
 if(S.social){
 h+='<button type="button" class="act'+(liked?' on':'')+'" data-like="'+id+'" aria-pressed="'+liked+'" aria-label="Like">'+ico("like")+(likeN(id)?cntS(likeN(id)):'')+'</button>';
 h+='<button type="button" class="act'+(S.cm[id]?' on':'')+'" data-cmt="'+id+'" aria-expanded="'+!!S.cm[id]+'" aria-label="Comments">'+ico("cmt")+(cmN(id)?cntS(cmN(id)):'')+'</button>';
@@ -3569,6 +3574,7 @@ document.querySelectorAll("[data-life]").forEach(function(b){b.onclick=function(
 bindMos();
 document.querySelectorAll("[data-alb]").forEach(function(b){b.onclick=function(){var s=S.song,o=S.info[infoKey(s)]||{};if(o.albumId&&o.album)openSong({title:o.album,artist:o.albumArtist||s.artist,type:"Album",art:s.art||"",tid:o.albumId,album:o.year||""})}});
 document.querySelectorAll("[data-tilefav]").forEach(function(b){b.onclick=function(){tileToggle(S.song,appView)}});
+document.querySelectorAll("[data-actfav]").forEach(function(b){b.onclick=function(e){e.stopPropagation();var r=revOf(b.dataset.actfav);if(r)tileToggle(revSong(r),actTilePaint)}});
 document.querySelectorAll("#srev,[data-tilenow]").forEach(function(b){b.onclick=function(){var s=S.song;if(!s)return;toLog({title:s.title,artist:s.artist,art:s.art||"",tid:s.tid||null,type:s.type,demo:!!s.demo})}});
 var slb=$("#slater");if(slb)slb.onclick=function(){toggleLater(S.song,function(){syncSongLater();refreshList()})};
 document.querySelectorAll("[data-sfind]").forEach(function(b){b.onclick=function(){var a=b.dataset.sfind;if(S.stile){var ti=$("#tsq");if(ti)ti.value=a;swTap("songs");tileFind(a)}else doSearch(a)}});
