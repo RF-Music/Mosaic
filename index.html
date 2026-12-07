@@ -2017,6 +2017,48 @@ nav button[aria-current="true"]{border-bottom-color:var(--pop)}
 .rntag:hover,.rntag:focus-visible,.rntag[aria-expanded="true"]{opacity:1;border-color:#7ee8a8}
 .rnq2{border-width:.75px;box-shadow:none;text-shadow:none;color:#7ee8a8;border-color:rgba(126,232,168,.55)}
 :root[data-theme="light"] .rnq2{color:#16894a;border-color:rgba(22,137,74,.5)}
+
+/* ==== glass, in the spirit of Apple's Liquid Glass: see-through panels that blur what's under them, a bright rim along the top edge
+   and a soft sheen; capsule-shaped controls; a floating frosted bar the page slides under; the open tab in a glass pill ==== */
+:root{--gl:rgba(255,255,255,.5);--gl2:rgba(252,253,244,.74);--glbar:rgba(250,251,238,.62);--glbd:rgba(48,52,12,.12);--glhi:rgba(255,255,255,.95);
+--glsheen:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 60%);--glsh:0 14px 34px -18px rgba(48,52,12,.38);--glblur:blur(22px) saturate(170%)}
+:root[data-theme="dark"]{--gl:rgba(255,255,255,.05);--gl2:rgba(28,27,34,.64);--glbar:rgba(16,15,20,.56);--glbd:rgba(255,255,255,.12);--glhi:rgba(255,255,255,.15);
+--glsheen:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,0,.8)}
+:root[data-theme="nice"]{--gl:rgba(160,180,255,.06);--gl2:rgba(10,18,62,.6);--glbar:rgba(4,10,42,.55);--glbd:rgba(190,205,255,.15);--glhi:rgba(215,225,255,.17);
+--glsheen:linear-gradient(180deg,rgba(200,215,255,.08),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,12,.85)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--gl:rgba(255,255,255,.05);--gl2:rgba(28,27,34,.64);--glbar:rgba(16,15,20,.56);--glbd:rgba(255,255,255,.12);--glhi:rgba(255,255,255,.15);--glsheen:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,0,.8)}}
+/* the bar: floats at the top and stays there; what scrolls under it shows through, blurred (the frosting is on a layer behind the bar,
+   so its menus can frost the page too) */
+header.top{position:sticky;top:10px;z-index:45;isolation:isolate;margin:0 -12px 18px;padding:8px 12px}
+header.top::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:24px;background:var(--glbar);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border:1px solid var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh);pointer-events:none}
+@media (max-width:700px){header.top{position:relative;top:auto}}
+nav button{padding:6px 12px;margin:0 1px;border-bottom:0;border-radius:999px;transition:background-color .25s,box-shadow .25s,color .2s}
+nav button:hover{background:color-mix(in srgb,var(--gl) 60%,transparent)}
+nav button[aria-current="true"]{background:var(--gl);background-image:var(--glsheen);border-bottom:0;box-shadow:inset 0 1px 0 var(--glhi),0 0 0 1px var(--glbd),0 4px 12px -6px rgba(0,0,0,.4)}
+/* panels */
+.card,.prof,dl{background-color:var(--gl);background-image:var(--glsheen);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh)}
+#rvhost.card{-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur)}
+/* things that float over the page: menus, pop-overs, boxes, notes, toasts */
+.menu .box,.ibw .pop,dialog,.rntf,.toast{background-color:var(--gl2);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border:1px solid var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),0 26px 60px -22px rgba(0,0,0,.6)}
+.toast{color:var(--ink);border-radius:999px;padding:10px 18px}
+dialog::backdrop{background:rgba(8,10,18,.3);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+/* controls: capsules of glass */
+.ib,.me{background-color:var(--gl);border-color:var(--glbd);border-radius:999px;box-shadow:inset 0 1px 0 var(--glhi)}
+.me{padding:3px 12px 3px 3px}
+.tools select,.lay{background-color:var(--gl);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi)}
+.tools select{border-radius:999px;padding-left:16px}
+.lay,.layb{border-radius:999px}
+input:not([type=search]):not([type=checkbox]):not([type=range]):not([type=file]),textarea,select{background-color:var(--gl);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi)}
+.btn,.btn.sm{border-radius:999px}
+.btn.ghost{background-color:var(--gl);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi)}
+.btn:not(.ghost):not(.pop):not(.fp):not(.ink),.btn.ink{background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 55%),linear-gradient(135deg,#7a5cf5,#c04fd8);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px -10px rgba(122,92,245,.65)}
+.skb{background-color:var(--gl);box-shadow:inset 0 1px 0 var(--glhi)}
+.skb:hover,.skb:focus-visible{box-shadow:inset 0 1px 0 var(--glhi),0 6px 14px -10px rgba(0,0,0,.5)}
+/* review tiles: the artwork glow behind them gets the glass rim and sheen */
+.glow{border-radius:inherit}
+.glow::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(165deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 32%,rgba(255,255,255,0) 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 0 0 1px rgba(255,255,255,.06)}
+/* Listen's round buttons: glass beads */
+.lsb svg{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.08),0 8px 18px -10px rgba(0,0,0,.6)}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or light from sunrise and evening from sunset where you are), so it never flashes the wrong one */
