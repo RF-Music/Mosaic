@@ -411,7 +411,7 @@ dialog::backdrop{background:rgba(10,12,20,.55)}
 .txh{display:flex;align-items:baseline;gap:12px}
 .rnw{position:relative;display:inline-flex;align-items:baseline}
 .rnb{padding:0;border:0;background:none;color:var(--mute);opacity:.55;font:inherit;font-size:13px;cursor:pointer;transition:color .2s,opacity .2s,text-shadow .25s}
-.rnw:hover .rnb,.rnb:focus-visible,.rnw.on .rnb{color:#5dff9b;opacity:1;text-shadow:0 0 6px rgba(93,255,155,.85),0 0 16px rgba(93,255,155,.5)}
+.rnb:hover,.rnb:focus-visible,.rnw.on .rnb{color:#5dff9b;opacity:1;text-shadow:0 0 6px rgba(93,255,155,.85),0 0 16px rgba(93,255,155,.5)}
 /* the orbiting ? (see rnOrbHTML): the wrapper squashes the circle into an ellipse, the inner part turns once a minute, and the ?
    turns back and unsquashes so it always reads upright */
 .rnorb{position:absolute;left:50%;top:50%;width:0;height:0;z-index:4;pointer-events:none;transform:scaleY(var(--e,.5))}
@@ -2087,8 +2087,9 @@ o.style.left=Math.round(tr.left-cr.left-cb.clientLeft+tr.width/2)+"px";o.style.t
 o.style.setProperty("--rx",rx.toFixed(1)+"px");o.style.setProperty("--e",e.toFixed(4));o.style.setProperty("--ie",(1/e).toFixed(4))})}
 /* a small green note by a ? (fixed to the screen so a tile's edge can't cut it off); closing it calls back */
 var RNT=null;
-function rnTip(btn,txt,onClose){rnTipClose();var t=document.createElement("div");t.className="rntf";t.setAttribute("role","tooltip");t.textContent=txt;document.body.appendChild(t);
+function rnTip(btn,txt,onClose){rnTipClose();var t=document.createElement("div"),dl=btn.closest("dialog[open]"),host=dl||document.body;t.className="rntf";t.setAttribute("role","tooltip");t.textContent=txt;host.appendChild(t);
 var b=btn.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight,x=Math.max(8,Math.min(innerWidth-w-8,b.left+b.width/2-w/2)),y=b.top-h-10<8?b.bottom+10:b.top-h-10;
+if(dl&&getComputedStyle(dl).transform!=="none"){var dr=dl.getBoundingClientRect();x-=dr.left;y-=dr.top}
 t.style.left=x+"px";t.style.top=y+"px";btn.setAttribute("aria-expanded","true");RNT={t:t,b:btn,c:onClose}}
 function rnTipClose(){if(!RNT)return;var r=RNT;RNT=null;r.t.remove();r.b.setAttribute("aria-expanded","false");if(r.c)r.c()}
 document.addEventListener("click",function(e){var q=e.target.closest&&e.target.closest(".rnoq,.rnq2");
