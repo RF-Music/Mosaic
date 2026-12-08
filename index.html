@@ -2119,6 +2119,9 @@ header.top #add.skb{width:36px;height:36px}
 .moscH>div{display:flex;flex-direction:column;min-width:0}
 .moscH .ulink{font-weight:600;font-size:15px;text-align:left}
 .mosc .mos{--ms:100%}
+/* a song's rating graph sits level with the rating beside it: from the top of the number down to the foot of the buttons, so it no
+   longer pushes the row taller (no gap above it, none under the buttons); on phones it stays below, as before */
+@media (min-width:521px){.srh2{align-items:stretch}.rdist{align-self:stretch;margin:0 6px 0 0}.rdc{flex:1 1 40px;min-height:0;height:auto;aspect-ratio:auto}}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or light from sunrise and evening from sunset where you are), so it never flashes the wrong one */
