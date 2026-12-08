@@ -2196,6 +2196,25 @@ dialog.mtd.mtdcard{width:min(420px,92vw);padding:0;border:0;background:none;box-
 /* the review search on profiles opens out from the middle, both ways, and stays centred (on phones it still fills the row once open) */
 .psbox{left:50%;transform:translateX(-50%)}
 @media (max-width:700px){.psr:focus-within .psbox,.psr.on .psbox{transform:none}}
+/* the + page: the search box, your recent searches and the hint in one column, all the same width and in the site's usual sizes;
+   the dial beside them on the right (on phones the column runs under both) */
+.page:has(>.swrow>.tsqw){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:24px;row-gap:14px;align-items:start}
+.page:has(>.swrow>.tsqw)>.swrow{display:contents}
+.page:has(>.swrow>.tsqw) .tsqw{grid-column:1;grid-row:1;align-self:center;width:100%;max-width:none}
+.page:has(>.swrow>.tsqw) .swdial{grid-column:2;grid-row:1/span 2}
+.page:has(>.swrow>.tsqw)>#sres{grid-column:1/-1}
+.page:has(>.swrow>.tsqw)>#sres:has(>.tsidle){grid-column:1;grid-row:2}
+.tsqw .tsq{height:50px;padding:0 16px 0 46px;border:1px solid var(--glbd);border-radius:16px;background-color:var(--glf);box-shadow:inset 0 1px 0 var(--glhi);font-size:16px;font-weight:500}
+.tsq::placeholder{font-weight:400;opacity:.75}
+.tsqp{left:16px;width:18px;height:18px}
+.tsq:focus{outline:none;border-color:var(--pop)}
+.tsidle{display:flex;flex-direction:column;gap:12px}
+.tsidle .trc{margin:0;gap:6px}
+.tsidle .trc .meta{margin:0 0 2px;font-size:12.5px;font-weight:500}
+.tsidle .trcq{height:44px;padding:0 14px;border-color:var(--glbd);background-color:var(--glf);box-shadow:inset 0 1px 0 var(--glhi);font-size:15px}
+.tshint{margin:0;font-size:13.5px;color:var(--mute)}
+.tsidle{grid-column:1/-1}
+@media (max-width:520px){.page:has(>.swrow>.tsqw){column-gap:10px}.page:has(>.swrow>.tsqw) .swdial{grid-row:1}.page:has(>.swrow>.tsqw)>#sres:has(>.tsidle){grid-column:1/-1;grid-row:2}}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
@@ -2335,8 +2354,8 @@ h+='<p class="meta mospl">Public until the month ends. Tap a tile for its song, 
 if(!names.length)return h+'<div class="empty">No one has tiled anything this month yet.</div></section>';
 return h+'<div class="mosg">'+names.map(function(n){var t=mosOf(n).slice(0,MOSN),rc=t.filter(function(x){return x.rid}).length;
 return '<article class="card mosc"><div class="moscH"><button type="button" class="avbtn" data-u="'+esc(n)+'" aria-label="'+esc(n)+'’s profile">'+avatar(acct(n))+'</button><div><button type="button" class="ulink" data-u="'+esc(n)+'">'+esc(n)+(n===S.user?' (you)':'')+'</button><span class="meta">'+pl(t.length,"tile")+(rc?' · '+pl(rc,"review"):'')+'</span></div></div>'+mosGridHTML(n,t,n+'’s '+mn+' mosaic')+'</article>'}).join("")+'</div></section>'}
-/* a rename's tag: a small still "rename" pill after the green words; tap it and it says what the glow means (rnOrbHTML, the old
-   orbiting ?, is no longer used) */
+/* a rename review: its words in green, and a small green ? that orbits them once a minute; tap it and it stops to say what the
+   green means (rnOrbHTML, sized round the words by rnOrbs) */
 var RNTXT="Green glow indicates a rename idea.";
 function rnTagHTML(){return ' <button type="button" class="rntag" aria-label="What does the green glow mean?" aria-expanded="false">rename</button>'}
 function rnOrbHTML(){return '<span class="rnorb" style="--d:-'+(Math.random()*60).toFixed(2)+'s"><i><button type="button" class="rnoq" aria-label="What does the green glow mean?" aria-expanded="false">?</button></i></span>'}
@@ -2353,7 +2372,7 @@ var b=btn.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight,x=Math.max(8,
 if(dl&&getComputedStyle(dl).transform!=="none"){var dr=dl.getBoundingClientRect();x-=dr.left;y-=dr.top}
 t.style.left=x+"px";t.style.top=y+"px";btn.setAttribute("aria-expanded","true");RNT={t:t,b:btn,c:onClose}}
 function rnTipClose(){if(!RNT)return;var r=RNT;RNT=null;r.t.remove();r.b.setAttribute("aria-expanded","false");if(r.c)r.c()}
-document.addEventListener("click",function(e){var q=e.target.closest&&e.target.closest(".rntag,.rnq2");
+document.addEventListener("click",function(e){var q=e.target.closest&&e.target.closest(".rntag,.rnq2,.rnoq");
 if(q){e.preventDefault();e.stopPropagation();var was=RNT&&RNT.b===q;rnTipClose();if(was)return;var o=q.closest(".rnorb");if(o)o.classList.add("paused");rnTip(q,q.classList.contains("rnq2")?RNTXT+" Click rename to initiate.":RNTXT,function(){if(o)o.classList.remove("paused")});return}
 if(RNT)rnTipClose()},true);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&RNT)rnTipClose()});
@@ -3099,7 +3118,7 @@ function rsnHTML(t,re){var m=re.exec(t);if(!m)return esc(t.slice(0,140));var a=m
 st=st>0?t.lastIndexOf(" ",st)+1||st:0;var e2=t.indexOf(" ",en);en=e2>-1&&en<t.length?e2:t.length;
 return (st>0?"…":"")+esc(t.slice(st,a))+'<mark>'+esc(t.slice(a,b))+'</mark>'+esc(t.slice(b,en))+(en<t.length?"…":"")}
 function resultsHTML(){var k=S.stab||"songs",q=esc(S.sq||"");
-if(S.stile&&(S.sq||"").trim().length<2){var rc=recents().slice(0,2);return (rc.length?'<div class="trc"><p class="meta">Recent</p>'+rc.map(function(x){return '<button type="button" class="trcq" data-trq="'+esc(x)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l2.9 1.9"/></svg><span>'+esc(x)+'</span></button>'}).join("")+'</div>':'')+'<div class="empty">Search for a song or album, then pick it to log it.</div>'}
+if(S.stile&&(S.sq||"").trim().length<2){var rc=recents().slice(0,2);return '<div class="tsidle">'+(rc.length?'<div class="trc"><p class="meta">Recent</p>'+rc.map(function(x){return '<button type="button" class="trcq" data-trq="'+esc(x)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l2.9 1.9"/></svg><span>'+esc(x)+'</span></button>'}).join("")+'</div>':'')+'<p class="tshint">Search for a song or album, then pick it to log it.</p></div>'}
 if(k==="reviews"){var w=(S.sq||"").trim(),re=new RegExp("(^|[^\\p{L}\\p{N}])("+reEsc(w)+")","iu"),l=S.reviews.filter(function(r){return !r.via&&r.text&&re.test(String(r.text))}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(+b.id||0)-(+a.id||0)});
 if(!l.length)return '<div class="empty">No reviews mention “'+q+'”.</div>';
 return '<p class="meta">'+pl(l.length,"review")+(l.length===1?' mentions':' mention')+' “'+q+'”</p>'+l.slice(0,80).map(function(r){return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn'+(r.rename?' rn':'')+'">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")}
@@ -3243,7 +3262,7 @@ return cardsHTML(l,nc)}
 /* review cards, as the home page draws them */
 function cardsHTML(l,nc){return l.map(function(r,i){var rb=rateBox(r,!nc),
 hd=(r.via?'<div class="meta via">↻ '+esc(r.via)+' reposted</div>':'')+(nc?rb:'<h3><a class="tlink" href="#" data-info="rv:'+esc(r.id)+'">'+esc(r.title)+'</a></h3><div class="meta rar'+(r.type==="Album"?' ra"><span class="ran">'+esc(r.artist)+'</span><span class="albg"><span class="tag alb">Album</span>'+(r.tracks&&r.tracks.length?tddHTML(r):'')+'</span>':'">'+esc(r.artist))+'</div>'),
-tx=r.text?'<p class="rtx'+(r.rename?' rn':'')+'">'+esc(r.text)+(r.rename?rnTagHTML():'')+'</p>':'',
+tx=r.text?'<p class="rtx'+(r.rename?' rn':'')+'">'+esc(r.text)+'</p>'+(r.rename?rnOrbHTML():''):'',
 ft=(r.user===S.user&&!r.via?'<div class="row"><button class="btn ghost sm" data-edit="'+r.id+'">Edit</button><button class="btn ghost sm" data-del="'+r.id+'">Delete</button></div>':'')+actsHTML(r)+footHTML(r,!nc);
 return '<article class="rev'+(nc?' nocv':'')+'" data-revid="'+esc(String(r.id))+'" style="--h:'+hue(r.title+r.artist)+'">'+glowHTML(r)+(nc?'':'<div class="rl">'+covBtn(r)+rb+'</div>')+'<div class="rc">'+(nc?hd+tx+ft:'<span class="tr">'+earHTML(r,null,1)+penBtn(r)+'</span><div class="rch">'+hd+'</div>'+tx+'<div class="rcf">'+ft+'<div class="rbt">'+earHTML(r,null,1)+penBtn(r)+'<span class="rbtd">'+esc(r.date)+'</span></div></div>')+'</div></article>'}).join("")}
 
@@ -3758,7 +3777,7 @@ var chat=ic+'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2
 var body;
 if(S.tab==="review"){body='<section class="page">'+(S.bq?'<button type="button" class="linkbtn" id="bks" style="margin-bottom:14px">← Back to search</button><h2 class="vh">Log</h2>':S.stack.length?'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><h2 class="vh">Log</h2>':'<h2>Log</h2>')+'<div class="card" id="rvhost"></div></section>'}
 else if(S.tab==="user"&&acct(S.view)){var vu=S.view,va=acct(vu),vc=S.reviews.filter(function(r){return r.user===vu}).length;
-body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">Back to Recommended</button>'+profHTML(vu,va,vu===S.user)+psrHTML(vu)+'<div class="list '+listCls()+'" id="list">'+listHTML()+'</div>'}
+body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">← Back to Recommended</button>'+profHTML(vu,va,vu===S.user)+psrHTML(vu)+'<div class="list '+listCls()+'" id="list">'+listHTML()+'</div>'}
 else if(S.tab==="search"){body='<section class="page"><div class="swrow">'+(S.stile?'<h2 class="vh">Log</h2><label class="tsqw"><svg class="tsqp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="tsq" class="tsq" type="search" placeholder="'+(innerWidth<520?"Search":"Search for something to log")+'" aria-label="Search for a song or album to log" autocomplete="off" enterkeyhint="search" value="'+esc(S.sq||"")+'"></label>':'<h2>Results for “'+esc(S.sq||"")+'”</h2>')+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
 else if(S.tab==="sotd"&&S.sotdOK){body=sotdView()}
 else if(S.tab==="wotd"&&S.wotdOK){body=wotdView()}
@@ -4704,7 +4723,7 @@ return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.ti
 '<div class="lsbg" aria-hidden="true"><canvas class="soft" width="48" height="48" data-soft="'+esc(r.art)+'" data-blur="2.4"></canvas></div>'+
 '<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p>'+
 '<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars" style="--p:'+starPct(v)+'%"></span><b>'+v.toFixed(1)+'</b></div>'+
-(r.text?'<p class="lsq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”'+(r.rename?rnTagHTML():'')+'</p>':'')+'</div>'+
+(r.text?'<p class="lsq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</p>'+(r.rename?rnOrbHTML():''):'')+'</div>'+
 '<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div><span class="lsst" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div><div class="lspb" aria-hidden="true"><i></i></div>'+
 '<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve logged this"':' not" title="You haven’t logged this yet"')+'><i aria-hidden="true"></i>'+(done?'Logged':'Not logged')+'</p>'+(done?tAct(1,what,1):'')+'</div></div>'+
 '<div class="lsmeta"><h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p><p class="lstn" hidden></p>'+
