@@ -2031,7 +2031,7 @@ nav button[aria-current="true"]{border-bottom-color:var(--pop)}
    so its menus can frost the page too) */
 header.top{position:sticky;top:10px;z-index:45;isolation:isolate;margin:0 -12px 18px;padding:8px 12px}
 header.top::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:24px;background:var(--glbar);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border:1px solid var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh);pointer-events:none}
-@media (max-width:700px){header.top{position:relative;top:auto}}
+@media (max-width:700px){header.top{top:calc(env(safe-area-inset-top,0px) + 6px)}}
 nav button{padding:6px 12px;margin:0 1px;border-bottom:0;border-radius:999px;transition:background-color .25s,box-shadow .25s,color .2s}
 nav button:hover{background:color-mix(in srgb,var(--gl) 60%,transparent)}
 nav button[aria-current="true"]{background:var(--gl);background-image:var(--glsheen);border-bottom:0;box-shadow:inset 0 1px 0 var(--glhi),0 0 0 1px var(--glbd),0 4px 12px -6px rgba(0,0,0,.4)}
@@ -2060,6 +2060,10 @@ input:not([type=search]):not([type=checkbox]):not([type=range]):not([type=file])
 /* Listen's round buttons: glass beads */
 .lsb svg{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.08),0 8px 18px -10px rgba(0,0,0,.6)}
 select option,select optgroup{background-color:var(--surface);color:var(--ink)}
+/* the bar slides up out of sight while you scroll down and back as you scroll up (html.hdc is set by the scroll script) */
+header.top{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+html.hdc header.top{transform:translateY(calc(-100% - 26px - env(safe-area-inset-top,0px)));pointer-events:none}
+@media (prefers-reduced-motion:reduce){header.top{transition:none}}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or light from sunrise and evening from sunset where you are), so it never flashes the wrong one */
@@ -2163,6 +2167,20 @@ if(q){e.preventDefault();e.stopPropagation();var was=RNT&&RNT.b===q;rnTipClose()
 if(RNT)rnTipClose()},true);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&RNT)rnTipClose()});
 addEventListener("scroll",function(){if(RNT)rnTipClose()},{passive:true,capture:true});
+/* the top bar tucks itself away, up out of sight, as you scroll down the page and glides back the moment you scroll up. It also comes
+   back near the top of the page, after a jump (going Back, say) and when anything in it gets keyboard focus; it stays put while one of
+   its menus, pop-overs or the search is open, or while the mouse rests on it */
+(function(){var root=document.documentElement,last=Math.max(0,window.scrollY||0),acc=0,tick=false,fine=matchMedia("(hover:hover) and (pointer:fine)");
+function bar(){return document.querySelector("header.top")}
+function set(c){if(root.classList.contains("hdc")!==c)root.classList.toggle("hdc",c)}
+function busy(h){return !!h.querySelector('.open,[aria-expanded="true"],.pop:not([hidden]),.sug:not([hidden]),input:focus,textarea:focus')||(fine.matches&&h.matches(":hover"))}
+function upd(){tick=false;var max=Math.max(0,root.scrollHeight-innerHeight),y=Math.min(Math.max(0,window.scrollY||0),max),d=y-last;last=y;
+var h=bar();if(!h){set(false);return}
+if(y<=h.offsetHeight+24||Math.abs(d)>innerHeight*1.2){acc=0;set(false);return}
+if(d>0&&acc<0||d<0&&acc>0)acc=0;acc+=d;
+if(acc>6){if(!busy(h))set(true)}else if(acc<-6)set(false)}
+addEventListener("scroll",function(){if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
+document.addEventListener("focusin",function(e){var h=bar();if(h&&h.contains(e.target))set(false)})})();
 /* the review tiles' tile buttons, brought up to date in place (every card of that song) */
 function actTilePaint(){var mn=monthName();document.querySelectorAll("[data-actfav]").forEach(function(b){var r=revOf(b.dataset.actfav);if(!r)return;var on=mosHas(revSong(r));b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
 b.setAttribute("aria-label",on?"Tiled: take it out of your "+mn+" mosaic":"Tile it into your "+mn+" mosaic");b.title=on?"Tiled into your "+mn+" mosaic":"Tile it"})}
