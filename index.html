@@ -2124,7 +2124,7 @@ header.top #add.skb{width:36px;height:36px}
 @media (min-width:521px){.srh2{align-items:stretch}.rdist{align-self:stretch;margin:0 6px 0 0}.rdc{flex:1 1 40px;min-height:0;height:auto;aspect-ratio:auto}}
 .rdpt{fill:var(--pop);stroke:var(--surface);stroke-width:1.5}
 /* the sign-in box: properly frosted, so the covers behind it blur away instead of showing through */
-.auth .card{background-color:color-mix(in srgb,var(--bg) 58%,transparent);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}
+.auth .card{background-color:color-mix(in srgb,var(--bg) 40%,transparent);-webkit-backdrop-filter:blur(9px) saturate(140%);backdrop-filter:blur(9px) saturate(140%)}
 /* the eye beside your own mosaic; a tile notification's icon, standing in for the person (who it was stays hidden) */
 .mosee{width:26px;height:26px;margin:-4px 0 0 8px;vertical-align:middle}
 .mosee svg{width:15px;height:15px}
@@ -2144,9 +2144,28 @@ header.top #add.skb{width:36px;height:36px}
 .moslq.rn{color:#7ee8a8}
 :root[data-theme="light"] .moslq.rn{color:#16894a}
 .moslx{flex:none}
+/* the rating graph: dots only (the curve is gone), and 1★ to 5★ along the bottom */
+.rda,.rdl{display:none}
+.rdlab{position:relative;display:block;height:12px}
+.rdlab span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+/* anonymous reviews: a faceless picture for other people's; a small tag on your own so you know how it's showing */
+.anonav{display:inline-grid;opacity:.75}
+.anontag{margin-left:6px;padding:1px 7px;border:1px solid var(--glbd);border-radius:999px;font-size:10.5px;line-height:1.5;color:var(--mute)}
+.anonsw{margin-right:auto;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);cursor:pointer;-webkit-user-select:none;user-select:none}
+.anonsw input{appearance:none;-webkit-appearance:none;position:relative;width:30px;height:18px;margin:0;border:1px solid var(--glbd);border-radius:999px;background:var(--glf);box-shadow:none;cursor:pointer;transition:background-color .2s,border-color .2s}
+.anonsw input::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--mute);transition:transform .2s cubic-bezier(.2,.7,.2,1),background-color .2s}
+.anonsw input:checked{background:color-mix(in srgb,var(--pop) 30%,transparent);border-color:var(--pop)}
+.anonsw input:checked::after{transform:translateX(12px);background:var(--pop)}
+.anonsw input:focus-visible{outline:2px solid var(--pop);outline-offset:2px}
+.anonsw:has(input:checked){color:var(--ink)}
+/* the eye's page: the heading with Listen beside it; the tiled reviews as cards */
+.mosph{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mosph h2{margin:0}
+.mosst{margin:22px 0 10px;font-size:15px;font-weight:600}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
-   evening from 5pm, dark from 11pm; or light from sunrise and evening from sunset where you are), so it never flashes the wrong one */
+   evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
+   after it), so it never flashes the wrong one */
 (function(){
 /* sunrise and sunset (local hours) at a place on a day: the Almanac for Computers' method, good to a minute or two; null where the sun
    doesn't rise or set that day */
@@ -2158,7 +2177,7 @@ var H=(rise?360-Math.acos(ch)/R:Math.acos(ch)/R)/15,T=H+RA-.06571*tt-6.622,UT=((
 var x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())+UT*36e5);return x.getHours()+x.getMinutes()/60}
 var r=t(1),s=t(0);return r==null||s==null?null:{rise:r,set:s}}
 /* the day's three parts: when light starts, when evening starts, when dark starts (hours) */
-window.circTimes=function(c,now){var rise=8,set=17;if(c&&c.sun&&isFinite(c.lat)&&isFinite(c.lon)){var st=sun(+c.lat,+c.lon,now);if(st){rise=st.rise;set=Math.min(st.set,23)}}return {light:rise,evening:set,dark:23}};
+window.circTimes=function(c,now){var rise=8,set=17,dk=23;if(c&&c.sun&&isFinite(c.lat)&&isFinite(c.lon)){var st=sun(+c.lat,+c.lon,now);if(st){rise=st.rise;set=Math.min(st.set,22);dk=Math.min(st.set+2,24)}}return {light:rise,evening:set,dark:dk}};
 window.circTheme=function(c,now){var h=now.getHours()+now.getMinutes()/60,t=circTimes(c,now);return h>=t.light&&h<t.evening?"light":h>=t.evening&&h<t.dark?"nice":"dark"};
 try{var t=JSON.parse(localStorage.getItem("ln_theme")),c=JSON.parse(localStorage.getItem("ln_circ")||"null");if(c&&c.on)t=circTheme(c,new Date());if(t==="light"||t==="nice"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()</script>
 </head>
@@ -2212,15 +2231,15 @@ function tileN(id){if(id==null)return 0;id=String(id);if(!REMOTE){var n=0;Object
 var EYEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 function openMosPrev(){if(!S.user)return;S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
 S.tab="mosprev";S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}}
-function mosPrevView(){var mn=monthName(),t=mosOf(S.user).slice(0,MOSN),open=mosOpen();
-var h='<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><section class="page mosp"><h2>Your '+esc(mn)+' mosaic</h2><p class="meta mospl">'+(open?'Everyone can see it now, until the month ends.':'This is how everyone will see it on '+esc(mosRevealTxt())+'. Until then it’s only yours.')+'</p>';
-if(!t.length)return h+'<div class="empty">Nothing tiled yet. Tile the songs and reviews you love and they’ll show up here.</div></section>';
-h+='<article class="card mosc mospc">'+mosGridHTML(S.user,t,'Your '+mn+' mosaic')+'</article><ol class="mosl">';
-t.forEach(function(it,k){var rv=it.rid?revOf(it.rid):null,v=rv?rnum(rv.rating):0;
-h+='<li class="card mosli"><button type="button" class="mosla" data-mo="'+k+'" data-mu="'+esc(S.user)+'" aria-label="Open '+esc(it.title)+'">'+mimg(it,300)+'</button><div class="moslb"><b>'+esc(it.title)+'</b><span class="meta">'+esc(it.artist)+'</span>'+
-(rv?'<p class="moslr">'+avatar(acct(rv.user),"xs")+'<b>'+esc(rv.user)+'</b><span class="mtdr">★ '+v.toFixed(1)+'</span></p>'+(rv.text?'<p class="moslq'+(rv.rename?' rn':'')+'">“'+esc(rv.text)+'”</p>':''):'<p class="meta" style="margin:4px 0 0">The '+(it.type==="Album"?"album":"song")+' itself</p>')+
-'</div><button type="button" class="btn ghost sm moslx" data-mox="'+k+'">Take out</button></li>'});
-return h+'</ol></section>'}
+function mosRevs(){return mosOf(S.user).map(function(it){return it.rid?revOf(it.rid):null}).filter(Boolean)}
+function mosPrevView(){var mn=monthName(),t=mosOf(S.user).slice(0,MOSN),open=mosOpen(),revs=mosRevs(),songs=t.filter(function(it){return !it.rid||!revOf(it.rid)});
+var h='<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><section class="page mosp"><div class="mosph"><h2>Your '+esc(mn)+' mosaic</h2>'+(revs.some(function(r){return r.art&&okArt(r.art)})?'<button type="button" class="btn ghost sm" data-listen="1">Listen</button>':'')+'</div><p class="meta mospl">'+(open?'Everyone can see it now, until the month ends.':'This is how everyone will see it on '+esc(mosRevealTxt())+'. Until then it’s only yours.')+'</p>';
+if(!t.length)return h+'<div class="empty">Nothing tiled yet. Tile the reviews you love and they’ll show up here.</div></section>';
+h+='<article class="card mosc mospc">'+mosGridHTML(S.user,t,'Your '+mn+' mosaic')+'</article>';
+if(revs.length)h+='<h3 class="mosst">Tiled reviews</h3><div class="list cols2 mosrl">'+cardsHTML(revs,false)+'</div>';
+if(songs.length){h+='<h3 class="mosst">Tiled songs</h3><ol class="mosl">';songs.forEach(function(it){var k=t.indexOf(it);
+h+='<li class="card mosli"><button type="button" class="mosla" data-mo="'+k+'" data-mu="'+esc(S.user)+'" aria-label="Open '+esc(it.title)+'">'+mimg(it,300)+'</button><div class="moslb"><b>'+esc(it.title)+'</b><span class="meta">'+esc(it.artist)+'</span></div><button type="button" class="btn ghost sm moslx" data-mox="'+k+'">Take out</button></li>'});h+='</ol>'}
+return h+'</section>'}
 function mosRefresh(){if(!REMOTE)return;loadMosaic().then(function(ok){if(ok){S.mosOK=true;if(S.tab==="mosaics"||S.tab==="profile"||S.tab==="user")appView()}})}
 function mosItem(t,rid){var rv=rid!==undefined?rid:t.rid;return {rid:rv!=null&&rv!==""?String(rv):null,title:String(t.title||"").slice(0,200),artist:String(t.artist||"").slice(0,200),type:t.type==="Album"?"Album":"Song",art:okArt(t.art)?upArt(t.art):"",tid:okId(t.tid)?Number(t.tid):null}}
 /* without the server (this browser only): this month's tiles; a new month starts empty */
@@ -3162,8 +3181,9 @@ x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";if(f)x.filter="url(#
 x.globalCompositeOperation="multiply";x.globalAlpha=GLOW.mul;x.drawImage(src,-m,-m,w+2*m,h+2*m);
 x.globalCompositeOperation="source-over";x.globalAlpha=1;if(f)x.filter="none";x.fillStyle="rgba(0,0,0,"+GLOW.dim+")";x.fillRect(0,0,w,h);
 if(now)c.classList.add("now");c.classList.add("on")}catch(e){}}
-function byLine(r,k,na){var u=na?'':'<button type="button" class="avbtn" data-u="'+esc(r.user)+'" aria-label="'+esc(r.user)+'\'s profile" data-name="'+esc(r.user)+'">'+avatar(acct(r.user),"xs")+'</button>';
-return k==="l"?'<div class="meta rby rbl'+(na?' na':'')+'">'+u+'<span class="rbd">'+esc(r.date)+'</span></div>':'<div class="meta rby rbf">'+u+'<span class="rbd">'+esc(r.date)+'</span></div>'}
+function byLine(r,k,na){var an=r.user===ANON,u=na?'':an?'<span class="avbtn anonav" role="img" aria-label="Anonymous" title="Posted anonymously">'+avatar(null,"xs")+'</span>':'<button type="button" class="avbtn" data-u="'+esc(r.user)+'" aria-label="'+esc(r.user)+'\'s profile" data-name="'+esc(r.user)+'">'+avatar(acct(r.user),"xs")+'</button>',
+tg=r.anon&&!an?'<span class="anontag" title="Everyone else sees this as anonymous">Anonymous</span>':'';
+return k==="l"?'<div class="meta rby rbl'+(na?' na':'')+'">'+u+'<span class="rbd">'+esc(r.date)+'</span>'+tg+'</div>':'<div class="meta rby rbf">'+u+'<span class="rbd">'+esc(r.date)+'</span>'+tg+'</div>'}
 function penBtn(r){return r.user===S.user&&!r.via?'<button type="button" class="ob" data-edit="'+r.id+'" aria-label="Edit your review" title="Edit review"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>':''}
 /* pv: a tile's ear. Resting the pointer on it plays a preview of the song (see pvPlay) and clicking it shows your apps; it's there
    even if you haven't picked any apps. Its icon has sound waves that roll into the ear while you're on it or the preview is playing */
@@ -3185,7 +3205,9 @@ var sd=S.tab==="sotd"&&S.sotdOK?standings(ukDay()):null,l=sd?sd.map(function(x){
 if(!l.length)return '<div class="empty">'+(S.pq&&(S.tab==="profile"||S.tab==="user")?"No reviews match “"+esc(S.pq)+"”.":sd?"No reviews yet. Be the first.":S.tab==="profile"?"You haven't logged anything yet. Tap + to log your first song or album.":(S.tab==="user"?"No reviews from this person yet.":(S.q?"No reviews match that search.":(S.scope==="fol"?"Reviews from people you follow will show up here.":S.scope==="unl"&&S.user?"You’ve logged everything in here. Nice.":"No reviews yet. Add the first one."))))+'</div>';
 if(sd)return sd.map(sdRowHTML).join("");
 var nc=!!sd;
-return l.map(function(r,i){var rb=rateBox(r,!nc),
+return cardsHTML(l,nc)}
+/* review cards, as the home page draws them */
+function cardsHTML(l,nc){return l.map(function(r,i){var rb=rateBox(r,!nc),
 hd=(r.via?'<div class="meta via">↻ '+esc(r.via)+' reposted</div>':'')+(nc?rb:'<h3><a class="tlink" href="#" data-info="rv:'+esc(r.id)+'">'+esc(r.title)+'</a></h3><div class="meta rar'+(r.type==="Album"?' ra"><span class="ran">'+esc(r.artist)+'</span><span class="albg"><span class="tag alb">Album</span>'+(r.tracks&&r.tracks.length?tddHTML(r):'')+'</span>':'">'+esc(r.artist))+'</div>'),
 tx=r.text?'<p class="rtx'+(r.rename?' rn':'')+'">'+esc(r.text)+(r.rename?rnTagHTML():'')+'</p>':'',
 ft=(r.user===S.user&&!r.via?'<div class="row"><button class="btn ghost sm" data-edit="'+r.id+'">Edit</button><button class="btn ghost sm" data-del="'+r.id+'">Delete</button></div>':'')+actsHTML(r)+footHTML(r,!nc);
@@ -3635,12 +3657,12 @@ TPLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 function tAct(id,what,ls){return id!=null?'<button type="button" class="tact"'+(ls?' data-lsedit="1"':' data-edit="'+esc(String(id))+'"')+' aria-label="Edit your review" title="Edit your review">'+TPEN+'</button>':
 '<button type="button" class="tact add"'+(ls?' data-lstile="1"':' data-tilenow="1"')+' aria-label="Log this '+(what||"song")+'" title="Log it">'+holePlus(22,6,4,6)+'</button>'}
 function songView(){var s=S.song,alb=s.type==="Album",what=alb?"album":"song",rs=songReviews(s),n=rs.length,avg=n?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/n:0,mine=S.user?rs.filter(function(r){return r.user===S.user&&!r.via})[0]||dupSong(s):null,gk=gKey(s),gOpen=S.sgOpen===gk,io=S.info[infoKey(s)];if(io)loadLoc(s,io);
-var btns='<div class="sbtns">'+(mine?'<button type="button" class="skb logp" data-edit="'+esc(String(mine.id))+'" aria-label="Edit your review" title="Edit your review">'+SKI.pen+'</button>'+tileBtn(s,1):
+var btns='<div class="sbtns">'+(mine?'<button type="button" class="skb logp" data-edit="'+esc(String(mine.id))+'" aria-label="Edit your review" title="Edit your review">'+SKI.pen+'</button>':
 '<button type="button" class="skb logp" id="srev" aria-label="Log this '+what+'" title="Log this '+what+'">'+SKI.plus+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):''))+'</div>',
 rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="snum">'+avg.toFixed(2)+'</span><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="Average '+avg.toFixed(2)+' out of 5"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p>'+btns+'</div>'+distHTML()+'</div>'
 :'<div class="srate none"><span class="noyet">No ratings yet</span></div><p class="meta scount">Be the first to log this '+what+'.</p>'+btns;
 return '<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button>'+
-'<section class="song sbox card"><div class="pickbig"><div class="sart"><div class="aglw">'+artGlow(s)+(S.user&&S.mosOK&&mosHas(s)?artGlow(s,1):'')+heroCover(s)+'</div><div class="sgrow">'+songBadge(s,rs)+(mine?'':tileBtn(s))+(function(){var o=sdSong(s);o.type=s.type||"Song";o.id="song:"+infoKey(s);return earHTML(o,null,1)})()+'<button type="button" class="sgb" id="sgb" aria-expanded="'+gOpen+'" aria-label="Genres: what people call this '+what+'" title="Genres">'+GICO+'</button></div></div><div class="sbt"><h1>'+esc(s.title)+'</h1><div class="meta"><button type="button" class="ulink" data-seeq="'+esc(s.artist)+'" title="See Mosaic reviews by this artist">'+esc(s.artist)+'</button></div></div></div><div class="sgc" data-gk="'+esc(gk)+'" aria-live="polite"'+(gOpen?'>'+genCloud(gk):' hidden>')+'</div><div class="sinfo">'+rate+
+'<section class="song sbox card"><div class="pickbig"><div class="sart"><div class="aglw">'+artGlow(s)+(S.user&&S.mosOK&&mosHas(s)?artGlow(s,1):'')+heroCover(s)+'</div><div class="sgrow">'+songBadge(s,rs)+(function(){var o=sdSong(s);o.type=s.type||"Song";o.id="song:"+infoKey(s);return earHTML(o,null,1)})()+'<button type="button" class="sgb" id="sgb" aria-expanded="'+gOpen+'" aria-label="Genres: what people call this '+what+'" title="Genres">'+GICO+'</button></div></div><div class="sbt"><h1>'+esc(s.title)+'</h1><div class="meta"><button type="button" class="ulink" data-seeq="'+esc(s.artist)+'" title="See Mosaic reviews by this artist">'+esc(s.artist)+'</button></div></div></div><div class="sgc" data-gk="'+esc(gk)+'" aria-live="polite"'+(gOpen?'>'+genCloud(gk):' hidden>')+'</div><div class="sinfo">'+rate+
 '<dl class="facts" id="sfacts">'+factsHTML()+'</dl>'+listenRow(s)+'<div id="stracks">'+tracksHTML()+'</div><p class="meta src" id="snote">'+noteHTML()+'</p></div><form class="sgf" data-gk="'+esc(gk)+'"'+(gOpen?'':' hidden')+'><input maxlength="24" placeholder="Nominate a genre" aria-label="Nominate a genre for this song" autocomplete="off" enterkeyhint="done" data-gsug="1"></form></section>'+
 '<section class="srevs"><div class="srh"><h2>Reviews'+(n?' <span class="meta">'+n+'</span>':'')+'</h2>'+(n?layoutSwitch():'')+'</div>'+(n?'<p class="dsf" id="dsf">'+dsfHTML()+'</p>':'')+(n?'<div class="list '+listCls()+'" id="list">'+listHTML()+'</div>':'<div class="empty">Nobody has logged this '+what+' yet.</div>')+'</section>'}
 /* the genres in a notification: “shoegaze as a genre”, “shoegaze and dream pop as genres” */
@@ -3821,7 +3843,7 @@ document.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function()
 if(!confirm("Delete this review?"))return;api.delReview(b.dataset.del).then(function(){appView()}).catch(function(){toast("Couldn't delete it. Try again.")})}});
 document.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){
 openForm(S.reviews.filter(function(r){return r.id==b.dataset.edit})[0])}});
-document.querySelectorAll("[data-u]").forEach(function(b){b.onclick=function(){var u=b.dataset.u;S.view=u;S.tab=u===S.user?"profile":"user";S.stack=[];S.shut=keepShut();appView()}});
+document.querySelectorAll("[data-u]").forEach(function(b){b.onclick=function(){var u=b.dataset.u;if(!acct(u))return;S.view=u;S.tab=u===S.user?"profile":"user";S.stack=[];S.shut=keepShut();appView()}});
 document.querySelectorAll("[data-st]").forEach(function(b){b.onclick=function(){if(Date.now()-(SWX.up||0)<350)return;swTap(b.dataset.st)}});wireWheel();
 document.querySelectorAll("[data-rsong]").forEach(function(b){b.onclick=function(e){if(e.target.closest("[data-u]"))return;var r=revOf(b.dataset.rsong);if(r)openSong(revSong(r))}});
 function reviewFrom(src){var x=String(src).split(":"),it=S.res&&S.res[x[0]]&&S.res[x[0]][+x[1]];if(!it)return;if(dupSong(it)){openSong(songFromHit(it));return}S.bq=S.sq;S.pre=it;S.tab="review";S.stack=[{tab:"search",view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0}];appView()}
@@ -3898,7 +3920,7 @@ if(!host)d.className="rvd";
 d.innerHTML='<form id="rf" method="dialog" class="rvgrid">'+(host?'':'<h2 class="rvh" style="font-size:20px">'+(r?"Edit review":"Log")+'</h2>')+'<div id="sel" class="rvl"></div><div class="rvr">'+
 '<div class="rrw"><div class="rrow"><div class="rate" role="group" aria-labelledby="rl"></div><label id="rl" class="rlab">Rating</label></div></div>'+
 '<div class="txh"><label for="tx" id="txl">Your thoughts</label><span class="rnw"><button type="button" class="rnb" id="rnb" aria-pressed="false" title="Log what you think it should have been called">rename?</button><button type="button" class="rnq2" aria-label="What does the green glow mean?" aria-expanded="false">?</button></span></div><textarea id="tx" rows="2" maxlength="120" placeholder="Five words or fewer" aria-describedby="wc">'+(r?esc(r.text):"")+'</textarea><p class="meta wc" id="wc" aria-live="polite"></p><div id="clpa"></div>'+
-'<p class="err" id="re" role="alert"></p><div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px">'+(r&&!host?'<button type="button" class="linkbtn rdel" id="rdl">Delete review</button>':'')+'<button type="button" class="btn ghost" id="cx">Cancel</button><button class="btn" id="sv" value="x">'+(r?"Save changes":"Log")+'</button></div></div><div class="trk" id="trk" hidden></div></form>';
+'<p class="err" id="re" role="alert"></p><div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px"><label class="anonsw" title="Your name stays off it: no one else can see it’s yours"><input type="checkbox" id="anon"'+(r&&r.anon?' checked':'')+'><span>Post anonymously</span></label>'+(r&&!host?'<button type="button" class="linkbtn rdel" id="rdl">Delete review</button>':'')+'<button type="button" class="btn ghost" id="cx">Cancel</button><button class="btn" id="sv" value="x">'+(r?"Save changes":"Log")+'</button></div></div><div class="trk" id="trk" hidden></div></form>';
 function err(t){$("#re",d).textContent=t;var e2=$("#re2",d);if(e2)e2.textContent=t}
 function dupNote(x){[$("#re",d),$("#re2",d)].forEach(function(e){if(!e)return;e.innerHTML='You’ve already reviewed this '+(x&&x.type==="Album"?"album":"song")+'. <button type="button" class="linkbtn" data-dupe="1">Edit that review</button>';
 e.querySelector("[data-dupe]").onclick=function(){if(host){S.tab="profile";S.stack=[];appView()}else if(d.open)d.close();openForm(x)}})}
@@ -3988,7 +4010,7 @@ else if(manual){var t=$("#ti",d).value.trim(),a=$("#ar",d).value.trim();if(!t||!
 else{err("Search for music and choose it, or enter it yourself.");return}
 var dx=dupSong(o,r&&r.id);if(dx){dupNote(dx);dupOn=true;toTop(fromEnd);return}
 if(!(rating>0)){err(o.type==="Album"?"Choose a star rating for the whole album.":"Choose a star rating.");toTop(fromEnd);return}
-o.rating=rating;o.text=$("#tx",d).value.trim();o.rename=rename&&!!o.text;if(wordsOf(o.text)>5){err(chained(o.text)?"Reviews are limited to 5 words, and joined-up words like best-album-ever count separately. Shorten it to save.":"Reviews are limited to 5 words. Shorten it to save.");toTop(fromEnd);return}
+o.rating=rating;o.text=$("#tx",d).value.trim();o.rename=rename&&!!o.text;o.anon=!!($("#anon",d)&&$("#anon",d).checked);if(wordsOf(o.text)>5){err(chained(o.text)?"Reviews are limited to 5 words, and joined-up words like best-album-ever count separately. Shorten it to save.":"Reviews are limited to 5 words. Shorten it to save.");toTop(fromEnd);return}
 o.tracks=o.type==="Album"&&chosen?trkOut():null;o.clip=o.type==="Song"&&chosen&&clip!=null?clip:null;
 var bs=[$("#sv",d),$("#sv2",d)].filter(Boolean);bs.forEach(function(x){x.disabled=true});
 var wasL=S.laterOK&&inLater(o);api.saveReview(o,r).then(function(res){if(res&&res.error){bs.forEach(function(x){x.disabled=false});err(res.error);return}if(wasL)toggleLater(o,function(){});else if(REMOTE&&S.laterOK&&!r)loadLater().then(syncLaterCount);if(!r)toast(wasL?"Logged, and taken off your listen later.":"Logged.");if(host){S.tab="profile";appView()}else{d.close();appView()}}).catch(function(){bs.forEach(function(x){x.disabled=false});err("Couldn't save. Check your connection and try again.")})}
@@ -4045,8 +4067,8 @@ setInterval(circApply,60000);document.addEventListener("visibilitychange",functi
 function circLocate(quiet,done){if(!navigator.geolocation){if(done)done(false);return}navigator.geolocation.getCurrentPosition(function(p){var c=circ();c.lat=Math.round(p.coords.latitude*100)/100;c.lon=Math.round(p.coords.longitude*100)/100;c.at=Date.now();c.sun=true;store.set("ln_circ",c);circApply();if(done)done(true)},function(){if(done)done(false)},{maximumAge:36e5,timeout:15000,enableHighAccuracy:false})}
 (function(){var c=circ();if(c.on&&c.sun&&(!c.at||Date.now()-c.at>864e5)&&navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:"geolocation"}).then(function(r){if(r.state==="granted")circLocate(true)},function(){})})();
 function circHTML(){var c=circ(),t=window.circTimes?circTimes(c,new Date()):{light:8,evening:17,dark:23},sun=!!(c.sun&&isFinite(c.lat));
-return '<div class="circ"><label class="tgl"><input type="checkbox" id="circon"'+(c.on?' checked':'')+'><span class="tgs" aria-hidden="true"></span><span class="tgt"><b>Circadian mode</b><span class="meta">'+(c.on?'Light from '+hm(t.light)+', evening from '+hm(t.evening)+', dark from 11pm':'The look changes with the time of day: light from 8am, evening from 5pm, dark from 11pm')+'</span></span></label>'+
-'<label class="tgl sub'+(c.on?'':' off')+'"><input type="checkbox" id="circsun"'+(sun?' checked':'')+(c.on?'':' disabled')+'><span class="tgs" aria-hidden="true"></span><span class="tgt"><b>Follow the sun where I am</b><span class="meta">Light from sunrise, evening from sunset. Asks for your location once; it stays on this device.</span></span></label></div>'}
+return '<div class="circ"><label class="tgl"><input type="checkbox" id="circon"'+(c.on?' checked':'')+'><span class="tgs" aria-hidden="true"></span><span class="tgt"><b>Circadian mode</b><span class="meta">'+(c.on?'Light from '+hm(t.light)+', evening from '+hm(t.evening)+', dark from '+hm(t.dark%24):'The look changes with the time of day: light from 8am, evening from 5pm, dark from 11pm')+'</span></span></label>'+
+'<label class="tgl sub'+(c.on?'':' off')+'"><input type="checkbox" id="circsun"'+(sun?' checked':'')+(c.on?'':' disabled')+'><span class="tgs" aria-hidden="true"></span><span class="tgt"><b>Follow the sun where I am</b><span class="meta">Light from sunrise, evening from sunset, dark two hours after it. Asks for your location once; it stays on this device.</span></span></label></div>'}
 function acctExtras(){return (S.user&&S.platOK?'<h3 class="sdh">Where you listen</h3><div class="aclis">'+(S.plats.length?'<span class="aclp">'+S.plats.map(function(id){var p=PLATIDX[id];return p?'<span class="aclb'+(p.k?" "+p.k:"")+'" style="--pc:'+p.c+'" title="'+p.n+'">'+plLogo(id,18)+'<span>'+p.n+'</span></span>':''}).join("")+'</span>':'<span class="meta">You haven’t picked any apps yet.</span>')+'<button type="button" class="btn ghost sm" data-setplat="1">'+(S.plats.length?'Change':'Choose apps')+'</button></div>':'')+'<h3 class="sdh">Appearance</h3><div class="thsw" role="radiogroup" aria-label="Appearance">'+["light","dark","nice"].map(function(k){
 return '<button type="button" role="radio" aria-checked="'+((document.documentElement.getAttribute("data-theme")||"dark")===k)+'" data-thm="'+k+'">'+THI[k]+(k==="light"?"Light":k==="dark"?"Dark":"Evening")+'</button>'}).join("")+'</div>'+circHTML()+
 (S.user?'<h3 class="sdh">Delete account</h3><p class="meta acdel">This deletes your account and everything on it: your reviews, mosaic, likes, comments, messages and follows. It can’t be undone.</p><button type="button" class="btn danger" id="delacct">Delete account</button>':'')}
@@ -4400,14 +4422,16 @@ sv.setAttribute("viewBox","0 0 "+W+" "+H);g.querySelector(".rdl").setAttribute("
 g.querySelector(".rdax").innerHTML='<line class="rdyl" x1="'+L+'" x2="'+L+'" y1="'+(H-2-(H-9)).toFixed(1)+'" y2="'+(H-2)+'"/>'+ax.ticks.map(function(v){var y=(H-2-v/ax.top*(H-9)).toFixed(1);
 return (v?'<line class="rdgl" x1="'+L+'" x2="'+W+'" y1="'+y+'" y2="'+y+'"/>':'')+'<text class="rdyt" x="'+(L-5)+'" y="'+y+'">'+v+'</text>'}).join("");
 /* a dot for each rating people gave, as high as the number of reviews that gave it */
-var pg=g.querySelector(".rdpts");if(pg)pg.innerHTML=(pts||[]).map(function(p){return '<circle class="rdpt" r="3" cx="'+(L+p.i/50*(W-L)).toFixed(1)+'" cy="'+(H-2-p.k/ax.top*(H-9)).toFixed(1)+'"/>'}).join("");
-g.querySelector(".rdlab").style.paddingLeft=L+"px";g._W=W;g._H=H;g._L=L}
+var pg=g.querySelector(".rdpts");if(pg)pg.innerHTML=(pts||[]).map(function(p){return '<circle class="rdpt" r="3.5" cx="'+(L+p.i/50*(W-L)).toFixed(1)+'" cy="'+(H-2-p.k/ax.top*(H-9)).toFixed(1)+'"/>'}).join("");
+var lb=g.querySelector(".rdlab");lb.style.paddingLeft="0";lb.innerHTML=[1,2,3,4,5].map(function(v){return '<span style="left:'+(L+v/5*(W-L)).toFixed(1)+'px">'+v+'★</span>'}).join("");g._W=W;g._H=H;g._L=L}
+/* the most reviews any one rating got: what the y axis has to reach */
+function rdMaxN(rs){var c={},m=1;rs.forEach(function(r){var i=Math.round(rnum(r.rating)*10);c[i]=(c[i]||0)+1;if(c[i]>m)m=c[i]});return m}
 function wireDist(){var g=document.querySelector(".rdist");if(!g||!S.song)return;var sv=g.querySelector(".rdc"),o=g.querySelector(".rdo"),ln=g.querySelector(".rdx"),t=g.querySelector(".rdt"),
-rs=songReviews(S.song),raw=rdRaw(rs),ax=rdAxis(Math.max.apply(null,raw)||1),d=raw.map(function(y){return y/ax.top}),cur=null,avg=rs.length?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/rs.length:2.5;
+rs=songReviews(S.song),raw=rdRaw(rs),ax=rdAxis(rdMaxN(rs)),d=raw.map(function(y){return y/ax.top}),cur=null,avg=rs.length?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/rs.length:2.5;
 var pc={};rs.forEach(function(r){var i=Math.round(rnum(r.rating)*10);pc[i]=(pc[i]||0)+1});
 rdDraw(g,d,ax,Object.keys(pc).map(function(i){return {i:+i,k:pc[i]}}));
 function cnt(i){return rs.filter(function(r){return Math.round(rnum(r.rating)*10)===i}).length}
-function put(i,show){var W=g._W,H=g._H,L=g._L||0,px=L+i/50*(W-L),k=cnt(i),py=k?H-2-k/ax.top*(H-9):rdY(d,i,H),lab=(i/10).toFixed(1)+"★ · "+(k?pl(k,"review"):"none");
+function put(i,show){var W=g._W,H=g._H,L=g._L||0,px=L+i/50*(W-L),k=cnt(i),py=k?H-2-k/ax.top*(H-9):H-2,lab=(i/10).toFixed(1)+"★ · "+(k?pl(k,"review"):"none");
 if(cur!==i){o.setAttribute("cx",px.toFixed(1));o.setAttribute("cy",py.toFixed(1));ln.setAttribute("x1",px.toFixed(1));ln.setAttribute("x2",px.toFixed(1));ln.setAttribute("y1",py.toFixed(1));o.classList.remove("pop");void o.getBoundingClientRect();o.classList.add("pop");cur=i}
 /* the point sits on a rating's dot where people gave it, on the curve between; its label goes beside it, on whichever side has
    room, and never past the graph's edges, so the box around the graph can't cut it off */
@@ -4611,7 +4635,7 @@ function lsScore(r,seen,now){var I=likeN(r.id)+2*cmN(r.id)+2*rpN(r.id)+shN(r.id)
 var t=Date.parse(r.date),age=isFinite(t)?Math.max(0,(now-t)/864e5):0,fresh=.55+Math.exp(-age/30),eng=1+.3*Math.log2(1+I),
 er=seen["r:"+r.id],es=seen["s:"+infoKey(revSong(r))],sf=er?lsFade(er,now):es?.5+.5*lsFade(es,now):1;
 return fresh*eng*sf*(r.user===S.user?.5:1)*lsDw(r.id)}
-function lsItems(){var src=/^(feed|profile|user)$/.test(S.tab)?filtered():S.reviews.slice(),seen=lsSeenAll(),now=Date.now(),best={};
+function lsItems(){if(S.tab==="mosprev")return mosRevs().filter(function(r){return r.art&&okArt(r.art)});var src=/^(feed|profile|user)$/.test(S.tab)?filtered():S.reviews.slice(),seen=lsSeenAll(),now=Date.now(),best={};
 src.forEach(function(r){if(!r.art||!okArt(r.art))return;var k=infoKey(revSong(r)),sc=lsScore(r,seen,now);if(!best[k]||sc>best[k].sc)best[k]={r:r,sc:sc}});
 var pool=Object.keys(best).map(function(k){return {r:best[k].r,k:k,w:Math.pow(Math.random(),1/Math.max(1e-6,best[k].sc))}}).sort(function(a,b){return b.w-a.w});
 if(S.tab==="song"&&S.song){var k0=infoKey(S.song),i0=-1;pool.forEach(function(x,i){if(i0<0&&x.k===k0)i0=i});if(i0>0)pool.unshift(pool.splice(i0,1)[0])}
@@ -4897,6 +4921,7 @@ async enterDaily(){var s=S.sotd.days[ukDay()],m=s&&dupSong(s);return m&&localEnt
 async refresh(){},
 async usernameTaken(n){var low=n.toLowerCase();return accts.some(function(x){return x.name.toLowerCase()===low})||S.reviews.some(function(r){return r.user.toLowerCase()===low})},
 async signUp(dn,em,pw,pl){
+if(/^anonymous$/i.test(String(dn).trim()))return {error:"That username is taken. Try another.",field:"dn"};
 if(accts.some(function(x){return x.email===em}))return {error:"That email already has an account. Sign in instead."};
 if(await localApi.usernameTaken(dn))return {error:"That username is taken. Try another.",field:"dn"};
 var salt=String(Math.random()).slice(2)+Date.now(),h=await hash(pw,salt);
@@ -4937,7 +4962,8 @@ S.reviews.forEach(function(r){if(r.via||!r.user||r.user===S.user||seen[r.user]||
 o.notes=(o.notes||[]).filter(function(x){return !((x.kind==="tile"||x.kind==="rtile")&&x.by===S.user&&String(x.rid)===String(r.id)&&(add||!x.read))});
 if(add&&(!rv||String(rv.id)===String(r.id))){o.notes.unshift({by:S.user,date:day,read:false,kind:rv?"rtile":"tile",rid:r.id});o.notes=o.notes.slice(0,30)}});store.set("ln_accounts",accts)}
 /* one review row from the database, as the page uses it */
-function revRow(x,name){return {id:x.id,title:x.title,artist:x.artist,type:x.type,art:x.art||"",tid:x.tid,clip:x.clip==null||!isFinite(+x.clip)?null:+x.clip,rating:rnum(x.rating),text:x.body||"",rename:!!x.rename,tracks:cleanTracks(x.tracks),user:name,date:String(x.created_at).slice(0,10),at:x.created_at}}
+var ANON="Anonymous";
+function revRow(x,name){return {anon:!!x.anon,id:x.id,title:x.title,artist:x.artist,type:x.type,art:x.art||"",tid:x.tid,clip:x.clip==null||!isFinite(+x.clip)?null:+x.clip,rating:rnum(x.rating),text:x.body||"",rename:!!x.rename,tracks:cleanTracks(x.tracks),user:name,date:String(x.created_at).slice(0,10),at:x.created_at}}
 /* the full load: every request goes out at once (one round trip instead of seven).
    It runs when you sign in, when the page opens, and quietly when you come back to the tab; actions don't trigger it. */
 async function loadRemote(){
@@ -4946,12 +4972,14 @@ var mosP=safe(sb.from("month_tiles").select("user_id,title,artist,type,art,tid,r
 var rs=await Promise.all([sb.from("profiles").select("id,username,pic,created_at,platforms"),sb.from("reviews").select("*").order("created_at",{ascending:false}),sb.from("follows").select("follower,following"),sb.from("notifications").select("id,actor_id,read,created_at").order("created_at",{ascending:false}).limit(30),
 safe(sb.from("messages").select(DMC).or("sender.eq."+S.uid+",recipient.eq."+S.uid).order("created_at",{ascending:false}).limit(500)),
 safe(sb.from("review_likes").select("review_id,user_id,created_at")),safe(sb.from("review_reposts").select("review_id,user_id")),safe(sb.from("review_comments").select("id,review_id,user_id,body,created_at").order("created_at",{ascending:true})),safe(sb.from("notifications").select("id,kind,review_id,genres")),
-loadLater(),loadPlats(),safe(sb.from("like_boosts").select("review_id,n,inf,cm_inf,rp_inf,sh_inf")),safe(sb.from("review_dwell").select("review_id,views,total_ms,skips"))]);
+loadLater(),loadPlats(),safe(sb.from("like_boosts").select("review_id,n,inf,cm_inf,rp_inf,sh_inf")),safe(sb.from("review_dwell").select("review_id,views,total_ms,skips")),safe(sb.rpc("anon_reviews"))]);
 for(var i=0;i<4;i++)if(rs[i].error)throw rs[i].error;
 var by={};
 accts=(rs[0].data||[]).map(function(x){var o={id:x.id,name:x.username,created:x.created_at,following:[],plats:validPlats(x.platforms)};if(okPic(x.pic))o.pic=x.pic;by[x.id]=o;return o});
 (rs[2].data||[]).forEach(function(f){if(by[f.follower]&&by[f.following])by[f.follower].following.push(by[f.following].name)});
 S.reviews=(rs[1].data||[]).map(function(x){return revRow(x,by[x.user_id]?by[x.user_id].name:"Unknown")});
+/* other people's anonymous reviews come without a writer: they show as Anonymous */
+if(rs[13]&&!rs[13].error)S.reviews=S.reviews.concat((rs[13].data||[]).map(function(x){var o=revRow(x,ANON);o.anon=true;return o})).sort(function(a,b){return String(b.at).localeCompare(String(a.at))});
 var m=by[S.uid];S.user=m?m.name:null;
 if(m){m.email=S.email;m.notes=(rs[3].data||[]).map(function(n){return {id:n.id,by:by[n.actor_id]?by[n.actor_id].name:"Someone",date:String(n.created_at).slice(0,10),read:n.read}})}
 var mr=rs[4];S.msgOK=!mr.error;var dl=[];
@@ -4988,6 +5016,7 @@ async refresh(){var m=S.mut;await loadRemote();if(S.mut!==m)await loadRemote()},
 async start(){var x=await sb.auth.getSession(),ss=x.data&&x.data.session;if(!ss)return false;
 S.uid=ss.user.id;S.email=ss.user.email;await loadRemote();if(!S.user){await sb.auth.signOut();return false}return true},
 async signUp(dn,em,pw,pl){
+if(/^anonymous$/i.test(String(dn).trim()))return {error:"That username is taken. Try another.",field:"dn"};
 var t=await sb.rpc("username_available",{n:dn});if(t.data===false)return {error:"That username is taken. Try another.",field:"dn"};
 var r=await sb.auth.signUp({email:em,password:pw,options:{data:{username:dn,platforms:validPlats(pl)}}});
 if(r.error){var m=r.error.message||"";
@@ -5002,7 +5031,7 @@ var r=await sb.auth.signInWithPassword({email:email,password:pw});
 if(r.error){return {error:/not confirmed/i.test(r.error.message||"")?"Confirm your email first, then sign in.":"Username, email or password is incorrect."}}
 S.uid=r.data.user.id;S.email=r.data.user.email;await loadRemote();if(S.user)introFresh();return S.user?{}:{error:"Couldn't load your account. Refresh the page."}},
 async signOut(){await sb.auth.signOut();dmReset();S.user=null;S.uid=null;accts=[];S.reviews=[];S.later=[];S.plats=[];S.mos={};S.platOK=false;S.sotd={days:{},entries:{},admin:false};S.sotdOK=false;S.wotd={days:{},admin:false};S.wotdOK=false},
-async saveReview(o,r){var row={title:o.title,artist:o.artist,type:o.type,art:o.art||null,tid:o.tid||null,rating:o.rating,body:o.text,rename:!!o.rename,tracks:o.type==="Album"&&o.tracks?o.tracks:null,clip:o.type==="Song"&&o.clip!=null?o.clip:null};
+async saveReview(o,r){var row={title:o.title,artist:o.artist,type:o.type,art:o.art||null,tid:o.tid||null,rating:o.rating,body:o.text,rename:!!o.rename,anon:!!o.anon,tracks:o.type==="Album"&&o.tracks?o.tracks:null,clip:o.type==="Song"&&o.clip!=null?o.clip:null};
 var save=function(rw){return (r?sb.from("reviews").update(rw).eq("id",r.id):sb.from("reviews").insert(rw)).select("*").single()};
 var res=await save(row),whole=0;
 if(res.error&&/integer/i.test(res.error.message||"")){whole=Math.max(1,Math.round(o.rating));res=await save(Object.assign({},row,{rating:whole}))}
@@ -5015,7 +5044,7 @@ async delReview(id){var r=await sb.from("reviews").delete().eq("id",id);if(r.err
 S.reviews=S.reviews.filter(function(x){return String(x.id)!==String(id)});delete S.likes[id];delete S.likeAt[id];delete S.reposts[id];delete S.comments[id];
 var en=S.sotd&&S.sotd.entries;if(en)Object.keys(en).forEach(function(d){en[d]=en[d].filter(function(x){return String(x.rid)!==String(id)})})},
 async setPic(url){var r=await sb.from("profiles").update({pic:url||null}).eq("id",S.uid);if(r.error){toast("Couldn't update your picture. Try again.");return}S.mut++;var a=me();if(a){if(url&&okPic(url))a.pic=url;else delete a.pic}},
-async setName(n){if(!S.uid)return {error:"x"};var old=S.user,r=await sb.from("profiles").update({username:n}).eq("id",S.uid);
+async setName(n){if(!S.uid)return {error:"x"};if(/^anonymous$/i.test(String(n).trim()))return {error:"That username is taken. Try another."};var old=S.user,r=await sb.from("profiles").update({username:n}).eq("id",S.uid);
 if(r.error)return {error:r.error.code==="23505"?"That username is taken. Try another.":"Couldn't save: "+r.error.message};
 ["ln_recent","ln_mrecent"].forEach(function(k){var o=store.get(k,{});if(o&&o["u:"+old]){o["u:"+n]=o["u:"+old];delete o["u:"+old];store.set(k,o)}});
 await loadRemote();return {}},
