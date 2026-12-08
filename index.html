@@ -2191,6 +2191,8 @@ dialog.mtd.mtdcard{width:min(420px,92vw);padding:0;border:0;background:none;box-
 @keyframes rdwash{from{opacity:0}}
 @keyframes rdland{from{opacity:0;transform:scale(.3)}}
 @media (prefers-reduced-motion:reduce){.rdist.anim .rdl,.rdist.anim .rdlg,.rdist.anim .rda,.rdist.anim .rdpt,.rdist.anim .rdavg{animation:none}}
+/* where no one gave that rating, the graph shows nothing under the pointer: no label, no marker, no guide line */
+.rdist.none .rdt,.rdist.none .rdo,.rdist.none .rdx{opacity:0}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
@@ -4479,12 +4481,15 @@ if(cur!==i){o.setAttribute("cx",px.toFixed(1));o.setAttribute("cy",py.toFixed(1)
 t.textContent=lab;var tw=t.offsetWidth,th=t.offsetHeight,lx=px+10+tw<=W?px+10:px-10-tw;t.style.left=Math.max(0,Math.min(lx,W-tw))+"px";t.style.top=Math.max(0,Math.min(py-th/2,H-th))+"px";
 g.classList.toggle("none",!k);sv.setAttribute("aria-valuenow",(i/10).toFixed(1));sv.setAttribute("aria-valuetext",lab);if(show)g.classList.add("on")}
 function at(e){var r=sv.getBoundingClientRect(),L=g._L||0;return Math.min(50,Math.max(1,Math.round((e.clientX-r.left-L)/Math.max(1,r.width-L)*50)))}
+/* the pointer snaps to the nearest rating someone gave (within a third of a star); the arrow keys jump from one to the next */
+function snap(i){if(cnt(i))return i;for(var dd=1;dd<=3;dd++){if(i-dd>=1&&cnt(i-dd))return i-dd;if(i+dd<=50&&cnt(i+dd))return i+dd}return i}
+function step(i,dir){for(var j=i+dir;j>=1&&j<=50;j+=dir)if(cnt(j))return j;return i}
 function pick(i){if(!cnt(i))return;var v=i/10;S.sdist=S.sdist!=null&&Math.round(S.sdist*10)===i?null:v;distPaint()}
-sv.onpointermove=sv.onpointerdown=function(e){put(at(e),true)};
+sv.onpointermove=sv.onpointerdown=function(e){put(snap(at(e)),true)};
 sv.onpointerleave=function(){g.classList.remove("on");if(S.sdist!=null)put(Math.round(S.sdist*10),false)};
-sv.onclick=function(e){pick(at(e))};
+sv.onclick=function(e){pick(snap(at(e)))};
 sv.onkeydown=function(e){var k=e.key;
-if(/^Arrow/.test(k)){e.preventDefault();var i=cur==null?Math.min(50,Math.max(1,Math.round((S.sdist!=null?S.sdist:avg)*10))):Math.min(50,Math.max(1,cur+(k==="ArrowRight"||k==="ArrowUp"?1:-1)));put(i,true)}
+if(/^Arrow/.test(k)){e.preventDefault();var i=cur==null?snap(Math.min(50,Math.max(1,Math.round((S.sdist!=null?S.sdist:avg)*10)))):step(cur,k==="ArrowRight"||k==="ArrowUp"?1:-1);put(i,true)}
 else if((k==="Enter"||k===" ")&&cur!=null){e.preventDefault();pick(cur)}else if(k==="Escape"&&S.sdist!=null){S.sdist=null;distPaint()}};
 sv.onblur=function(){g.classList.remove("on")};
 if(S.sdist!=null)put(Math.round(S.sdist*10),false)}
