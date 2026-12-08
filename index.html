@@ -2122,6 +2122,7 @@ header.top #add.skb{width:36px;height:36px}
 /* a song's rating graph sits level with the rating beside it: from the top of the number down to the foot of the buttons, so it no
    longer pushes the row taller (no gap above it, none under the buttons); on phones it stays below, as before */
 @media (min-width:521px){.srh2{align-items:stretch}.rdist{align-self:stretch;margin:0 6px 0 0}.rdc{flex:1 1 40px;min-height:0;height:auto;aspect-ratio:auto}}
+.rdpt{fill:var(--pop);stroke:var(--surface);stroke-width:1.5}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or light from sunrise and evening from sunset where you are), so it never flashes the wrong one */
@@ -4345,22 +4346,26 @@ function rdPath(d,W,H,L){L=L||0;var p=d.map(function(y,i){return [L+i/50*(W-L),r
 for(var i=0;i<p.length-1;i++){var a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;s+=" C"+f(b[0]+(c[0]-a[0])/6)+" "+f(b[1]+(c[1]-a[1])/6)+" "+f(c[0]-(e[0]-b[0])/6)+" "+f(c[1]-(e[1]-b[1])/6)+" "+f(c[0])+" "+f(c[1])}return s}
 function distHTML(){return '<div class="rdist'+(S.sdist!=null?' f':'')+'"><svg class="rdc" tabindex="0" role="slider" aria-label="How people rated it. Arrow keys move along it, Enter shows just those reviews" aria-valuemin="0" aria-valuemax="5">'+
 '<defs><linearGradient id="rdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="rdg1"/><stop offset="1" class="rdg2"/></linearGradient></defs>'+
-'<g class="rdax"></g><path class="rda"/><path class="rdl"/><line class="rdx" x1="0" x2="0" y1="0" y2="0"/><circle class="rdo" r="4" cx="0" cy="0"/></svg>'+
+'<g class="rdax"></g><path class="rda"/><path class="rdl"/><g class="rdpts"></g><line class="rdx" x1="0" x2="0" y1="0" y2="0"/><circle class="rdo" r="4" cx="0" cy="0"/></svg>'+
 '<span class="rdt" aria-hidden="true"></span><div class="rdlab" aria-hidden="true"><span>0</span><span>5★</span></div></div>'}
-function rdDraw(g,d,ax){var sv=g.querySelector(".rdc"),r=sv.getBoundingClientRect(),W=Math.max(60,Math.round(r.width)),H=Math.max(24,Math.round(r.height)),L=ax.top>=10?22:15,line=rdPath(d,W,H,L);
+function rdDraw(g,d,ax,pts){var sv=g.querySelector(".rdc"),r=sv.getBoundingClientRect(),W=Math.max(60,Math.round(r.width)),H=Math.max(24,Math.round(r.height)),L=ax.top>=10?22:15,line=rdPath(d,W,H,L);
 sv.setAttribute("viewBox","0 0 "+W+" "+H);g.querySelector(".rdl").setAttribute("d",line);g.querySelector(".rda").setAttribute("d",line+" L"+W+" "+H+" L"+L+" "+H+" Z");g.querySelector(".rdx").setAttribute("y2",String(H));
 /* the axis: a hairline up the left, a faint line across at each step, the number of reviews beside it */
 g.querySelector(".rdax").innerHTML='<line class="rdyl" x1="'+L+'" x2="'+L+'" y1="'+(H-2-(H-9)).toFixed(1)+'" y2="'+(H-2)+'"/>'+ax.ticks.map(function(v){var y=(H-2-v/ax.top*(H-9)).toFixed(1);
 return (v?'<line class="rdgl" x1="'+L+'" x2="'+W+'" y1="'+y+'" y2="'+y+'"/>':'')+'<text class="rdyt" x="'+(L-5)+'" y="'+y+'">'+v+'</text>'}).join("");
+/* a dot for each rating people gave, as high as the number of reviews that gave it */
+var pg=g.querySelector(".rdpts");if(pg)pg.innerHTML=(pts||[]).map(function(p){return '<circle class="rdpt" r="3" cx="'+(L+p.i/50*(W-L)).toFixed(1)+'" cy="'+(H-2-p.k/ax.top*(H-9)).toFixed(1)+'"/>'}).join("");
 g.querySelector(".rdlab").style.paddingLeft=L+"px";g._W=W;g._H=H;g._L=L}
 function wireDist(){var g=document.querySelector(".rdist");if(!g||!S.song)return;var sv=g.querySelector(".rdc"),o=g.querySelector(".rdo"),ln=g.querySelector(".rdx"),t=g.querySelector(".rdt"),
 rs=songReviews(S.song),raw=rdRaw(rs),ax=rdAxis(Math.max.apply(null,raw)||1),d=raw.map(function(y){return y/ax.top}),cur=null,avg=rs.length?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/rs.length:2.5;
-rdDraw(g,d,ax);
+var pc={};rs.forEach(function(r){var i=Math.round(rnum(r.rating)*10);pc[i]=(pc[i]||0)+1});
+rdDraw(g,d,ax,Object.keys(pc).map(function(i){return {i:+i,k:pc[i]}}));
 function cnt(i){return rs.filter(function(r){return Math.round(rnum(r.rating)*10)===i}).length}
-function put(i,show){var W=g._W,H=g._H,L=g._L||0,px=L+i/50*(W-L),py=rdY(d,i,H),k=cnt(i),lab=(i/10).toFixed(1)+"★ · "+(k?pl(k,"review"):"none");
+function put(i,show){var W=g._W,H=g._H,L=g._L||0,px=L+i/50*(W-L),k=cnt(i),py=k?H-2-k/ax.top*(H-9):rdY(d,i,H),lab=(i/10).toFixed(1)+"★ · "+(k?pl(k,"review"):"none");
 if(cur!==i){o.setAttribute("cx",px.toFixed(1));o.setAttribute("cy",py.toFixed(1));ln.setAttribute("x1",px.toFixed(1));ln.setAttribute("x2",px.toFixed(1));ln.setAttribute("y1",py.toFixed(1));o.classList.remove("pop");void o.getBoundingClientRect();o.classList.add("pop");cur=i}
-/* the label runs along just above the graph, following the pointer across, so it never covers the curve */
-t.textContent=lab;var tw=t.offsetWidth,th=t.offsetHeight;t.style.left=Math.max(0,Math.min(px-tw/2,W-tw))+"px";t.style.top=(-th-6)+"px";
+/* the point sits on a rating's dot where people gave it, on the curve between; its label goes beside it, on whichever side has
+   room, and never past the graph's edges, so the box around the graph can't cut it off */
+t.textContent=lab;var tw=t.offsetWidth,th=t.offsetHeight,lx=px+10+tw<=W?px+10:px-10-tw;t.style.left=Math.max(0,Math.min(lx,W-tw))+"px";t.style.top=Math.max(0,Math.min(py-th/2,H-th))+"px";
 g.classList.toggle("none",!k);sv.setAttribute("aria-valuenow",(i/10).toFixed(1));sv.setAttribute("aria-valuetext",lab);if(show)g.classList.add("on")}
 function at(e){var r=sv.getBoundingClientRect(),L=g._L||0;return Math.min(50,Math.max(1,Math.round((e.clientX-r.left-L)/Math.max(1,r.width-L)*50)))}
 function pick(i){if(!cnt(i))return;var v=i/10;S.sdist=S.sdist!=null&&Math.round(S.sdist*10)===i?null:v;distPaint()}
