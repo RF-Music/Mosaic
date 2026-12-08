@@ -768,18 +768,12 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lscv .aglow{inset:-26%;--ab:40px;--ao:.95}
 .lss.playing .lscv .aglow{animation:lsbreathe 5s ease-in-out infinite}
 @keyframes lsbreathe{50%{transform:scale(1.04)}}
-/* the higher the stars, the more a slide glows (lsGlow): the cover's own glow grows brighter and wider, the background lifts, and
-   the stars shine gold, with a glare of light sweeping across them every so often (only the stars, never the artwork): faint at
-   4 stars, unmistakable at 5 */
-.lss{--gl:0;--gs:0}
+/* the higher the stars, the more a slide glows (lsGlow): the cover's own glow grows brighter and wider and the background lifts,
+   faint at 4 stars, unmistakable at 5 (the stars themselves stay plain: no gold, no glare) */
+.lss{--gl:0}
 .lss .lsbg{opacity:calc(.62 + .2*var(--gl))}
 .lss .lscv .aglow{inset:calc(-26% - 12%*var(--gl));filter:blur(calc(var(--ab,22px)*(1 + .35*var(--gl)))) brightness(calc(1 + .4*var(--gl))) saturate(calc(1 + .35*var(--gl)))}
-.lss .lsrate .stars{filter:drop-shadow(0 0 calc(7px*var(--gl)) rgba(255,196,77,calc(.8*var(--gl))))}
-.lsrate .stars::after{content:"";position:absolute;inset:0;opacity:var(--gs);pointer-events:none;
-background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,transparent 60%) no-repeat;background-size:250% 100%;background-position:150% 0;
--webkit-mask:var(--sm) center/100% 100% no-repeat;mask:var(--sm) center/100% 100% no-repeat}
-.lss.cur .lsrate .stars::after{animation:lsglare 4.5s cubic-bezier(.5,0,.3,1) .5s infinite}
-:root{--sm5:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 19.58'%3E%3Cpath d='M10.00 5.70L11.70 10.25L16.56 10.47L12.76 13.49L14.06 18.18L10.00 15.50L5.94 18.18L7.24 13.49L3.44 10.47L8.30 10.25ZM33.00 3.69L34.70 8.24L39.56 8.46L35.76 11.48L37.06 16.17L33.00 13.49L28.94 16.17L30.24 11.48L26.44 8.46L31.30 8.24ZM56.00 1.68L57.70 6.23L62.56 6.45L58.76 9.47L60.06 14.16L56.00 11.48L51.94 14.16L53.24 9.47L49.44 6.45L54.30 6.23ZM79.00 3.69L80.70 8.24L85.56 8.46L81.76 11.48L83.06 16.17L79.00 13.49L74.94 16.17L76.24 11.48L72.44 8.46L77.30 8.24ZM102.00 5.70L103.70 10.25L108.56 10.47L104.76 13.49L106.06 18.18L102.00 15.50L97.94 18.18L99.24 13.49L95.44 10.47L100.30 10.25Z'/%3E%3C/svg%3E");--s1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3.44 1.68 13.12 12.48'%3E%3Cpath d='M10.00 1.68L11.70 6.23L16.56 6.45L12.76 9.47L14.06 14.16L10.00 11.48L5.94 14.16L7.24 9.47L3.44 6.45L8.30 6.23Z'/%3E%3C/svg%3E")}
+:root{--s1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3.44 1.68 13.12 12.48'%3E%3Cpath d='M10.00 1.68L11.70 6.23L16.56 6.45L12.76 9.47L14.06 14.16L10.00 11.48L5.94 14.16L7.24 9.47L3.44 6.45L8.30 6.23Z'/%3E%3C/svg%3E")}
 /* a five-star rating: the row a little wider than usual, the stars spread a touch further apart and rising gently towards the middle
    one (5°): the outer pair sit where any row's stars sit, the rest rise from there. Five separate stars: --l0/--ls place them, --st/--sw/--sh size them (the same size as in
    any other row), --k is one step of the 5° line as a share of a star's height */
@@ -797,9 +791,6 @@ background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,tran
 .stars.s5 i:nth-child(3){--n:2;--y:calc(var(--k) * -2)}
 .stars.s5 i:nth-child(4){--n:3;--y:calc(var(--k) * -1)}
 .stars.s5 i:nth-child(5){--n:4;--y:0%}
-/* Listen's glare sweeps over the same five */
-.lsrate .stars.s5::after{top:-25.86%;bottom:0;-webkit-mask-image:var(--sm5);mask-image:var(--sm5)}
-@keyframes lsglare{0%{background-position:150% 0}32%,100%{background-position:-50% 0}}
 .lsst{position:absolute;inset:0;z-index:1;display:grid;place-items:center;opacity:0;transition:opacity .2s;pointer-events:none}
 .lsst svg{width:26px;height:26px;padding:20px;border-radius:50%;background:rgba(0,0,0,.5);fill:#fff;box-sizing:content-box}
 .lss.paused .lsst{opacity:1}
@@ -933,7 +924,7 @@ background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.95) 50%,tran
 .lsn .lsact{top:var(--gt,40%);right:auto;bottom:auto;display:flex;flex-direction:column;align-items:center;gap:6px;transform:none;transition:top .2s}
 /* listen later and tile: the cover's left, their bottom level with the right-hand column's (so they sit beside repost and share);
    out of the way while the details and genres are open on that side */
-.lsn .lsact.lsal{left:auto;right:calc(50% + var(--chw) + 16px);top:var(--gl,var(--gt,40%));transition:top .2s,opacity .2s}
+.lsn .lsact.lsal{left:auto;right:calc(50% + var(--chw) + 16px);top:var(--glt,var(--gt,40%));transition:top .2s,opacity .2s}
 .lss.lsflip .lsact.lsal{opacity:0;pointer-events:none}
 .lsn .lsact .lsb{position:relative}
 .lsn .lsact .lsb svg{width:18px;height:18px;padding:9px}
@@ -2020,39 +2011,39 @@ nav button[aria-current="true"]{border-bottom-color:var(--pop)}
 
 /* ==== glass, in the spirit of Apple's Liquid Glass: see-through panels that blur what's under them, a bright rim along the top edge
    and a soft sheen; capsule-shaped controls; a floating frosted bar the page slides under; the open tab in a glass pill ==== */
-:root{--gl:rgba(255,255,255,.5);--gl2:rgba(252,253,244,.74);--glbar:rgba(250,251,238,.62);--glbd:rgba(48,52,12,.12);--glhi:rgba(255,255,255,.95);
+:root{--glf:rgba(255,255,255,.5);--gl2:rgba(252,253,244,.74);--glbar:rgba(250,251,238,.62);--glbd:rgba(48,52,12,.12);--glhi:rgba(255,255,255,.95);
 --glsheen:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 60%);--glsh:0 14px 34px -18px rgba(48,52,12,.38);--glblur:blur(22px) saturate(170%)}
-:root[data-theme="dark"]{--gl:rgba(255,255,255,.05);--gl2:rgba(28,27,34,.64);--glbar:rgba(16,15,20,.56);--glbd:rgba(255,255,255,.12);--glhi:rgba(255,255,255,.15);
+:root[data-theme="dark"]{--glf:rgba(255,255,255,.05);--gl2:rgba(28,27,34,.64);--glbar:rgba(16,15,20,.56);--glbd:rgba(255,255,255,.12);--glhi:rgba(255,255,255,.15);
 --glsheen:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,0,.8)}
-:root[data-theme="nice"]{--gl:rgba(160,180,255,.06);--gl2:rgba(10,18,62,.6);--glbar:rgba(4,10,42,.55);--glbd:rgba(190,205,255,.15);--glhi:rgba(215,225,255,.17);
+:root[data-theme="nice"]{--glf:rgba(160,180,255,.06);--gl2:rgba(10,18,62,.6);--glbar:rgba(4,10,42,.55);--glbd:rgba(190,205,255,.15);--glhi:rgba(215,225,255,.17);
 --glsheen:linear-gradient(180deg,rgba(200,215,255,.08),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,12,.85)}
-@media (prefers-color-scheme:dark){:root:not([data-theme]){--gl:rgba(255,255,255,.05);--gl2:rgba(28,27,34,.64);--glbar:rgba(16,15,20,.56);--glbd:rgba(255,255,255,.12);--glhi:rgba(255,255,255,.15);--glsheen:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,0,.8)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--glf:rgba(255,255,255,.05);--gl2:rgba(28,27,34,.64);--glbar:rgba(16,15,20,.56);--glbd:rgba(255,255,255,.12);--glhi:rgba(255,255,255,.15);--glsheen:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,0,.8)}}
 /* the bar: floats at the top and stays there; what scrolls under it shows through, blurred (the frosting is on a layer behind the bar,
    so its menus can frost the page too) */
 header.top{position:sticky;top:10px;z-index:45;isolation:isolate;margin:0 -12px 18px;padding:8px 12px}
 header.top::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:24px;background:var(--glbar);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border:1px solid var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh);pointer-events:none}
 @media (max-width:700px){header.top{top:calc(env(safe-area-inset-top,0px) + 6px)}}
 nav button{padding:6px 12px;margin:0 1px;border-bottom:0;border-radius:999px;transition:background-color .25s,box-shadow .25s,color .2s}
-nav button:hover{background:color-mix(in srgb,var(--gl) 60%,transparent)}
-nav button[aria-current="true"]{background:var(--gl);background-image:var(--glsheen);border-bottom:0;box-shadow:inset 0 1px 0 var(--glhi),0 0 0 1px var(--glbd),0 4px 12px -6px rgba(0,0,0,.4)}
+nav button:hover{background:color-mix(in srgb,var(--glf) 60%,transparent)}
+nav button[aria-current="true"]{background:var(--glf);background-image:var(--glsheen);border-bottom:0;box-shadow:inset 0 1px 0 var(--glhi),0 0 0 1px var(--glbd),0 4px 12px -6px rgba(0,0,0,.4)}
 /* panels */
-.card,.prof,dl{background-color:var(--gl);background-image:var(--glsheen);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh)}
+.card,.prof,dl{background-color:var(--glf);background-image:var(--glsheen);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh)}
 #rvhost.card{-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur)}
 /* things that float over the page: menus, pop-overs, boxes, notes, toasts */
 .menu .box,.ibw .pop,dialog,.rntf,.toast{background-color:var(--gl2);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border:1px solid var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),0 26px 60px -22px rgba(0,0,0,.6)}
 .toast{color:var(--ink);border-radius:999px;padding:10px 18px}
 dialog::backdrop{background:rgba(8,10,18,.3);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 /* controls: capsules of glass */
-.ib,.me{background-color:var(--gl);border-color:var(--glbd);border-radius:999px;box-shadow:inset 0 1px 0 var(--glhi)}
+.ib,.me{background-color:var(--glf);border-color:var(--glbd);border-radius:999px;box-shadow:inset 0 1px 0 var(--glhi)}
 .me{padding:3px 12px 3px 3px}
-.tools select,.lay{background-color:var(--gl);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi)}
+.tools select,.lay{background-color:var(--glf);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi)}
 .tools select{border-radius:999px;padding-left:16px}
 .lay,.layb{border-radius:999px}
-input:not([type=search]):not([type=checkbox]):not([type=range]):not([type=file]),textarea,select{background-color:var(--gl);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi)}
+input:not([type=search]):not([type=checkbox]):not([type=range]):not([type=file]),textarea,select{background-color:var(--glf);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi)}
 .btn,.btn.sm{border-radius:999px}
-.btn.ghost{background-color:var(--gl);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi)}
+.btn.ghost{background-color:var(--glf);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi)}
 .btn:not(.ghost):not(.pop):not(.fp):not(.ink),.btn.ink{background-image:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0) 55%),linear-gradient(135deg,#7a5cf5,#c04fd8);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px -10px rgba(122,92,245,.65)}
-.skb{background-color:var(--gl);box-shadow:inset 0 1px 0 var(--glhi)}
+.skb{background-color:var(--glf);box-shadow:inset 0 1px 0 var(--glhi)}
 .skb:hover,.skb:focus-visible{box-shadow:inset 0 1px 0 var(--glhi),0 6px 14px -10px rgba(0,0,0,.5)}
 /* review tiles: the artwork glow behind them gets the glass rim and sheen */
 .glow{border-radius:inherit}
@@ -4461,9 +4452,9 @@ src.forEach(function(r){if(!r.art||!okArt(r.art))return;var k=infoKey(revSong(r)
 var pool=Object.keys(best).map(function(k){return {r:best[k].r,k:k,w:Math.pow(Math.random(),1/Math.max(1e-6,best[k].sc))}}).sort(function(a,b){return b.w-a.w});
 if(S.tab==="song"&&S.song){var k0=infoKey(S.song),i0=-1;pool.forEach(function(x,i){if(i0<0&&x.k===k0)i0=i});if(i0>0)pool.unshift(pool.splice(i0,1)[0])}
 return pool.slice(0,100).map(function(x){return x.r})}
-/* how much a slide glows from its stars: nothing at 3 or under, a little at 3.5, a soft glow at 4, the full glare at 5.
-   --gl lifts the ambient glow, --gs (which comes in later) the glare that sweeps across the stars */
-function lsGlow(v){var g=Math.pow(Math.max(0,Math.min(1,(v-3)/2)),1.3);return g?' style="--gl:'+g.toFixed(3)+';--gs:'+Math.pow(g,1.6).toFixed(3)+'"':''}
+/* how much a slide glows from its stars: nothing at 3 or under, a little at 3.5, a soft glow at 4, the full glow at 5
+   (--gl lifts the cover's glow and the background) */
+function lsGlow(v){var g=Math.pow(Math.max(0,Math.min(1,(v-3)/2)),1.3);return g?' style="--gl:'+g.toFixed(3)+'"':''}
 function lsSlide(r,i){var s=revSong(r),done=!!dupSong(s),v=rnum(r.rating),what=r.type==="Album"?"album":"song";
 return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.title)+' by '+esc(r.artist)+'">'+
 '<div class="lsbg" aria-hidden="true"><canvas class="soft" width="48" height="48" data-soft="'+esc(r.art)+'" data-blur="2.4"></canvas></div>'+
@@ -4527,7 +4518,7 @@ var nx=L.items[i+1];if(nx)prevFor(revSong(nx),nx)}
    current state, and run the rest: the comments sheet, the genre panel (phones open it as a sheet) and the Tile button */
 function lsCy(){if(!LS)return;[].forEach.call(LS.list.querySelectorAll(".lss"),function(x){var c=x.querySelector(".lscv");if(!c)return;
 var ct=c.offsetTop,cy=ct+c.offsetWidth/2,g=x.querySelector(".lsact:not(.lsal)"),gl=x.querySelector(".lsal"),e=x.querySelector(".lsear"),gh=g?g.offsetHeight:0,eh=e?e.offsetHeight:0,gt=Math.round(Math.max(ct+c.offsetWidth-gh,ct+(eh?eh+12:0)));
-x.style.setProperty("--ct",ct+"px");x.style.setProperty("--cy",Math.round(cy)+"px");rnOrbs(x);x.style.setProperty("--gt",gt+"px");x.style.setProperty("--gl",(gt+gh-(gl?gl.offsetHeight:0))+"px")})}
+x.style.setProperty("--ct",ct+"px");x.style.setProperty("--cy",Math.round(cy)+"px");rnOrbs(x);x.style.setProperty("--gt",gt+"px");x.style.setProperty("--glt",(gt+gh-(gl?gl.offsetHeight:0))+"px")})}
 /* turns the cover over (a random way each time, like the home page tiles) to show the details on its back */
 function lsFlip(x,on,force){var f=x.querySelector(".lscf"),cv=f&&f.querySelector(".cvi"),r=LS&&LS.items[+x.getAttribute("data-i")];if(!cv||!r)return false;
 if(f.classList.contains("on")===on)return true;if(!force&&f._ft&&Date.now()-f._ft<560)return false;
