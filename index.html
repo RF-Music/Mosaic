@@ -2055,6 +2055,26 @@ select option,select optgroup{background-color:var(--surface);color:var(--ink)}
 header.top{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
 html.hdc header.top{transform:translateY(calc(-100% - 26px - env(safe-area-inset-top,0px)));pointer-events:none}
 @media (prefers-reduced-motion:reduce){header.top{transition:none}}
+/* the + sits in the top bar where the search box was (home page only), as big as the bar's other round buttons */
+header.top #add.skb{width:36px;height:36px}
+@media (max-width:700px){header.top .right{margin-left:auto}header.top>#add{order:1;margin-left:auto}header.top>#add~.right{margin-left:0}}
+/* the search box: the last thing in the home page's row of filters, a glass capsule taking the room that's left */
+.tools select{min-height:40px}
+.tools .sw{flex:1 1 160px;min-width:0;min-height:40px;box-sizing:border-box;gap:0;padding:0 4px 0 3px;border:1px solid var(--glbd);border-radius:999px;background-color:var(--glf);box-shadow:inset 0 1px 0 var(--glhi);transition:border-color .15s}
+.tools .sw:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.tools .sw:focus-within{border-color:var(--pop)}
+.tools .sw #sb{flex:none;width:34px;height:34px;border:0;background:none;box-shadow:none;color:var(--mute)}
+.tools .sw:hover #sb,.tools .sw:focus-within #sb{color:var(--ink)}
+.tools .sw input{flex:1 1 auto;width:auto;min-width:0;height:auto;align-self:stretch;padding:0 10px 0 2px;border:0;border-radius:0;background:none;box-shadow:none;opacity:1;visibility:visible;color:var(--ink);font-size:14px;outline:none}
+.tools .sw .sug{left:auto;right:0}
+.sug .box{background-color:var(--gl2);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),0 26px 60px -22px rgba(0,0,0,.6)}
+/* your profile: with the + gone from its row, Type and Sort sit either side of the magnifier on phones */
+@media (max-width:700px){.tools:has(>.psr){grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)}.tools:has(>.psr) #t{grid-column:1}.tools:has(>.psr) #s{grid-column:3}}
+/* Listen's round buttons (the i, the ear and the ones beside the cover): beads of glass, a see-through fill with a bright rim along
+   the top, a faint sheen and a soft shadow; on the slide you're on they also frost and deepen the colours behind them */
+.lsib,.lsn .lsear .earb,.lsb svg{background-color:rgba(255,255,255,.1);background-image:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 55%,rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 .6px rgba(255,255,255,.22),0 8px 18px -10px rgba(0,0,0,.6)}
+.lsib:hover,.lss.lsflip .lsib,.lsn .lsear .earb:hover,.lsn .lsear .ear.open .earb,.lsb:hover svg{background-color:rgba(255,255,255,.2);background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.05) 55%,rgba(255,255,255,.1))}
+.lss.cur .lsib,.lss.cur .lsear .earb,.lss.cur .lsb svg{-webkit-backdrop-filter:blur(10px) saturate(190%);backdrop-filter:blur(10px) saturate(190%)}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or light from sunrise and evening from sunset where you are), so it never flashes the wrong one */
@@ -3523,10 +3543,9 @@ var o=null;if(f.song){S.song=f.song;S.sdist=null;o=ensureInfo(f.song)}
 appView();try{window.scrollTo(0,f.y||0)}catch(e){}
 if(o)o.p=loadInfo(f.song,o)}
 
-function colsOK(v){return v===1?1:2}
-/* the list's classes: one per row is the two-per-row card stretched (class one), its artwork kept the same size so it's as tall */
-function listCls(){return S.cols===1?"cols2 one":"cols"+S.cols}
-function layHTML(){return '<span class="lay" role="group" aria-label="Reviews per row"><button type="button" class="layb" data-cols="1" aria-pressed="'+(S.cols===1)+'" aria-label="One per row" title="One per row"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="6" rx="1.8"/><rect x="4" y="13" width="16" height="6" rx="1.8"/></svg></button><button type="button" class="layb" data-cols="2" aria-pressed="'+(S.cols!==1)+'" aria-label="Two per row" title="Two per row"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="7" height="6" rx="1.8"/><rect x="13" y="5" width="7" height="6" rx="1.8"/><rect x="4" y="13" width="7" height="6" rx="1.8"/><rect x="13" y="13" width="7" height="6" rx="1.8"/></svg></button></span>'}
+/* two per row everywhere (the one-per-row option went, to make room for the search box) */
+function colsOK(){return 2}
+function listCls(){return "cols2"}
 /* two tiles per row everywhere (the 2-or-3 switch is gone) */
 function layoutSwitch(){return ""}
 function appView(){
@@ -3565,10 +3584,10 @@ else if(S.tab==="likes"){body='<section class="page"><h2>My likes and comments</
 else if(S.tab==="editp"&&S.user){body=editHTML()}
 else if(S.tab==="account"){body='<section class="page"><h2>Privacy and account</h2><dl><dt>Username</dt><dd>'+nm+'</dd><dt>Email</dt><dd>'+esc(a&&a.email||"")+'</dd>'+(since(a)?'<dt>Account established</dt><dd>'+since(a)+'</dd>':'')+'<dt>Your data</dt><dd>'+(REMOTE?'Your profile and reviews are saved to your Mosaic account.':'Accounts and reviews are saved in this browser only.')+'</dd></dl>'+acctExtras()+'</section>'}
 else{body=(prof?profHTML(S.user,a,true):'')+
-(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl"><button type="button" class="skb addb" id="add" aria-label="Log" title="Log">'+SKI.plus+'</button>'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option>'+(S.user?'<option value="unl">Unreviewed</option>':'')+'</select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select>'+(S.tab==="feed"?layHTML():'')+'</div>'+(prof?psrHTML(S.user):'')+'</div>'+
+(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl">'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option>'+(S.user?'<option value="unl">Unreviewed</option>':'')+'</select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select>'+(S.tab==="feed"?'<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to log" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>':'')+'</div>'+(prof?psrHTML(S.user):'')+'</div>'+
 '<div class="list '+listCls()+'" id="list">'+listHTML()+'</div>'}
 $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK||S.wotdOK?'<button data-tab="today" class="dtab" aria-current="'+(S.tab==="today"||S.tab==="sotd"||S.tab==="wotd")+'" aria-label="Today, '+dayNum(ukDay())+': Song of the Day and Word of the Day">'+dayNum(ukDay())+'</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+'</nav>'+
-'<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to log" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>'+
+(S.tab==="feed"?'<button type="button" class="skb addb" id="add" aria-label="Log" title="Log">'+SKI.plus+'</button>':'')+
 '<div class="right"><div class="mew"><button class="me" aria-haspopup="menu" aria-current="'+mcur+'" aria-label="Your account menu">'+avatar(a)+'<span class="nm">'+nm+'</span></button>'+
 '<div class="menu"><div class="box" role="menu"><button role="menuitem" data-tab="profile">My profile</button>'+(S.laterOK?'<button role="menuitem" class="mlater" data-tab="later">'+laterMenuHTML()+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr><button role="menuitem" data-tab="vapids">Good to know</button></div></div></div>'+
 '<div class="ibw"><button class="ib" id="nb" aria-label="Notifications" aria-expanded="false">'+bell+(unread?'<i class="dot"></i>':'')+'</button><div class="pop" id="np" hidden><h3>Notifications</h3>'+notesHTML+'</div></div>'+
@@ -3587,7 +3606,9 @@ var mbb=$("#mb");if(mbb)mbb.onclick=function(){var t=dmThreads().filter(function
 document.querySelectorAll("[data-dmto]").forEach(function(b){b.onclick=function(){dmOpen(b.dataset.dmto)}});
 document.querySelectorAll("[data-gorv]").forEach(function(b){b.onclick=function(){S.q=b.dataset.gorv;S.tab="feed";S.stack=[];S.shut=keepShut();appView()}});
 var sw=$(".sw"),qi=$("#q"),sug=$("#sug"),sugs=[],sh=-1,stm=null,stk=0;
-searchHover=false;
+searchHover=false;svClear=null;
+/* the search box: the last thing in the home page's row of filters, so only wired up there */
+if(sw){
 function clearSearch(){clearTimeout(stm);stk++;S.sv="";svDue=false;clearTimeout(svT);svT=null;sw.classList.remove("open");qi.value="";qi.blur();qi.readOnly=true;sugs=[];sh=-1;sug.hidden=true;sug.innerHTML=""}
 svClear=clearSearch;
 function pickSug(i){var it=sugs[i];if(!it)return;addRecent(qi.value);if(dupSong(it)){openSong(songFromHit(it));return}toLog(it,qi.value.trim())}
@@ -3621,15 +3642,14 @@ if(e.key==="Escape"){clearSearch();return}
 if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!sugs.length)return;e.preventDefault();sh=(sh+(e.key==="ArrowDown"?1:-1)+sugs.length)%sugs.length;drawSug();return}
 if(e.key==="Enter"){e.preventDefault();if(sh>=0)pickSug(sh);else doSearch(qi.value.trim())}};
 qi.oninput=function(){var q=qi.value.trim();S.sv=qi.value;armSv();sw.classList.toggle("open",!!qi.value);clearTimeout(stm);stk++;if(q.length<2){sugs=[];sh=-1;drawSug();return}stm=setTimeout(function(){runSug(q)},220)};
+}
 var clq=$("#clq");if(clq)clq.onclick=function(){S.q="";appView()};
-var add=$("#add");if(add){add.onclick=tileSearch;
-$("#t").value=S.type;$("#s").value=S.sort;
+var add=$("#add");if(add)add.onclick=tileSearch;
+if($("#t")){$("#t").value=S.type;$("#s").value=S.sort;
 var sc=$("#sc");if(sc){if(S.scope==="unl"&&!S.user)S.scope="all";sc.value=S.scope||"all";sc.onchange=function(e){S.scope=e.target.value;$("#list").innerHTML=listHTML();bind()}}
 $("#t").onchange=function(e){S.type=e.target.value;$("#list").innerHTML=listHTML();bind()};
 $("#s").onchange=function(e){S.sort=e.target.value;$("#list").innerHTML=listHTML();bind()};
 bind()}
-document.querySelectorAll("[data-cols]").forEach(function(b){b.onclick=function(){var n=colsOK(+b.dataset.cols);S.cols=n;store.set("ln_perrow",n);var l=$("#list");if(l){l.classList.remove("cols1","cols2","cols3","one");listCls().split(" ").forEach(function(c){l.classList.add(c)})}
-document.querySelectorAll("[data-cols]").forEach(function(x){x.setAttribute("aria-pressed",String(x.dataset.cols===String(n)))});var sg=b.parentNode;if(sg&&sg.classList)sg.classList.toggle("s3",n===3);fitReviews()}});
 if(S.tab==="review"){var pre=S.pre;S.pre=null;openForm(null,$("#rvhost"),pre)}
 /* back to the results you picked from (as you left them), or, from the search box, to the results for what you typed */
 var tq=$("#tsq");if(tq){tq.oninput=function(){clearTimeout(tq._t);var v=tq.value;tq._t=setTimeout(function(){tileFind(v)},320)};tq.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();clearTimeout(tq._t);addRecent(tq.value);tileFind(tq.value)}}}
