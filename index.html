@@ -2193,6 +2193,9 @@ dialog.mtd.mtdcard{width:min(420px,92vw);padding:0;border:0;background:none;box-
 @media (prefers-reduced-motion:reduce){.rdist.anim .rdl,.rdist.anim .rdlg,.rdist.anim .rda,.rdist.anim .rdpt,.rdist.anim .rdavg{animation:none}}
 /* where no one gave that rating, the graph shows nothing under the pointer: no label, no marker, no guide line */
 .rdist.none .rdt,.rdist.none .rdo,.rdist.none .rdx{opacity:0}
+/* the review search on profiles opens out from the middle, both ways, and stays centred (on phones it still fills the row once open) */
+.psbox{left:50%;transform:translateX(-50%)}
+@media (max-width:700px){.psr:focus-within .psbox,.psr.on .psbox{transform:none}}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
