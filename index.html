@@ -2123,6 +2123,27 @@ header.top #add.skb{width:36px;height:36px}
    longer pushes the row taller (no gap above it, none under the buttons); on phones it stays below, as before */
 @media (min-width:521px){.srh2{align-items:stretch}.rdist{align-self:stretch;margin:0 6px 0 0}.rdc{flex:1 1 40px;min-height:0;height:auto;aspect-ratio:auto}}
 .rdpt{fill:var(--pop);stroke:var(--surface);stroke-width:1.5}
+/* the sign-in box: properly frosted, so the covers behind it blur away instead of showing through */
+.auth .card{background-color:color-mix(in srgb,var(--bg) 58%,transparent);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%)}
+/* the eye beside your own mosaic; a tile notification's icon, standing in for the person (who it was stays hidden) */
+.mosee{width:26px;height:26px;margin:-4px 0 0 8px;vertical-align:middle}
+.mosee svg{width:15px;height:15px}
+.note .nanon{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--pop) 16%,transparent);color:var(--pop)}
+.note .nanon svg{width:13px;height:13px}
+/* the preview page: your mosaic, then every tile in it to scroll through */
+.page>.mospc{padding:14px;max-width:420px}
+.mospc .mos{--ms:100%}
+.mosl{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:12px;max-width:640px}
+.mosli{display:flex;align-items:center;gap:14px;padding:12px}
+.mosla{flex:none;width:72px;height:72px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--line);cursor:pointer}
+.mosla>img,.mosla>.mi{display:grid;place-items:center;width:100%;height:100%;object-fit:cover}
+.moslb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.moslb>b{font-weight:600}
+.moslr{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:13px}
+.moslq{margin:4px 0 0;font-size:14px;line-height:1.5}
+.moslq.rn{color:#7ee8a8}
+:root[data-theme="light"] .moslq.rn{color:#16894a}
+.moslx{flex:none}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or light from sunrise and evening from sunset where you are), so it never flashes the wrong one */
@@ -2184,15 +2205,31 @@ function mosHasRev(id){return id!=null&&mosOf(S.user).some(function(x){return x&
 function mosRevealDay(){var d=ukDay(),y=+d.slice(0,4),m=+d.slice(5,7);return new Date(Date.UTC(y,m,0)).getUTCDate()-1}
 function mosOpen(){return +ukDay().slice(8,10)>=mosRevealDay()}
 function mosRevealTxt(){return mosRevealDay()+" "+monthName()}
-/* tile notifications from this month wait for the reveal too, so they can't give anyone's mosaic away early */
-function noteShown(n){return !(n.kind==="tile"||n.kind==="rtile")||mosOpen()||String(n.date||"").slice(0,7)<monthKey()}
+/* how many mosaics a review is tiled into: a count anyone can see, with no names (online it comes from the server, which can count
+   mosaics that are still private) */
+function tileN(id){if(id==null)return 0;id=String(id);if(!REMOTE){var n=0;Object.keys(S.mos||{}).forEach(function(k){(S.mos[k]||[]).forEach(function(x){if(x&&x.rid===id)n++})});return n}return (S.tileN||{})[id]||0}
+/* the eye beside your own mosaic: the preview page, your mosaic as everyone will see it, every tile listed to scroll through */
+var EYEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+function openMosPrev(){if(!S.user)return;S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
+S.tab="mosprev";S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}}
+function mosPrevView(){var mn=monthName(),t=mosOf(S.user).slice(0,MOSN),open=mosOpen();
+var h='<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><section class="page mosp"><h2>Your '+esc(mn)+' mosaic</h2><p class="meta mospl">'+(open?'Everyone can see it now, until the month ends.':'This is how everyone will see it on '+esc(mosRevealTxt())+'. Until then it’s only yours.')+'</p>';
+if(!t.length)return h+'<div class="empty">Nothing tiled yet. Tile the songs and reviews you love and they’ll show up here.</div></section>';
+h+='<article class="card mosc mospc">'+mosGridHTML(S.user,t,'Your '+mn+' mosaic')+'</article><ol class="mosl">';
+t.forEach(function(it,k){var rv=it.rid?revOf(it.rid):null,v=rv?rnum(rv.rating):0;
+h+='<li class="card mosli"><button type="button" class="mosla" data-mo="'+k+'" data-mu="'+esc(S.user)+'" aria-label="Open '+esc(it.title)+'">'+mimg(it,300)+'</button><div class="moslb"><b>'+esc(it.title)+'</b><span class="meta">'+esc(it.artist)+'</span>'+
+(rv?'<p class="moslr">'+avatar(acct(rv.user),"xs")+'<b>'+esc(rv.user)+'</b><span class="mtdr">★ '+v.toFixed(1)+'</span></p>'+(rv.text?'<p class="moslq'+(rv.rename?' rn':'')+'">“'+esc(rv.text)+'”</p>':''):'<p class="meta" style="margin:4px 0 0">The '+(it.type==="Album"?"album":"song")+' itself</p>')+
+'</div><button type="button" class="btn ghost sm moslx" data-mox="'+k+'">Take out</button></li>'});
+return h+'</ol></section>'}
 function mosRefresh(){if(!REMOTE)return;loadMosaic().then(function(ok){if(ok){S.mosOK=true;if(S.tab==="mosaics"||S.tab==="profile"||S.tab==="user")appView()}})}
 function mosItem(t,rid){var rv=rid!==undefined?rid:t.rid;return {rid:rv!=null&&rv!==""?String(rv):null,title:String(t.title||"").slice(0,200),artist:String(t.artist||"").slice(0,200),type:t.type==="Album"?"Album":"Song",art:okArt(t.art)?upArt(t.art):"",tid:okId(t.tid)?Number(t.tid):null}}
 /* without the server (this browser only): this month's tiles; a new month starts empty */
 function syncMos(){var o=store.get("ln_tiles",{}),m=monthKey();S.mos={};if(o&&o.m===m&&o.t&&typeof o.t==="object")Object.keys(o.t).forEach(function(k){if(k.indexOf("u:")===0&&Array.isArray(o.t[k]))S.mos[k]=o.t[k].filter(function(x){return x&&x.title}).slice(0,MOSN)});S.mosOK=true}
 function saveMos(){var t={};Object.keys(S.mos).forEach(function(k){if(k.indexOf("u:")===0)t[k]=S.mos[k]});store.set("ln_tiles",{m:monthKey(),t:t})}
 async function loadMosaic(pre){try{var r=await (pre||sb.from("month_tiles").select("user_id,title,artist,type,art,tid,review_id,created_at").eq("month",monthKey()).order("created_at"));if(r.error)return false;var by={},m={};accts.forEach(function(a){by[a.id]=a.name});
-(r.data||[]).forEach(function(x){var n=by[x.user_id];if(!n)return;var k="u:"+n;(m[k]=m[k]||[]).push({title:x.title,artist:x.artist,type:x.type==="Album"?"Album":"Song",art:okArt(x.art)?x.art:"",tid:x.tid,rid:x.review_id!=null?String(x.review_id):null})});S.mos=m;S.mosSeenOpen=mosOpen();return true}catch(e){return false}}
+(r.data||[]).forEach(function(x){var n=by[x.user_id];if(!n)return;var k="u:"+n;(m[k]=m[k]||[]).push({title:x.title,artist:x.artist,type:x.type==="Album"?"Album":"Song",art:okArt(x.art)?x.art:"",tid:x.tid,rid:x.review_id!=null?String(x.review_id):null})});
+try{var tc=await sb.rpc("review_tile_counts");if(!tc.error){var o={};(tc.data||[]).forEach(function(x){o[String(x.review_id)]=x.n});S.tileN=o}}catch(e){}
+S.mos=m;S.mosSeenOpen=mosOpen();return true}catch(e){return false}}
 /* a tile's cover, at a size to suit how big the tile is */
 function mimg(t,px){return t.art&&okArt(t.art)?'<img src="'+esc(t.art.replace(/\/\d+x\d+bb\./,"/"+(px||300)+"x"+(px||300)+"bb."))+'" alt="" loading="lazy" draggable="false">':'<span class="mi">'+esc(String(t.title).charAt(0).toUpperCase())+'</span>'}
 /* how this month's tiles share the square: about as many rows as the square root of the count, the rows with fewer (bigger) tiles
@@ -2205,7 +2242,7 @@ h+='<button type="button" class="mt'+(rv?' mtr':'')+'" role="listitem" data-mo="
 return h+'</div>'}
 var LOCKI='<svg class="mlk" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
 function mosaicHTML(n,own){if(!S.mosOK)return "";var t=mosOf(n).slice(0,MOSN),N=t.length,mn=monthName(),open=mosOpen(),rt=esc(mosRevealTxt());
-var h='<div class="mosw"><h3 class="mosh">'+esc(mn)+'’s mosaic</h3>';
+var h='<div class="mosw"><h3 class="mosh">'+esc(mn)+'’s mosaic'+(own&&N?'<button type="button" class="skb mosee" data-mosprev="1" aria-label="Preview your mosaic the way everyone will see it" title="Preview it">'+EYEI+'</button>':'')+'</h3>';
 if(!own&&!open)return h+'<div class="mos empty mlock">'+LOCKI+'<p>Private until '+rt+'</p></div></div>';
 if(!N)h+='<div class="mos empty"><p>'+(own?'Tile the songs, albums and reviews you love this month and they’ll build your mosaic here.':'Nothing tiled this month.')+'</p></div>';
 else h+=mosGridHTML(n,t,(own?'Your':n+'’s')+' '+mn+' mosaic');
@@ -2229,6 +2266,7 @@ d.addEventListener("close",function(){if(d.isConnected)d.remove()});d.addEventLi
 function tileToggle(s,done,rid){if(!S.user||!S.mosOK||!s)return;var mn=monthName(),k="u:"+S.user,mine=mosOf(S.user),key=mosKey(s),full="Your "+mn+" mosaic is full (16 tiles). Untile one to make room.";
 rid=rid!=null?String(rid):null;var cur=mine.filter(function(x){return mosKey(x)===key})[0],off=!!cur&&(!rid||cur.rid===rid),swap=!!cur&&!off,it=mosItem(s,rid);
 if(!cur&&mine.length>=MOSN){toast(full);return}
+if(REMOTE){var tn=S.tileN=S.tileN||{},bump=function(x,d){if(x)tn[x]=Math.max(0,(tn[x]||0)+d)};if(off)bump(cur.rid,-1);else{if(swap)bump(cur.rid,-1);bump(rid,1)}}
 S.mos[k]=off?mine.filter(function(x){return mosKey(x)!==key}):swap?mine.map(function(x){return mosKey(x)===key?it:x}):mine.concat([it]);if(done)done();
 var p=off?api.untile(s):swap?api.untile(s).then(function(r){return r&&r.error?r:api.tile(it)}):api.tile(it);
 p.then(function(r){if(r&&r.error){toast(r.error==="full"?full:r.error);if(done)done();return}
@@ -2283,7 +2321,8 @@ addEventListener("scroll",function(){if(!tick){tick=true;requestAnimationFrame(u
 document.addEventListener("focusin",function(e){var h=bar();if(h&&h.contains(e.target))set(false)})})();
 /* the review tiles' tile buttons, brought up to date in place (every card of that song) */
 function actTilePaint(){var mn=monthName();document.querySelectorAll("[data-actfav]").forEach(function(b){var r=revOf(b.dataset.actfav);if(!r)return;var on=mosHasRev(r.id);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
-b.setAttribute("aria-label",on?"Tiled: take this review out of your "+mn+" mosaic":"Tile this review into your "+mn+" mosaic");b.title=on?"Tiled into your "+mn+" mosaic":"Tile this review"})}
+b.setAttribute("aria-label",on?"Tiled: take this review out of your "+mn+" mosaic":"Tile this review into your "+mn+" mosaic");b.title=on?"Tiled into your "+mn+" mosaic":"Tile this review";
+var n=tileN(r.id),sp=b.querySelector("span");if(n){if(!sp){sp=document.createElement("span");b.appendChild(sp)}sp.textContent=n}else if(sp)sp.remove()})}
 /* recent searches, per user, newest first */
 function recentStore(k){var o=store.get(k||"ln_recent",{});return o&&typeof o==="object"&&!Array.isArray(o)?o:{}}
 function recents(k){var l=recentStore(k)["u:"+S.user];return Array.isArray(l)?l.filter(function(x){return typeof x==="string"&&x}).slice(0,10):[]}
@@ -3160,7 +3199,7 @@ bm:'<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'};
 function ico(k){return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[k]+'</svg>'}
 function actsHTML(r){var id=r.id,lk=S.likes[id]||[],rp=S.reposts[id]||[],cm=S.comments[id]||[],liked=lk.indexOf(S.user)>-1,reposted=rp.indexOf(S.user)>-1,own=r.user===S.user;
 var h='<div class="acts">';
-if(S.user&&S.mosOK){var tl=mosHasRev(id),mn=monthName();h+='<button type="button" class="act tlb'+(tl?' on':'')+'" data-actfav="'+id+'" aria-pressed="'+tl+'" aria-label="'+(tl?'Tiled: take this review out of your '+mn+' mosaic':'Tile this review into your '+mn+' mosaic')+'" title="'+(tl?'Tiled into your '+mn+' mosaic':'Tile this review')+'"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></button>'}
+if(S.user&&S.mosOK){var tl=mosHasRev(id),mn=monthName();h+='<button type="button" class="act tlb'+(tl?' on':'')+'" data-actfav="'+id+'" aria-pressed="'+tl+'" aria-label="'+(tl?'Tiled: take this review out of your '+mn+' mosaic':'Tile this review into your '+mn+' mosaic')+'" title="'+(tl?'Tiled into your '+mn+' mosaic':'Tile this review')+'"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>'+(tileN(id)?cntS(tileN(id)):'')+'</button>'}
 if(S.social){
 h+='<button type="button" class="act'+(liked?' on':'')+'" data-like="'+id+'" aria-pressed="'+liked+'" aria-label="Like">'+ico("like")+(likeN(id)?cntS(likeN(id)):'')+'</button>';
 h+='<button type="button" class="act'+(S.cm[id]?' on':'')+'" data-cmt="'+id+'" aria-expanded="'+!!S.cm[id]+'" aria-label="Comments">'+ico("cmt")+(cmN(id)?cntS(cmN(id)):'')+'</button>';}
@@ -3556,6 +3595,7 @@ if(f.tab==="song"&&f.song)return "Back to “"+f.song.title+"”";
 if(f.tab==="search")return "Back to search";
 if(f.tab==="later")return "Back to Listen later";
 if(f.tab==="sotd")return "Back to Song of the Day"; if(f.tab==="wotd")return "Back to Word of the Day"; if(f.tab==="today")return "Back to "+dayNum(ukDay()); if(f.tab==="vapids")return "Back to Good to know";
+if(f.tab==="mosprev")return "Back to your mosaic preview";
 if(f.tab==="life")return f.view===S.user?"Back to your lifetime mosaic":"Back to "+f.view+"’s lifetime mosaic";
 if(f.tab==="msgs")return f.dmw?"Back to your chat with "+f.dmw:"Back to Messages";
 if(f.tab==="profile")return "Back to my profile";
@@ -3646,12 +3686,15 @@ var sgk=S.tab==="song"&&S.song?gKey(S.song):"";if(S.sgK!==sgk){S.sgK=sgk;S.sgOpe
 var pqk=S.tab+"|"+(S.tab==="user"?S.view:"");if(S.pqK!==pqk){S.pqK=pqk;S.pq="";S.pqOpen=false}
 var a=me(),nm=esc(S.user||""),prof=S.tab==="profile",mcur=prof||S.tab==="likes"||S.tab==="account"||S.tab==="later"||S.tab==="editp";
 var cnt=S.reviews.filter(function(r){return r.user===S.user}).length;
-var notes=((a&&a.notes)||[]).filter(noteShown),unread=notes.filter(function(n){return !n.read}).length;
+var notes=(a&&a.notes)||[],unread=notes.filter(function(n){return !n.read}).length;
 var munread=S.user?dmUnread():0;
 var notesHTML=notes.length?'<div class="nlist">'+notes.slice(0,30).map(function(n){var rv=n.rid!=null?S.reviews.filter(function(r){return r.id==n.rid})[0]:null,what=n.kind==="like"?"liked":n.kind==="comment"?"commented on":n.kind==="repost"?"reposted":n.kind==="genre"?"nominated "+noteGens(n.gs)+" on":"",
 lk=n.kind==="genre"?'data-ngen="'+esc(String(n.rid))+'" data-ngs="'+esc((n.gs||[]).join("|"))+'"':'data-nrev="'+esc(String(n.rid))+'"';
-return '<div class="note'+(n.read?'':' unread')+'"><button type="button" class="nav" data-u="'+esc(n.by)+'" aria-label="'+esc(n.by)+'’s profile" tabindex="-1">'+avatar(acct(n.by),"xs")+'</button><p class="ntx"><button type="button" class="ulink nu" data-u="'+esc(n.by)+'">'+esc(n.by)+'</button> '+
-(n.kind==="rtile"?'tiled '+(rv?'<button type="button" class="nlink" '+lk+'>your review of '+esc(rv.title)+'</button>':'your review')+' into their mosaic':n.kind==="tile"?'tiled '+(rv?'<button type="button" class="nlink" '+lk+'>'+esc(rv.title)+'</button>':'a song you logged')+' into their mosaic':what?what+' '+(rv?'<button type="button" class="nlink" '+lk+'>your review of '+esc(rv.title)+'</button>':'your review'):'started following you')+'<span class="meta"> · '+esc(n.date)+'</span></p></div>'}).join("")+'</div>':'<p class="meta" style="margin:0">Nothing new yet.</p>';
+var anon=n.kind==="tile"||n.kind==="rtile";
+return '<div class="note'+(n.read?'':' unread')+'">'+(anon?'<span class="nav nanon" aria-hidden="true">'+GRIDI+'</span><p class="ntx">'+
+(n.kind==="rtile"?(rv?'<button type="button" class="nlink" '+lk+'>Your review of '+esc(rv.title)+'</button>':'Your review'):(rv?'<button type="button" class="nlink" '+lk+'>'+esc(rv.title)+'</button>, which you logged,':'A song you logged'))+' was tiled into someone’s mosaic':
+'<button type="button" class="nav" data-u="'+esc(n.by)+'" aria-label="'+esc(n.by)+'’s profile" tabindex="-1">'+avatar(acct(n.by),"xs")+'</button><p class="ntx"><button type="button" class="ulink nu" data-u="'+esc(n.by)+'">'+esc(n.by)+'</button> '+
+(what?what+' '+(rv?'<button type="button" class="nlink" '+lk+'>your review of '+esc(rv.title)+'</button>':'your review'):'started following you'))+'<span class="meta"> · '+esc(n.date)+'</span></p></div>'}).join("")+'</div>':'<p class="meta" style="margin:0">Nothing new yet.</p>';
 var ic='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 var bell=ic+'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 var mag=ic+'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
@@ -3669,6 +3712,7 @@ else if(S.tab==="song"&&S.song){body=songView()}
 else if(S.tab==="life"&&acct(S.view)){body=lifeView()}
 else if(S.tab==="later"&&S.laterOK){body=laterView()}
 else if(S.tab==="mosaics"){body=mosaicsView()}
+else if(S.tab==="mosprev"&&S.user){body=mosPrevView()}
 else if(S.tab==="vapids"){body=vapidsView()}
 else if(S.tab==="likes"){body='<section class="page"><h2>My likes and comments</h2><div class="empty">Reviews you like or comment on will show up here.</div></section>'}
 else if(S.tab==="editp"&&S.user){body=editHTML()}
@@ -3789,6 +3833,8 @@ document.querySelectorAll("[data-unflip]").forEach(function(b){b.onclick=functio
 document.querySelectorAll("[data-back]").forEach(function(b){b.onclick=goBack});
 document.querySelectorAll("[data-life]").forEach(function(b){b.onclick=function(){openLife(b.dataset.life)}});
 bindMos();
+document.querySelectorAll("[data-mosprev]").forEach(function(b){b.onclick=openMosPrev});
+document.querySelectorAll("[data-mox]").forEach(function(b){b.onclick=function(){var t=mosOf(S.user)[+b.dataset.mox];if(t)tileToggle(t,appView)}});
 document.querySelectorAll("[data-alb]").forEach(function(b){b.onclick=function(){var s=S.song,o=S.info[infoKey(s)]||{};if(o.albumId&&o.album)openSong({title:o.album,artist:o.albumArtist||s.artist,type:"Album",art:s.art||"",tid:o.albumId,album:o.year||""})}});
 document.querySelectorAll("[data-tilefav]").forEach(function(b){b.onclick=function(){tileToggle(S.song,appView)}});
 document.querySelectorAll("[data-actfav]").forEach(function(b){b.onclick=function(e){e.stopPropagation();var r=revOf(b.dataset.actfav);if(r)tileToggle(revSong(r),actTilePaint,r.id)}});
@@ -4588,7 +4634,7 @@ return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.ti
 function lsActs(r,left){var id=r.id,s=revSong(r),lk=(S.likes[id]||[]).indexOf(S.user)>-1,rp=(S.reposts[id]||[]).indexOf(S.user)>-1,own=r.user===S.user,it=[],
 c=function(v){return '<span>'+(v?numS(v):'')+'</span>'};
 if(left){if(S.laterOK&&!logged(s)){var lt0=inLater(r);it.push('<button type="button" class="lsb'+(lt0?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt0+'" aria-label="'+(lt0?'Remove from listen later':'Listen later')+'">'+ico("bm")+c(0)+'</button>')}
-if(S.user&&S.mosOK){var tl0=mosHasRev(id);it.push('<button type="button" class="lsb lstl'+(tl0?' on':'')+'" data-lstfav="'+id+'" aria-pressed="'+tl0+'" aria-label="'+(tl0?'Tiled: take this review out of your mosaic':'Tile this review into your mosaic')+'" title="'+(tl0?'Tiled':'Tile this review')+'">'+GRIDI+c(0)+'</button>')}
+if(S.user&&S.mosOK){var tl0=mosHasRev(id);it.push('<button type="button" class="lsb lstl'+(tl0?' on':'')+'" data-lstfav="'+id+'" aria-pressed="'+tl0+'" aria-label="'+(tl0?'Tiled: take this review out of your mosaic':'Tile this review into your mosaic')+'" title="'+(tl0?'Tiled':'Tile this review')+'">'+GRIDI+c(tileN(id))+'</button>')}
 return it.join("")}
 if(S.social)it.push('<button type="button" class="lsb'+(lk?' on':'')+'" data-like="'+id+'" aria-pressed="'+lk+'" aria-label="Like">'+ico("like")+c(likeN(id))+'</button>',
 '<button type="button" class="lsb lscb'+(LS&&LS.cm===String(id)?' on':'')+'" data-lscm="'+id+'" aria-label="Comments">'+ico("cmt")+c(cmN(id))+'</button>');
