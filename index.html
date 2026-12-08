@@ -2162,6 +2162,16 @@ header.top #add.skb{width:36px;height:36px}
 .mosph{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mosph h2{margin:0}
 .mosst{margin:22px 0 10px;font-size:15px;font-weight:600}
+/* a tiled review opened from a mosaic: just its card, no box around it, with a slim × at its corner */
+dialog.mtd.mtdcard{width:min(420px,92vw);padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+.mtdl.list.cols2{grid-template-columns:minmax(0,1fr);margin:0}
+.mtdx{position:absolute;top:-13px;right:-13px;z-index:3;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--glbd);border-radius:50%;background-color:var(--gl2);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);color:var(--ink);font-size:17px;line-height:1;cursor:pointer}
+.mtdx:hover{border-color:var(--pop)}
+/* Listen's 15s / 30s switch, top right: a glass pill, pink while it's playing the whole 30 */
+.lslen{position:fixed;top:18px;right:16px;z-index:3;height:34px;padding:0 14px;border:0;border-radius:999px;background-color:rgba(255,255,255,.1);background-image:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 55%,rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 .6px rgba(255,255,255,.22);color:#fff;font:600 13px/1 "Montserrat",system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-backdrop-filter:blur(10px) saturate(180%);backdrop-filter:blur(10px) saturate(180%)}
+.lslen:hover{background-color:rgba(255,255,255,.18)}
+.lslen[aria-pressed="true"]{background-color:color-mix(in srgb,var(--pop) 38%,transparent)}
+.lslen:focus-visible{outline:2px solid var(--pop);outline-offset:3px}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
@@ -2270,15 +2280,15 @@ else if(open)h+='<button type="button" class="linkbtn mosall" data-tab="mosaics"
 return h+'</div>'}
 function bindMos(){document.querySelectorAll("[data-mo]").forEach(function(b){b.onclick=function(){var t=mosOf(b.dataset.mu)[+b.dataset.mo];if(!t)return;var rv=t.rid?revOf(t.rid):null;
 if(rv){mosRevOpen(rv,b.dataset.mu);return}openSong({title:t.title,artist:t.artist,type:t.type,art:t.art||"",tid:t.tid||null,album:""})}})}
-/* a tiled review, opened from a mosaic: the review itself, who tiled it, and a way on to its song */
-function mosRevOpen(r,owner){var d=document.createElement("dialog"),v=rnum(r.rating),s=revSong(r);d.className="mtd";d.setAttribute("aria-label",r.user+"’s review of "+r.title);
-d.innerHTML='<div class="mtdh">'+mimg(s,300)+'<div><b>'+esc(r.title)+'</b><span>'+esc(r.artist)+'</span></div></div>'+
-'<p class="mtdby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b><span class="mtdr" aria-label="Rated '+v.toFixed(1)+' out of 5">★ '+v.toFixed(1)+'</span></p>'+
-(r.text?'<p class="mtdq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</p>':'')+
-'<p class="meta mtdw">Tiled into '+(owner===S.user?'your':esc(owner)+'’s')+' '+esc(monthName())+' mosaic</p><div class="mtdf"><button type="button" class="btn ghost sm" data-x>Close</button><button type="button" class="btn sm" data-go>Open the '+(r.type==="Album"?"album":"song")+'</button></div>';
-document.body.appendChild(d);var bye=function(){try{d.close()}catch(e){}if(d.isConnected)d.remove()};
-d.querySelector("[data-x]").onclick=bye;d.querySelector("[data-go]").onclick=function(){bye();openSong(s)};
-d.addEventListener("close",function(){if(d.isConnected)d.remove()});d.addEventListener("click",function(e){if(e.target===d)bye()});d.showModal()}
+/* a tiled review, opened from a mosaic: its card, just as the home page draws it, over the page (tap outside, press Esc or the ×
+   to close; following anything in the card closes it on the way) */
+function mosRevOpen(r,owner){var d=document.createElement("dialog");d.className="mtd mtdcard";d.setAttribute("aria-label",(r.user===ANON?"An anonymous":r.user+"’s")+" review of "+r.title);
+d.innerHTML='<button type="button" class="mtdx" data-x aria-label="Close">×</button><div class="list cols2 mtdl">'+cardsHTML([r],false)+'</div>';
+document.body.appendChild(d);var bye=function(){try{d.close()}catch(e){}};
+d.querySelector("[data-x]").onclick=bye;
+d.addEventListener("click",function(e){if(e.target===d){bye();return}if(e.target.closest&&e.target.closest("[data-info],[data-u],[data-edit],[data-alb],[data-listen]"))bye()},true);
+d.addEventListener("close",function(){setTimeout(function(){if(d.isConnected)d.remove()},0)});
+d.showModal();bind();fitReviews()}
 /* tile or untile: with rid, that review (taking the place of the song, or of another review of it, if either is already in); without,
    the song (or album) itself, from its page, where the button takes out whichever form it's in. It shows straight away, then the server
    confirms; done() redraws whatever's showing */
@@ -4527,6 +4537,13 @@ return '<div class="psr'+(S.pq?' on':'')+'"><div class="psbox"><button type="but
 function pqClose(){S.pq="";S.pqOpen=false;var q=$("#pq"),r=document.querySelector(".psr"),n=$("#psn"),ae=document.activeElement;if(q)q.value="";if(ae&&r&&r.contains(ae))ae.blur();if(r)r.classList.remove("on");if(n)n.textContent="";refreshList()}
 /* ---------- "The part that plays": choosing which bit of a song plays, like picking a song for an Instagram story. Apple's preview is
    30 seconds, so you slide a 15-second window along it; that part loops while you choose, and Listen plays it ---------- */
+/* how long previews play: 15 seconds unless you've chosen the whole 30 (Listen's 15s / 30s switch): the reviewer's chosen 15 seconds,
+   or the first 15 where they didn't choose; with 30, the whole preview from the start */
+function pvLong(){return !!store.get("ln_pv30")}
+function pvWin(r){var c=r.type==="Song"&&r.clip!=null?+r.clip:null;return pvLong()?{st:0,end:0}:{st:c||0,end:(c||0)+CLIPW}}
+function lsLenToggle(){var on=!pvLong();store.set("ln_pv30",on);var b=LS&&LS.el.querySelector(".lslen");if(b){b.textContent=on?"30s":"15s";b.setAttribute("aria-pressed",String(on))}
+if(!LS||LS.i<0)return;var r=LS.items[LS.i];if(r){var w=pvWin(r),a=LS.au,t=a.currentTime||0;LS.st0=w.st;LS.end=w.end;if(w.end&&(t<w.st||t>=w.end))try{a.currentTime=w.st}catch(e){}lsProg()}
+toast(on?"Previews play the whole 30 seconds":"Previews play 15 seconds")}
 var CLIPA=null,CLIPW=15,
 PLAYI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',PAUSEI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>';
 function clipStop(){if(CLIPA)try{CLIPA.pause()}catch(e){}}
@@ -4573,7 +4590,7 @@ var v=au.volume;PV.fi=setInterval(function(){v-=.25;if(v>0&&PV.id==null){au.volu
 function pvSync(){if(PV.id!=null&&!document.querySelector('.ear[data-pv="'+String(PV.id).replace(/"/g,"")+'"]'))pvStop();else pvMark()}
 function pvPlay(w){var id=w.getAttribute("data-pv"),r=PVR[id]||revOf(id);if(!r||String(PV.id)===id)return;var au=pvAudio();clipStop();clearInterval(PV.fi);au.volume=1;PV.id=id;PV.load=true;PV.end=0;pvMark();
 prevFor(revSong(r),r).then(function(p){if(String(PV.id)!==id)return;if(!p.u){pvStop();if(!p.bad)w.classList.add("pvno");return}
-var c=r.type==="Song"&&r.clip!=null?+r.clip:null;PV.st=c||0;PV.end=c!=null?c+CLIPW:0;PV.load=false;
+var w=pvWin(r),c=w.st||null;PV.st=w.st;PV.end=w.end;PV.load=false;
 au.src=p.u+(c?"#t="+c:"");if(c)au.addEventListener("loadedmetadata",function(){if(String(PV.id)===id&&Math.abs(au.currentTime-c)>.5)try{au.currentTime=c}catch(e){}},{once:true});
 pvMark();var pp=au.play();if(pp&&pp.catch)pp.catch(function(){if(String(PV.id)!==id)return;pvStop();if(!PV.told){PV.told=1;toast("Click anywhere on the page once, then rest on an ear to hear a preview")}})})}
 document.addEventListener("pointerdown",function(){if(PV.ok||PV.id!=null)return;PV.ok=true;var au=pvAudio();try{au.src=SILENT;var pp=au.play();if(pp&&pp.catch)pp.catch(function(){})}catch(e){}},true);
@@ -4668,7 +4685,7 @@ function openListen(){if(LS)return;clipStop();pvStop();var items=lsItems();if(!i
 /* starting a (silent) sound inside the tap lets the previews play afterwards, on phones too */
 var au=new Audio();au.preload="auto";try{au.src=SILENT;var pp=au.play();if(pp&&pp.catch)pp.catch(function(){})}catch(e){}
 var el=document.createElement("div");el.className="lsn";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Listen");
-el.innerHTML='<div class="lsl" tabindex="-1"></div><button type="button" class="lsx" aria-label="Close">'+lsIco("x")+'</button><p class="lshint">Swipe or scroll for the next one</p>';
+el.innerHTML='<div class="lsl" tabindex="-1"></div><button type="button" class="lsx" aria-label="Close">'+lsIco("x")+'</button><button type="button" class="lslen" aria-label="Preview length" aria-pressed="'+pvLong()+'" title="How much of each song plays">'+(pvLong()?"30s":"15s")+'</button><p class="lshint">Swipe or scroll for the next one</p>';
 document.body.appendChild(el);document.documentElement.classList.add("lsopen");
 LS={items:items,au:au,el:el,list:el.firstChild,i:-1,n:0,tapT:0};
 LS.io=new IntersectionObserver(function(es){es.forEach(function(e){if(LS&&e.isIntersecting&&e.intersectionRatio>=.6){var i=+e.target.getAttribute("data-i");clearTimeout(LS.st);LS.st=setTimeout(function(){if(LS)lsSet(i)},120)}})},{root:LS.list,threshold:[.6]});
@@ -4697,7 +4714,7 @@ var r=L.items[i];prevFor(revSong(r),r).then(function(p){if(!LS||LS.i!==i)return;
 
 var tn=x.querySelector(".lstn");if(p.tn&&r.type==="Album"){tn.textContent="Playing “"+p.tn+"”";tn.hidden=false}
 if(!p.u){x.querySelector(".lsno").hidden=false;return}
-var c=r.type==="Song"&&r.clip!=null?+r.clip:null;LS.st0=c||0;LS.end=c!=null?c+CLIPW:0;
+var w=pvWin(r),c=w.st||null;LS.st0=w.st;LS.end=w.end;
 LS.au.src=p.u+(c?"#t="+c:"");if(c)LS.au.addEventListener("loadedmetadata",function(){if(LS&&Math.abs(LS.au.currentTime-c)>.5)try{LS.au.currentTime=c}catch(e){}},{once:true});
 var pp=LS.au.play();if(pp&&pp.catch)pp.catch(function(){lsState()})});
 var nx=L.items[i+1];if(nx)prevFor(revSong(nx),nx)}
@@ -4750,6 +4767,7 @@ c.hidden=!on;if(!on){c.innerHTML="";return}var f=LS.cmFocus||(c.querySelector("i
 c.innerHTML='<div class="lscmh"><b>Comments</b><button type="button" class="lscx" data-lscx="1" aria-label="Close comments">'+lsIco("x")+'</button></div>'+cmtsHTML(String(r.id)).replace('id="cmi'+r.id+'"','id="lcmi'+r.id+'"');
 LS.cmFocus=false;if(f){var inp=c.querySelector("input");if(inp)inp.focus()}})}
 function lsClick(e){if(!LS)return;var t=e.target,b;
+if(t.closest(".lslen")){lsLenToggle();return}
 if(b=t.closest("[data-lscm]")){var id=b.getAttribute("data-lscm");LS.cm=LS.cm===id?null:id;LS.cmFocus=!!LS.cm;lsRepaint();return}
 if(t.closest("[data-lscx]")){LS.cm=null;lsRepaint();return}
 if(b=t.closest(".lsib")){var xs=b.closest(".lss");if(xs&&!(xs.classList.contains("lsflip")&&Date.now()-(xs._hov||0)<900))lsInfo(xs,!xs.classList.contains("lsflip"));return}
