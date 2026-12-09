@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0c0b0f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mosaic">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
@@ -30,6 +31,12 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="nice"] .wrap:has(.sdbg){--ink:#fff;--mute:#fff;color:var(--ink)}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+/* the home-screen app draws right up under the phone's clock and battery (the black-translucent status bar), so Listen's blur reaches
+   the top of the screen. Everywhere else a strip of the page's own colour sits behind them, so pages look as they did and nothing
+   scrolls up under the time. The status bar's words are always white in this mode, so on the light look the strip is dark */
+@media (display-mode:standalone){html::before{content:"";position:fixed;left:0;right:0;top:0;z-index:299;height:env(safe-area-inset-top,0px);background:var(--bg);pointer-events:none}
+:root[data-theme="light"]::before{background:#0c0b0f}}
+@media (display-mode:standalone) and (prefers-color-scheme:light){:root:not([data-theme])::before{background:#0c0b0f}}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 "Montserrat",system-ui,sans-serif}
 h1,h2,h3{font-family:"Montserrat",system-ui,sans-serif;margin:0;line-height:1.1}
 button,input,select,textarea{font:inherit;color:inherit;resize:none}
@@ -986,7 +993,7 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsgc{position:relative;left:auto;top:auto;order:1;width:auto;max-height:40vh;transform:none}
 .lsgf{position:static;order:2;width:auto}
 }
-.lsx{position:fixed;top:14px;left:14px;z-index:3;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.lsx{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;z-index:3;display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
 .lsx svg{width:20px;height:20px}
 .lsx:hover{background:rgba(255,255,255,.24)}
 .lshint{position:fixed;left:50%;bottom:16px;z-index:2;margin:0;transform:translateX(-50%);font-size:12px;color:rgba(255,255,255,.65);pointer-events:none;transition:opacity .5s}
@@ -1563,6 +1570,36 @@ canvas.soft.now{transition:none}
 .cols2 .rev:not(.nocv) .act{padding:5px 3.5px}
 .cols2 .rev:not(.nocv) .act.later{margin-left:0}
 }
+/* the home-screen app on a phone: the home page's reviews one per row, laid out as the website's cards are (artwork on the left half,
+   the review on the right). These copy the wide-screen two-per-row rules just above, so change the two together */
+@media (display-mode:standalone) and (max-width:700px){
+.list.cols2.home{grid-template-columns:minmax(0,1fr)}
+.list.cols2.home .rev:not(.nocv){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:12px;padding:12px}
+.list.cols2.home .rev:not(.nocv) .rl .cover{font-size:14px}
+.list.cols2.home .rev:not(.nocv) .rbl{display:none}
+.list.cols2.home .rev:not(.nocv) .rf{display:none}
+.list.cols2.home .rev:not(.nocv) .tr{display:flex;flex-direction:column;align-items:center;gap:2px;position:absolute;top:-4px;right:-5px;z-index:6}
+.list.cols2.home .rev:not(.nocv) .ear{display:flex;flex-direction:column;align-items:center}
+.list.cols2.home .rev:not(.nocv) .rbx .ownb{display:none}
+.list.cols2.home .rev:not(.nocv) .rcf>.row{display:none}
+.list.cols2.home .rev:not(.nocv) .rl{align-self:stretch}
+.list.cols2.home .rev:not(.nocv) .rl>.rrate{margin-top:auto}
+.list.cols2.home .rev:not(.nocv) .rl{gap:12px}
+.list.cols2.home .rev:not(.nocv) .rc{display:flex;flex-direction:column}
+.list.cols2.home .rev:not(.nocv) .rc>p{margin:auto 0;align-self:center}
+.list.cols2.home .rev:not(.nocv) .rcf{margin-top:auto}
+.list.cols2.home .rev:not(.nocv) .rc>p~.rcf{margin-top:0}
+.list.cols2.home .rev:not(.nocv) .ear>.earb{padding:9px 10px 7px;margin:-3px -3px -9px -9px;border-radius:13px}
+.list.cols2.home .rev:not(.nocv) .ear>.beads{padding-top:16px}
+.list.cols2.home .rev:not(.nocv) .ear>.beads::before{top:9px}
+.list.cols2.home .rev:not(.nocv) .rch{padding-right:30px}
+.list.cols2.home .rev:not(.nocv) .rch>h3{font-size:16px;line-height:1.25}
+.list.cols2.home .rev:not(.nocv) .rc>p{justify-self:center;max-width:100%;padding:6px 0;text-align:left;text-wrap:balance}
+.list.cols2.home .rev:not(.nocv) .rcf>.acts{margin:0 -4px 0 0;padding-top:0;justify-content:flex-end;flex-wrap:nowrap;gap:0}
+.list.cols2.home .rev:not(.nocv) .act{padding:5px 3.5px}
+.list.cols2.home .rev:not(.nocv) .act.later{margin-left:0}
+.list.cols2.home>.rev:nth-child(odd) .tray{left:auto;right:0}
+}
 /* sign-in page: a full-screen mosaic of review artwork; a couple of tiles turn over every second.
    The same tiles turn away when you sign in (revealing the app) and turn in when you sign out */
 #amz{position:fixed;left:0;top:0;z-index:0;pointer-events:none;overflow:hidden;background:var(--bg)}
@@ -2028,7 +2065,7 @@ nav button[aria-current="true"]{border-bottom-color:var(--pop)}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--glf:rgba(255,255,255,.05);--gl2:rgba(28,27,34,.64);--glbar:rgba(16,15,20,.56);--glbd:rgba(255,255,255,.12);--glhi:rgba(255,255,255,.15);--glsheen:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,0,.8)}}
 /* the bar: floats at the top and stays there; what scrolls under it shows through, blurred (the frosting is on a layer behind the bar,
    so its menus can frost the page too) */
-header.top{position:sticky;top:10px;z-index:45;isolation:isolate;margin:0 -12px 18px;padding:8px 12px}
+header.top{position:sticky;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:45;isolation:isolate;margin:0 -12px 18px;padding:8px 12px}
 header.top::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:24px;background:var(--glbar);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border:1px solid var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh);pointer-events:none}
 @media (max-width:700px){header.top{top:calc(env(safe-area-inset-top,0px) + 6px)}}
 nav button{padding:6px 12px;margin:0 1px;border-bottom:0;border-radius:999px;transition:background-color .25s,box-shadow .25s,color .2s}
@@ -2175,7 +2212,7 @@ dialog.mtd.mtdcard{width:min(420px,92vw);padding:0;border:0;background:none;box-
 .mtdx{position:absolute;top:-13px;right:-13px;z-index:3;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid var(--glbd);border-radius:50%;background-color:var(--gl2);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);color:var(--ink);font-size:17px;line-height:1;cursor:pointer}
 .mtdx:hover{border-color:var(--pop)}
 /* Listen's 15s / 30s switch, top right: a glass pill, pink while it's playing the whole 30 */
-.lslen{position:fixed;top:18px;right:16px;z-index:3;height:34px;padding:0 14px;border:0;border-radius:999px;background-color:rgba(255,255,255,.1);background-image:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 55%,rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 .6px rgba(255,255,255,.22);color:#fff;font:600 13px/1 "Montserrat",system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-backdrop-filter:blur(10px) saturate(180%);backdrop-filter:blur(10px) saturate(180%)}
+.lslen{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);right:16px;z-index:3;height:34px;padding:0 14px;border:0;border-radius:999px;background-color:rgba(255,255,255,.1);background-image:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 55%,rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 .6px rgba(255,255,255,.22);color:#fff;font:600 13px/1 "Montserrat",system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-backdrop-filter:blur(10px) saturate(180%);backdrop-filter:blur(10px) saturate(180%)}
 .lslen:hover{background-color:rgba(255,255,255,.18)}
 .lslen[aria-pressed="true"]{background-color:color-mix(in srgb,var(--pop) 38%,transparent)}
 .lslen:focus-visible{outline:2px solid var(--pop);outline-offset:3px}
@@ -3294,7 +3331,18 @@ function softPad(im,w,h,m){var p=SOFTPAD||(SOFTPAD=document.createElement("canva
 p.width=w+2*m;p.height=h+2*m;y.imageSmoothingEnabled=true;y.imageSmoothingQuality="high";
 y.drawImage(im,m,m,w,h);y.drawImage(im,0,0,1,ih,0,m,m,h);y.drawImage(im,iw-1,0,1,ih,w+m,m,m,h);y.drawImage(im,0,0,iw,1,m,0,w,m);y.drawImage(im,0,ih-1,iw,1,m,h+m,w,m);
 y.drawImage(im,0,0,1,1,0,0,m,m);y.drawImage(im,iw-1,0,1,1,w+m,0,m,m);y.drawImage(im,0,ih-1,1,1,0,h+m,m,m);y.drawImage(im,iw-1,ih-1,1,1,w+m,h+m,m,m);return p}
-function drawSoft(im,c,now){try{var x=c.getContext("2d"),w=c.width,h=c.height,b=+c.getAttribute("data-blur")||0,f="filter" in x,m=b&&f?Math.ceil(b*3):0,src=m?softPad(im,w,h,m):im;
+/* iPhones can't blur on a canvas (Safari keeps ctx.filter switched off), so there the soft canvases came out as the cover shrunk to
+   48px and stretched: blocky. Wherever canvas filters don't work, the blur is done by hand instead (blurBy) */
+var CVF=null;function cvFilters(){if(CVF===null)CVF=canBlur();return CVF}
+/* a Gaussian blur by hand: across, then down, each way made by laying shifted copies of the picture over one another, each weighted
+   by how far it's shifted (lightest first, so rounding stays tiny). It never reads the pixels, so covers from other sites are fine */
+var SOFTBX=null,SOFTBY=null;
+function blurBy(src,s,R){var W=src.width,H=src.height,a=SOFTBX||(SOFTBX=document.createElement("canvas")),o=SOFTBY||(SOFTBY=document.createElement("canvas")),k=[],i;
+for(i=-R;i<=R;i++)k.push({d:i,w:Math.exp(-i*i/(2*s*s))});k.sort(function(p,q){return p.w-q.w});
+function pass(to,from,hz){to.width=W;to.height=H;var g=to.getContext("2d"),t=0;g.imageSmoothingEnabled=false;
+k.forEach(function(e){t+=e.w;g.globalAlpha=e.w/t;g.drawImage(from,hz?e.d:0,hz?0:e.d)})}
+pass(a,src,1);pass(o,a,0);return o}
+function drawSoft(im,c,now){try{var x=c.getContext("2d"),w=c.width,h=c.height,b=+c.getAttribute("data-blur")||0,f=cvFilters(),R=b&&!f?Math.ceil(b*2.5):0,m=b?(f?Math.ceil(b*3):R+1):0,src=m?softPad(im,w,h,m):im;if(R)src=blurBy(src,b,R);
 x.globalCompositeOperation="source-over";x.globalAlpha=1;x.clearRect(0,0,w,h);
 /* whites muted, colours untouched (the wmute filters at the top of the page) */
 x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";if(f)x.filter="url(#wmute)"+(m?" blur("+b+"px)":"");else c.style.filter="url(#wmute2)";x.drawImage(src,-m,-m,w+2*m,h+2*m);
@@ -3863,7 +3911,7 @@ else if(S.tab==="editp"&&S.user){body=editHTML()}
 else if(S.tab==="account"){body='<section class="page"><h2>Privacy and account</h2><dl><dt>Username</dt><dd>'+nm+'</dd><dt>Email</dt><dd>'+esc(a&&a.email||"")+'</dd>'+(since(a)?'<dt>Account established</dt><dd>'+since(a)+'</dd>':'')+'<dt>Your data</dt><dd>'+(REMOTE?'Your profile and reviews are saved to your Mosaic account.':'Accounts and reviews are saved in this browser only.')+'</dd></dl>'+acctExtras()+'</section>'}
 else{body=(prof?profHTML(S.user,a,true):'')+
 (S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl">'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option>'+(S.user?'<option value="unl">Unreviewed</option>':'')+'</select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select>'+(S.tab==="feed"?'<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to log" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>':'')+'</div>'+(prof?psrHTML(S.user):'')+'</div>'+
-'<div class="list '+listCls()+'" id="list">'+listHTML()+'</div>'}
+'<div class="list '+listCls()+(S.tab==="feed"?' home':'')+'" id="list">'+listHTML()+'</div>'}
 $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK||S.wotdOK?'<button data-tab="today" class="dtab" aria-current="'+(S.tab==="today"||S.tab==="sotd"||S.tab==="wotd")+'" aria-label="Today, '+dayNum(ukDay())+': Song of the Day and Word of the Day">'+dayNum(ukDay())+'</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+(S.user&&S.mosOK&&mosOpen()?'<button type="button" data-tab="mosaics" aria-current="'+(S.tab==="mosaics")+'">Mosaics</button>':'')+'</nav>'+
 (S.tab==="feed"?'<button type="button" class="skb addb" id="add" aria-label="Log" title="Log">'+SKI.plus+'</button>':'')+
 '<div class="right"><div class="mew"><button class="me" aria-haspopup="menu" aria-current="'+mcur+'" aria-label="Your account menu">'+avatar(a)+'<span class="nm">'+nm+'</span></button>'+
@@ -3942,11 +3990,13 @@ bind()}
 
 /* two per row: shrink each review to its longest line so the text block sits exactly midway between artwork and tile edge */
 var fitT=0;
+function pwaPhone(){try{return matchMedia("(display-mode:standalone) and (max-width:700px)").matches}catch(e){return false}}
 function fitReviews(){var all=document.querySelectorAll(".rev .rc>p");if(!all.length)return;
 [].forEach.call(document.querySelectorAll(".cols3 .rev:not(.nocv) .rc>p"),function(p){var h=p.parentNode.querySelector(".rch");if(h)p.style.setProperty("--lift",Math.max(0,Math.min(10,p.offsetTop-(h.offsetTop+h.offsetHeight)-6))+"px")});
 [].forEach.call(all,function(p){if(p.style.width)p.style.width=""});
-if(!(window.matchMedia&&matchMedia("(min-width:701px)").matches))return;
-var ps=[].slice.call(document.querySelectorAll(".cols2 .rev:not(.nocv) .rc>p"));
+/* wide screens, and the home page in the home-screen app on a phone (laid out the same way) */
+var wd=!!(window.matchMedia&&matchMedia("(min-width:701px)").matches),ph=!wd&&pwaPhone();if(!wd&&!ph)return;
+var ps=[].slice.call(document.querySelectorAll(wd?".cols2 .rev:not(.nocv) .rc>p":".list.cols2.home .rev:not(.nocv) .rc>p"));
 var ws=ps.map(function(p){try{var l=Infinity,r=-Infinity,tw=document.createTreeWalker(p,4),n,m,re,rg,rs,i;
 while((n=tw.nextNode())){re=/\S+/g;while((m=re.exec(n.data))){rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);rs=rg.getClientRects();
 for(i=0;i<rs.length;i++){if(rs[i].width<1)continue;if(rs[i].left<l)l=rs[i].left;if(rs[i].right>r)r=rs[i].right}}}return r>l?Math.ceil(r-l)+1:0}catch(e){return 0}});
