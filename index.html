@@ -1570,35 +1570,38 @@ canvas.soft.now{transition:none}
 .cols2 .rev:not(.nocv) .act{padding:5px 3.5px}
 .cols2 .rev:not(.nocv) .act.later{margin-left:0}
 }
-/* the home-screen app on a phone: the home page's reviews one per row, laid out as the website's cards are (artwork on the left half,
-   the review on the right). These copy the wide-screen two-per-row rules just above, so change the two together */
+/* the home-screen app on a phone: reviews one per row on the home page and on profiles (and a tiled review opened from a mosaic),
+   laid out as the website's cards are (artwork on the left half, the review on the right). These copy the wide-screen two-per-row
+   rules just above, so change the two together */
 @media (display-mode:standalone) and (max-width:700px){
-.list.cols2.home{grid-template-columns:minmax(0,1fr)}
-.list.cols2.home .rev:not(.nocv){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:12px;padding:12px}
-.list.cols2.home .rev:not(.nocv) .rl .cover{font-size:14px}
-.list.cols2.home .rev:not(.nocv) .rbl{display:none}
-.list.cols2.home .rev:not(.nocv) .rf{display:none}
-.list.cols2.home .rev:not(.nocv) .tr{display:flex;flex-direction:column;align-items:center;gap:2px;position:absolute;top:-4px;right:-5px;z-index:6}
-.list.cols2.home .rev:not(.nocv) .ear{display:flex;flex-direction:column;align-items:center}
-.list.cols2.home .rev:not(.nocv) .rbx .ownb{display:none}
-.list.cols2.home .rev:not(.nocv) .rcf>.row{display:none}
-.list.cols2.home .rev:not(.nocv) .rl{align-self:stretch}
-.list.cols2.home .rev:not(.nocv) .rl>.rrate{margin-top:auto}
-.list.cols2.home .rev:not(.nocv) .rl{gap:12px}
-.list.cols2.home .rev:not(.nocv) .rc{display:flex;flex-direction:column}
-.list.cols2.home .rev:not(.nocv) .rc>p{margin:auto 0;align-self:center}
-.list.cols2.home .rev:not(.nocv) .rcf{margin-top:auto}
-.list.cols2.home .rev:not(.nocv) .rc>p~.rcf{margin-top:0}
-.list.cols2.home .rev:not(.nocv) .ear>.earb{padding:9px 10px 7px;margin:-3px -3px -9px -9px;border-radius:13px}
-.list.cols2.home .rev:not(.nocv) .ear>.beads{padding-top:16px}
-.list.cols2.home .rev:not(.nocv) .ear>.beads::before{top:9px}
-.list.cols2.home .rev:not(.nocv) .rch{padding-right:30px}
-.list.cols2.home .rev:not(.nocv) .rch>h3{font-size:16px;line-height:1.25}
-.list.cols2.home .rev:not(.nocv) .rc>p{justify-self:center;max-width:100%;padding:6px 0;text-align:left;text-wrap:balance}
-.list.cols2.home .rev:not(.nocv) .rcf>.acts{margin:0 -4px 0 0;padding-top:0;justify-content:flex-end;flex-wrap:nowrap;gap:0}
-.list.cols2.home .rev:not(.nocv) .act{padding:5px 3.5px}
-.list.cols2.home .rev:not(.nocv) .act.later{margin-left:0}
-.list.cols2.home>.rev:nth-child(odd) .tray{left:auto;right:0}
+.list.cols2:is(.home,.profl,.mtdl){grid-template-columns:minmax(0,1fr)}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:12px;padding:12px}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rl .cover{font-size:14px}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rbl{display:none}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rf{display:none}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .tr{display:flex;flex-direction:column;align-items:center;gap:2px;position:absolute;top:-4px;right:-5px;z-index:6}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .ear{display:flex;flex-direction:column;align-items:center}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rbx .ownb{display:none}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rcf>.row{display:none}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rl{align-self:stretch}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rl>.rrate{margin-top:auto}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rl{gap:12px}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc{display:flex;flex-direction:column}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc>p{margin:auto 0;align-self:center}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rcf{margin-top:auto}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc>p~.rcf{margin-top:0}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .ear>.earb{padding:9px 10px 7px;margin:-3px -3px -9px -9px;border-radius:13px}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .ear>.beads{padding-top:16px}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .ear>.beads::before{top:9px}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rch{padding-right:30px}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rch>h3{font-size:16px;line-height:1.25}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc>p{justify-self:center;max-width:100%;padding:6px 0;text-align:left;text-wrap:balance}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rcf>.acts{margin:0 -4px 0 0;padding-top:0;justify-content:flex-end;flex-wrap:nowrap;gap:0}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .act{padding:5px 3.5px}
+.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .act.later{margin-left:0}
+.list.cols2:is(.home,.profl,.mtdl)>.rev:nth-child(odd) .tray{left:auto;right:0}
+/* a tiled review opened from a mosaic: its × sits just above the card's corner, clear of the ear that hangs there in this layout */
+dialog.mtd.mtdcard>.mtdx{top:-42px;right:0}
 }
 /* sign-in page: a full-screen mosaic of review artwork; a couple of tiles turn over every second.
    The same tiles turn away when you sign in (revealing the app) and turn in when you sign out */
@@ -3894,7 +3897,7 @@ var chat=ic+'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2
 var body;
 if(S.tab==="review"){body='<section class="page">'+(S.bq?'<button type="button" class="linkbtn" id="bks" style="margin-bottom:14px">← Back to search</button><h2 class="vh">Log</h2>':S.stack.length?'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><h2 class="vh">Log</h2>':'<h2>Log</h2>')+'<div class="card" id="rvhost"></div></section>'}
 else if(S.tab==="user"&&acct(S.view)){var vu=S.view,va=acct(vu),vc=S.reviews.filter(function(r){return r.user===vu}).length;
-body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">← Back to Recommended</button>'+profHTML(vu,va,vu===S.user)+psrHTML(vu)+'<div class="list '+listCls()+'" id="list">'+listHTML()+'</div>'}
+body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">← Back to Recommended</button>'+profHTML(vu,va,vu===S.user)+psrHTML(vu)+'<div class="list '+listCls()+' profl" id="list">'+listHTML()+'</div>'}
 else if(S.tab==="search"){body=(S.stile?'':'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(S.stack.length?backLabel():"Back to Recommended")+'</button>')+'<section class="page"><div class="swrow">'+(S.stile?'<h2 class="vh">Log</h2><label class="tsqw"><svg class="tsqp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="tsq" class="tsq" type="search" placeholder="'+(innerWidth<520?"Search":"Search for something to log")+'" aria-label="Search for a song or album to log" autocomplete="off" enterkeyhint="search" value="'+esc(S.sq||"")+'"></label>':'<h2>Results for “'+esc(S.sq||"")+'”</h2>')+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
 else if(S.tab==="sotd"&&S.sotdOK){body=sotdView()}
 else if(S.tab==="wotd"&&S.wotdOK){body=wotdView()}
@@ -3911,7 +3914,7 @@ else if(S.tab==="editp"&&S.user){body=editHTML()}
 else if(S.tab==="account"){body='<section class="page"><h2>Privacy and account</h2><dl><dt>Username</dt><dd>'+nm+'</dd><dt>Email</dt><dd>'+esc(a&&a.email||"")+'</dd>'+(since(a)?'<dt>Account established</dt><dd>'+since(a)+'</dd>':'')+'<dt>Your data</dt><dd>'+(REMOTE?'Your profile and reviews are saved to your Mosaic account.':'Accounts and reviews are saved in this browser only.')+'</dd></dl>'+acctExtras()+'</section>'}
 else{body=(prof?profHTML(S.user,a,true):'')+
 (S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl">'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option>'+(S.user?'<option value="unl">Unreviewed</option>':'')+'</select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select>'+(S.tab==="feed"?'<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to log" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>':'')+'</div>'+(prof?psrHTML(S.user):'')+'</div>'+
-'<div class="list '+listCls()+(S.tab==="feed"?' home':'')+'" id="list">'+listHTML()+'</div>'}
+'<div class="list '+listCls()+(S.tab==="feed"?' home':prof?' profl':'')+'" id="list">'+listHTML()+'</div>'}
 $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK||S.wotdOK?'<button data-tab="today" class="dtab" aria-current="'+(S.tab==="today"||S.tab==="sotd"||S.tab==="wotd")+'" aria-label="Today, '+dayNum(ukDay())+': Song of the Day and Word of the Day">'+dayNum(ukDay())+'</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+(S.user&&S.mosOK&&mosOpen()?'<button type="button" data-tab="mosaics" aria-current="'+(S.tab==="mosaics")+'">Mosaics</button>':'')+'</nav>'+
 (S.tab==="feed"?'<button type="button" class="skb addb" id="add" aria-label="Log" title="Log">'+SKI.plus+'</button>':'')+
 '<div class="right"><div class="mew"><button class="me" aria-haspopup="menu" aria-current="'+mcur+'" aria-label="Your account menu">'+avatar(a)+'<span class="nm">'+nm+'</span></button>'+
@@ -3994,9 +3997,9 @@ function pwaPhone(){try{return matchMedia("(display-mode:standalone) and (max-wi
 function fitReviews(){var all=document.querySelectorAll(".rev .rc>p");if(!all.length)return;
 [].forEach.call(document.querySelectorAll(".cols3 .rev:not(.nocv) .rc>p"),function(p){var h=p.parentNode.querySelector(".rch");if(h)p.style.setProperty("--lift",Math.max(0,Math.min(10,p.offsetTop-(h.offsetTop+h.offsetHeight)-6))+"px")});
 [].forEach.call(all,function(p){if(p.style.width)p.style.width=""});
-/* wide screens, and the home page in the home-screen app on a phone (laid out the same way) */
+/* wide screens, and the home page, profiles and an opened tiled review in the home-screen app on a phone (laid out the same way) */
 var wd=!!(window.matchMedia&&matchMedia("(min-width:701px)").matches),ph=!wd&&pwaPhone();if(!wd&&!ph)return;
-var ps=[].slice.call(document.querySelectorAll(wd?".cols2 .rev:not(.nocv) .rc>p":".list.cols2.home .rev:not(.nocv) .rc>p"));
+var ps=[].slice.call(document.querySelectorAll(wd?".cols2 .rev:not(.nocv) .rc>p":".list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc>p"));
 var ws=ps.map(function(p){try{var l=Infinity,r=-Infinity,tw=document.createTreeWalker(p,4),n,m,re,rg,rs,i;
 while((n=tw.nextNode())){re=/\S+/g;while((m=re.exec(n.data))){rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);rs=rg.getClientRects();
 for(i=0;i<rs.length;i++){if(rs[i].width<1)continue;if(rs[i].left<l)l=rs[i].left;if(rs[i].right>r)r=rs[i].right}}}return r>l?Math.ceil(r-l)+1:0}catch(e){return 0}});
@@ -4510,8 +4513,10 @@ return h+'</section>'}
    into the song's glow, and it lands exactly where the page's cover sits. Tap, click or press a key to skip. Skipped for reduced motion. */
 var SDGAP=10*60*1000;
 function sdSeen(){var o=store.get("ln_sdi",null),v=o&&o["u:"+S.user];if(!v||typeof v!=="object")return false;var d=Date.now()-(+v.t||0);return v.d===ukDay()&&d>=0&&d<SDGAP}
-function maybeSdIntro(){var s=S.sotd.days[ukDay()];if(!s||!s.art||!S.user||sdSeen()||amzCalm()||document.getElementById("sdi"))return;
-var o=store.get("ln_sdi",{})||{};o["u:"+S.user]={t:Date.now(),d:ukDay()};store.set("ln_sdi",o);sdIntro(s)}
+function maybeSdIntro(){var s=S.sotd.days[ukDay()];if(!s||!S.user||sdSeen()||document.getElementById("sdi"))return;
+var o=store.get("ln_sdi",{})||{};o["u:"+S.user]={t:Date.now(),d:ukDay()};store.set("ln_sdi",o);
+/* no intro for reduced motion (or a song with no cover), but the song still starts */
+if(s.art&&!amzCalm()){sdIntro(s);return}var ew=document.querySelector('.sotd .ear[data-pv="sotd:'+ukDay()+'"]');if(ew)pvPlay(ew)}
 /* opening the tab: if the page was loaded on an earlier day, get today's song first (then the intro) */
 function sdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refresh().then(function(){if(S.tab==="sotd"){appView();maybeSdIntro()}}).catch(function(){});return}maybeSdIntro()}
 function sdIntro(s){try{window.scrollTo(0,0)}catch(e){}
@@ -4765,12 +4770,15 @@ function pvStop(){var au=PV.au;PV.id=null;PV.load=false;pvMark();clearInterval(P
 /* a quick fade rather than a cut */
 var v=au.volume;PV.fi=setInterval(function(){v-=.25;if(v>0&&PV.id==null){au.volume=v;return}clearInterval(PV.fi);if(PV.id==null)try{au.pause()}catch(e){}au.volume=1},35)}
 function pvSync(){if(PV.id!=null&&!document.querySelector('.ear[data-pv="'+String(PV.id).replace(/"/g,"")+'"]'))pvStop();else pvMark()}
-function pvPlay(w){var id=w.getAttribute("data-pv"),r=PVR[id]||revOf(id);if(!r||String(PV.id)===id)return;var au=pvAudio();clipStop();clearInterval(PV.fi);au.volume=1;PV.id=id;PV.load=true;PV.end=0;pvMark();
+function pvPlay(w){var id=w.getAttribute("data-pv"),r=PVR[id]||revOf(id);if(!r||String(PV.id)===id)return;var au=pvAudio();clipStop();clearInterval(PV.fi);au.muted=false;au.volume=1;PV.id=id;PV.load=true;PV.end=0;pvMark();
 prevFor(revSong(r),r).then(function(p){if(String(PV.id)!==id)return;if(!p.u){pvStop();if(!p.bad)w.classList.add("pvno");return}
 var w=pvWin(r),c=w.st||null;PV.st=w.st;PV.end=w.end;PV.load=false;
 au.src=p.u+(c?"#t="+c:"");if(c)au.addEventListener("loadedmetadata",function(){if(String(PV.id)===id&&Math.abs(au.currentTime-c)>.5)try{au.currentTime=c}catch(e){}},{once:true});
 pvMark();var pp=au.play();if(pp&&pp.catch)pp.catch(function(){if(String(PV.id)!==id)return;pvStop();if(!PV.told){PV.told=1;toast("Click anywhere on the page once, then rest on an ear to hear a preview")}})})}
-document.addEventListener("pointerdown",function(){if(PV.ok||PV.id!=null)return;PV.ok=true;var au=pvAudio();try{au.src=SILENT;var pp=au.play();if(pp&&pp.catch)pp.catch(function(){})}catch(e){}},true);
+/* a phone only counts a touch once the finger lifts (a mouse counts on the press), so each kind of press tries, until one works. It's
+   readied muted, so the first tap doesn't stop music playing in another app (a preview unmutes it) */
+function pvUnlock(){if(PV.ok||PV.id!=null)return;var au=pvAudio();try{au.muted=true;au.src=SILENT;var pp=au.play();if(pp&&pp.then)pp.then(function(){PV.ok=true},function(){});else PV.ok=true}catch(e){}}
+["pointerdown","pointerup","touchend","click","keydown"].forEach(function(t){document.addEventListener(t,pvUnlock,true)});
 /* it starts once the pointer has rested on the ear for a moment (so sweeping across the page doesn't set songs off); the preview is
    looked up as soon as the pointer arrives, so it's ready by then */
 document.addEventListener("pointerover",function(e){if(e.pointerType!=="mouse")return;var w=e.target.closest&&e.target.closest(".ear[data-pv]");if(!w)return;var id=w.getAttribute("data-pv");
