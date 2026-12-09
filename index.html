@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c0b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mosaic">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <title>Mosaic – a diary for the music you play</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -2220,6 +2228,33 @@ dialog.mtd.mtdcard{width:min(420px,92vw);padding:0;border:0;background:none;box-
 #sres>p.srvh:first-child{margin-top:0}
 #sres>.srv{grid-column:1/-1;margin:0 0 14px}
 .srvt{display:inline;padding:0;border:0;background:none;font:inherit;font-weight:600;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--mute) 45%,transparent);text-underline-offset:2px}
+/* Get the app: a glass card with the icon, one Install button where the browser allows it, or the steps */
+dialog.gapp{width:min(370px,calc(100% - 28px));padding:26px 22px 22px;border:1px solid var(--glbd);border-radius:26px;background:var(--gl2);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh);color:var(--ink);text-align:center}
+dialog.gapp::backdrop{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.gapp .gax{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;opacity:.7}
+.gapp .gax:hover{opacity:1;background:var(--glf)}
+.gapp .gax svg{width:16px;height:16px}
+.gaic{display:block;margin:4px auto 14px;width:76px;height:76px;border-radius:18px;box-shadow:0 10px 28px -10px rgba(122,92,245,.75),0 0 0 1px rgba(255,255,255,.08)}
+.gapp h2:focus{outline:none}
+.gapp h2{margin:0 0 6px;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.gasub{margin:0 auto 16px;max-width:300px;font-size:14px;line-height:1.45;color:var(--mute);opacity:.85}
+.gabtn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 24px;border:0;border-radius:999px;background:linear-gradient(135deg,#ff63ad,#8b6cff);color:#fff;font:600 15px/1 "Montserrat",sans-serif;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 20px -10px rgba(139,108,255,.9);transition:transform .15s,filter .2s}
+.gabtn:hover{filter:brightness(1.08)}.gabtn:active{transform:scale(.97)}
+.gabtn[hidden]{display:none}
+.gast{display:flex;flex-direction:column;gap:10px;margin:2px 0 0;padding:0;list-style:none;text-align:left}
+.gast li{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border:1px solid var(--glbd);border-radius:14px;background:var(--glf);box-shadow:inset 0 1px 0 var(--glhi);font-size:14px;line-height:1.45}
+.gan{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-top:-1px;border-radius:50%;background:linear-gradient(135deg,#ff63ad,#8b6cff);color:#fff;font-size:12px;font-weight:600}
+.gai2{display:inline-block;width:17px;height:17px;margin:0 1px;vertical-align:-3px;color:#0a84ff}
+/* the one-off nudge on phones */
+.gnudge{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);padding:7px 8px 7px 7px;border:1px solid var(--glbd);border-radius:999px;background:var(--gl2);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh);color:var(--ink);font-size:14px;font-weight:500;transform:translateX(-50%);animation:gnin .5s cubic-bezier(.2,.7,.2,1) both}
+.gnudge img{border-radius:9px}
+.gnudge span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gnh{height:30px;padding:0 14px;border:0;border-radius:999px;background:linear-gradient(135deg,#ff63ad,#8b6cff);color:#fff;font:600 13px/1 "Montserrat",sans-serif;cursor:pointer}
+.gnx{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;opacity:.7}
+.gnx svg{width:14px;height:14px}
+.gnudge.out{animation:gnout .35s ease both}
+@keyframes gnin{from{opacity:0;transform:translate(-50%,14px)}}
+@keyframes gnout{to{opacity:0;transform:translate(-50%,14px)}}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
@@ -2914,7 +2949,7 @@ if(pw.length<6){E.textContent="Password must be at least 6 characters.";return}
 var r=await api.signUp(dn,em,pw,sel);
 if(r.error){if(r.field==="dn")$("#dn").classList.add("bad");E.textContent=r.error;return}}
 else{var r2=await api.signIn(em,pw);if(r2.error){E.textContent=r2.error;return}}
-await amzLeave(function(){S.tab="feed";S.q="";appView()})
+await amzLeave(function(){S.tab="feed";S.q="";appView();pwaKick()})
 }catch(ex){E.textContent="Couldn't reach the server. Check your connection and try again."}
 finally{sbtn.disabled=false}}}
 draw();amzBackground()}
@@ -3826,7 +3861,7 @@ else{body=(prof?profHTML(S.user,a,true):'')+
 $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK||S.wotdOK?'<button data-tab="today" class="dtab" aria-current="'+(S.tab==="today"||S.tab==="sotd"||S.tab==="wotd")+'" aria-label="Today, '+dayNum(ukDay())+': Song of the Day and Word of the Day">'+dayNum(ukDay())+'</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+(S.user&&S.mosOK&&mosOpen()?'<button type="button" data-tab="mosaics" aria-current="'+(S.tab==="mosaics")+'">Mosaics</button>':'')+'</nav>'+
 (S.tab==="feed"?'<button type="button" class="skb addb" id="add" aria-label="Log" title="Log">'+SKI.plus+'</button>':'')+
 '<div class="right"><div class="mew"><button class="me" aria-haspopup="menu" aria-current="'+mcur+'" aria-label="Your account menu">'+avatar(a)+'<span class="nm">'+nm+'</span></button>'+
-'<div class="menu"><div class="box" role="menu"><button role="menuitem" data-tab="profile">My profile</button>'+(S.laterOK?'<button role="menuitem" class="mlater" data-tab="later">'+laterMenuHTML()+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr><button role="menuitem" data-tab="vapids">Good to know</button></div></div></div>'+
+'<div class="menu"><div class="box" role="menu"><button role="menuitem" data-tab="profile">My profile</button>'+(S.laterOK?'<button role="menuitem" class="mlater" data-tab="later">'+laterMenuHTML()+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr>'+(pwaInstalled()?'':'<button role="menuitem" id="getapp">Get the app</button>')+'<button role="menuitem" data-tab="vapids">Good to know</button></div></div></div>'+
 '<div class="ibw"><button class="ib" id="nb" aria-label="Notifications" aria-expanded="false">'+bell+(unread?'<i class="dot"></i>':'')+'</button><div class="pop" id="np" hidden><h3>Notifications</h3>'+notesHTML+'</div></div>'+
 (S.msgOK?'<div class="ibw"><button class="ib" id="mb" type="button" aria-label="Messages'+(munread?', '+munread+' unread':'')+'" aria-current="'+(S.tab==="msgs")+'">'+chat+(munread?'<i class="mbn" aria-hidden="true">'+(munread>9?"9+":munread)+'</i>':'')+'</button></div>':'')+'</div></header>'+body+'</div>';
 var mew=$(".mew");if(S.shut){var mr=mew.getBoundingClientRect();if(PTR.x>=mr.left&&PTR.x<=mr.right&&PTR.y>=mr.top&&PTR.y<=mr.bottom)mew.classList.add("shut");S.shut=false}
@@ -3835,7 +3870,7 @@ $(".me").onclick=function(e){e.stopPropagation();if(mew.classList.contains("open
 /* Good to know always opens with its drop-downs (All genres, Future features) folded up */
 document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.stack=[];S.shut=keepShut();if(S.tab==="mosaics")mosRefresh();if(S.tab==="vapids")S.vapOpen=S.ffOpen=false;if(S.tab==="today")S.yySpin=true;appView();if(S.tab==="sotd")sdOpen();if(S.tab==="wotd")wdOpen()}});
 $("#so").onclick=async function(){closePops();var arts=S.reviews.map(function(r){return r.art}),so=api.signOut().catch(function(){});await amzArrive(arts,function(){return so.then(function(){S.tab="feed";S.q="";authView()})})};
-wirePop($("#nb"),$("#np"));
+wirePop($("#nb"),$("#np"));var gap=$("#getapp");if(gap)gap.onclick=function(){closePops();appSheet()};
 document.querySelectorAll("[data-nrev]").forEach(function(b){b.onclick=function(e){e.stopPropagation();closePops();openRevLink(b.dataset.nrev)}});
 document.querySelectorAll("[data-ngen]").forEach(function(b){b.onclick=function(e){e.stopPropagation();closePops();openGenLink(b.dataset.ngen,(b.getAttribute("data-ngs")||"").split("|").filter(Boolean))}});
 $("#nb").addEventListener("click",function(){var nl=$("#np .nlist"),ns=nl?nl.querySelectorAll(".note"):[];if(ns.length>3){nl.style.maxHeight=(ns[2].offsetTop+ns[2].offsetHeight-ns[0].offsetTop+2)+"px"}var a2=me();if(a2&&a2.notes&&a2.notes.some(function(n){return !n.read})){a2.notes.forEach(function(n){n.read=true});api.markRead();var dt=this.querySelector(".dot");if(dt)dt.remove()}});
@@ -5358,6 +5393,52 @@ q.onkeydown=function(e){if(e.key==="Escape"){S.dmNew=false;appView()}else if(e.k
 if(!dmCoarse())try{q.focus({preventScroll:true})}catch(e){}}
 dmSeen();dmBadge()}
 
+
+/* ---------- Mosaic as an app (a PWA): add it to your home screen and it opens full-screen with its own icon. sw.js (the service
+   worker) opens it offline and shows phone notifications; manifest.json names it and gives it its icon ---------- */
+function pwaInstalled(){try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}}
+function pwaIOS(){var u=navigator.userAgent||"";return /iPhone|iPad|iPod/.test(u)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+function pwaInApp(){return /Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|Twitter|LinkedInApp|GSA\//.test(navigator.userAgent||"")}
+var BIP=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();BIP=e;var b=$("#gai");if(b)b.hidden=false});
+window.addEventListener("appinstalled",function(){BIP=null;var d=$(".gapp");if(d)d.close();toast("Mosaic’s on your home screen.");var g=$("#getapp");if(g)g.remove();var n=$(".gnudge");if(n)n.remove()});
+if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+/* the phone's status bar takes the page's own background colour, whichever look it's in (and Listen's dark) */
+(function(){var m=document.querySelector('meta[name="theme-color"]');if(!m)return;var t=0;
+function up(){t=0;var c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();if(c&&m.getAttribute("content")!==c)m.setAttribute("content",c)}
+try{new MutationObserver(function(){if(!t)t=setTimeout(up,30)}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","class"]})}catch(e){}up()})();
+var SHAREI='<svg class="gai2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="the Share button"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/><path d="M12 15V3M8.5 6.5 12 3l3.5 3.5"/></svg>';
+var ADDI='<svg class="gai2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+/* Get the app: one tap where the browser can install it, otherwise the steps for this phone or computer */
+function appSheet(){var old=$(".gapp");if(old)old.remove();var ios=pwaIOS(),and=/Android/.test(navigator.userAgent||""),mac=!ios&&/Macintosh/.test(navigator.userAgent||"")&&/Safari/.test(navigator.userAgent||"")&&!/Chrome|Chromium|Edg|Firefox/.test(navigator.userAgent||"");
+var st=function(l){return '<ol class="gast">'+l.map(function(x,i){return '<li><span class="gan">'+(i+1)+'</span><span>'+x+'</span></li>'}).join("")+'</ol>'};
+var how=pwaInApp()?st(["Open this page in your browser: tap <b>•••</b> and choose <b>Open in browser</b> (or Safari)","Then come back here and tap <b>Get the app</b> again"]):
+ios?st(["Tap <b>Share</b> "+SHAREI+" in Safari (on iOS 26 it’s under <b>•••</b>)","Scroll down and tap <b>Add to Home Screen</b> "+ADDI,"Tap <b>Add</b>, and Mosaic’s on your home screen"]):
+and?st(["Open your browser’s menu <b>⋮</b>","Tap <b>Install app</b> or <b>Add to Home screen</b>","Tap <b>Install</b>"]):
+mac?st(["In Safari’s menu bar, choose <b>File</b> → <b>Add to Dock</b>","Mosaic opens in its own window, like any other app"]):
+'<p class="gasub">Open Mosaic on your phone to put it on your home screen, or open it in Chrome or Edge here to install it.</p>';
+var d=document.createElement("dialog");d.className="gapp";d.setAttribute("aria-label","Get the app");
+d.innerHTML='<button type="button" class="gax" aria-label="Close">'+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'+
+'<img class="gaic" src="icons/icon-192.png" alt="" width="76" height="76"><h2 tabindex="-1" autofocus>Mosaic on your home screen</h2>'+
+'<p class="gasub">No App Store needed. Add it from here and it opens like any other app'+(("PushManager" in window)||ios?', with notifications':'')+'.</p>'+
+'<button type="button" class="gabtn" id="gai"'+(BIP?'':' hidden')+'>Install Mosaic</button>'+(BIP?'':how);
+document.body.appendChild(d);d.querySelector(".gax").onclick=function(){d.close()};d.addEventListener("close",function(){d.remove()});
+d.addEventListener("click",function(e){if(e.target===d)d.close()});
+d.querySelector("#gai").onclick=function(){if(!BIP)return;var e=BIP;BIP=null;e.prompt();(e.userChoice||Promise.resolve({})).then(function(r){if(r&&r.outcome==="accepted")d.close()})};
+try{d.showModal()}catch(e){d.setAttribute("open","")}}
+/* a one-off nudge on phones, from the second day someone uses Mosaic in the browser: tap it for the steps, or swipe it away */
+function pwaNudge(){try{if(pwaInstalled()||store.get("ln_appnudge",0)||!matchMedia("(pointer:coarse)").matches||innerWidth>900||$(".gnudge"))return;
+var day=new Date().toISOString().slice(0,10),ds=store.get("ln_vdays",[])||[];if(ds.indexOf(day)<0){ds.push(day);store.set("ln_vdays",ds.slice(-5))}if(ds.length<2)return;
+var n=document.createElement("div");n.className="gnudge";n.setAttribute("role","status");
+n.innerHTML='<img src="icons/icon-192.png" alt="" width="34" height="34"><span>Get the Mosaic app</span><button type="button" class="gnh">How</button><button type="button" class="gnx" aria-label="Not now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+document.body.appendChild(n);var bye=function(){store.set("ln_appnudge",1);n.classList.add("out");setTimeout(function(){n.remove()},350)};
+n.querySelector(".gnh").onclick=function(){bye();appSheet()};n.querySelector(".gnx").onclick=bye}catch(e){}}
+/* a notification tapped on the phone opens the app where it points: ?open=notes (the bell) or ?open=msgs&with=name (that chat) */
+function pwaOpen(u){try{var q=new URL(u||location.href,location.href).searchParams,o=q.get("open");if(!o||!S.user)return;
+if(o==="msgs"&&S.msgOK)dmOpen(q.get("with")||null);else if(o==="notes"){if(S.tab!=="feed"){S.tab="feed";S.q="";S.stack=[];appView()}var nb=$("#nb"),np=$("#np");if(nb&&np&&np.hidden)nb.click()}}catch(e){}}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.mosaic==="open")pwaOpen(e.data.url)});
+function pwaKick(){pwaNudge();if(/[?&]open=/.test(location.search)){pwaOpen(location.href);try{history.replaceState(null,"",location.pathname)}catch(e){}}}
 var api=REMOTE?remoteApi:localApi;
 /* nothing refetches while you're using the site; when you come back to the tab after a minute or more, everything refreshes
    quietly in the background, and the page only redraws if something changed (and you're not mid-way through typing) */
@@ -5371,7 +5452,7 @@ if((dl&&dl.open)||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return;var 
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")bgRefresh()});
 window.addEventListener("pageshow",function(e){if(e.persisted)bgRefresh()});
 if(REMOTE)$("#app").innerHTML='<p class="meta" style="padding:24px">Loading…</p>';
-api.start().then(function(ok){if(ok)appView();else authView()}).catch(function(){$("#app").innerHTML='<p class="meta" style="padding:24px">Couldn\'t connect to the database. Refresh the page to try again.</p>'});
+api.start().then(function(ok){if(ok){appView();pwaKick()}else authView()}).catch(function(){$("#app").innerHTML='<p class="meta" style="padding:24px">Couldn\'t connect to the database. Refresh the page to try again.</p>'});
 })();
 </script>
 </body>
