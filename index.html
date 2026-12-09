@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f0f2d8;--surface:#fbfcf0;--sunk:#e3e6c6;--ink:#000;--mute:#000;--line:#d6d9b6;--accent:#34323a;--accent-ink:#fff;--pop:#ff4f9f;--pop-ink:#2a0a1c;--star:var(--ink);--bad:#c9524d;
+:root{--bg:#f7f7f3;--surface:#fdfdfb;--sunk:#ebebe5;--ink:#000;--mute:#000;--line:#dddcd4;--accent:#34323a;--accent-ink:#fff;--pop:#ff4f9f;--pop-ink:#2a0a1c;--star:var(--ink);--bad:#c9524d;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0c0b0f;--surface:#16151a;--sunk:#070609;--ink:#fff;--mute:#fff;--line:#28262e;--accent:#ebe6e0;--accent-ink:#1b1a1f;--pop:#ff63ad;--pop-ink:#2a0a1c;--bad:#e8837d;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0c0b0f;--surface:#16151a;--sunk:#070609;--ink:#fff;--mute:#fff;--line:#28262e;--accent:#ebe6e0;--accent-ink:#1b1a1f;--pop:#ff63ad;--pop-ink:#2a0a1c;--bad:#e8837d;color-scheme:dark}
@@ -2011,8 +2011,8 @@ nav button[aria-current="true"]{border-bottom-color:var(--pop)}
 
 /* ==== glass, in the spirit of Apple's Liquid Glass: see-through panels that blur what's under them, a bright rim along the top edge
    and a soft sheen; capsule-shaped controls; a floating frosted bar the page slides under; the open tab in a glass pill ==== */
-:root{--glf:rgba(255,255,255,.5);--gl2:rgba(252,253,244,.74);--glbar:rgba(250,251,238,.62);--glbd:rgba(48,52,12,.12);--glhi:rgba(255,255,255,.95);
---glsheen:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 60%);--glsh:0 14px 34px -18px rgba(48,52,12,.38);--glblur:blur(22px) saturate(170%)}
+:root{--glf:rgba(255,255,255,.55);--gl2:rgba(255,255,253,.76);--glbar:rgba(255,255,253,.66);--glbd:rgba(30,30,24,.1);--glhi:rgba(255,255,255,.95);
+--glsheen:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 60%);--glsh:0 14px 34px -18px rgba(30,30,24,.3);--glblur:blur(22px) saturate(170%)}
 :root[data-theme="dark"]{--glf:rgba(255,255,255,.05);--gl2:rgba(28,27,34,.64);--glbar:rgba(16,15,20,.56);--glbd:rgba(255,255,255,.12);--glhi:rgba(255,255,255,.15);
 --glsheen:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,0,.8)}
 :root[data-theme="nice"]{--glf:rgba(160,180,255,.06);--gl2:rgba(10,18,62,.6);--glbar:rgba(4,10,42,.55);--glbd:rgba(190,205,255,.15);--glhi:rgba(215,225,255,.17);
@@ -2215,6 +2215,11 @@ dialog.mtd.mtdcard{width:min(420px,92vw);padding:0;border:0;background:none;box-
 .tshint{margin:0;font-size:13.5px;color:var(--mute)}
 .tsidle{grid-column:1/-1}
 @media (max-width:520px){.page:has(>.swrow>.tsqw){column-gap:10px}.page:has(>.swrow>.tsqw) .swdial{grid-row:1}.page:has(>.swrow>.tsqw)>#sres:has(>.tsidle){grid-column:1/-1;grid-row:2}}
+/* Reviews in search: a song's own reviews, like the home page, under a line saying whose they are */
+#sres>p.srvh{margin:6px 0 2px}
+#sres>p.srvh:first-child{margin-top:0}
+#sres>.srv{grid-column:1/-1;margin:0 0 14px}
+.srvt{display:inline;padding:0;border:0;background:none;font:inherit;font-weight:600;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--mute) 45%,transparent);text-underline-offset:2px}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
@@ -3117,11 +3122,33 @@ function reEsc(t){return String(t).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
 function rsnHTML(t,re){var m=re.exec(t);if(!m)return esc(t.slice(0,140));var a=m.index+m[1].length,b=a+m[2].length,st=Math.max(0,a-32),en=Math.min(t.length,b+90);
 st=st>0?t.lastIndexOf(" ",st)+1||st:0;var e2=t.indexOf(" ",en);en=e2>-1&&en<t.length?e2:t.length;
 return (st>0?"…":"")+esc(t.slice(st,a))+'<mark>'+esc(t.slice(a,b))+'</mark>'+esc(t.slice(b,en))+(en<t.length?"…":"")}
+/* Reviews, when what you searched is a song or album's name: that song's reviews, laid out like the home page, before any reviews
+   that only mention the words. Slips in spelling are let off ("loose yourself to dance" finds Lose Yourself to Dance) and the
+   artist's name can be in there too; most of the title has to be there, so one common word doesn't bring up every song with it */
+function stoks(t){return fold(t).replace(/['’`]/g,"").replace(/&/g," and ").split(/[^\p{L}\p{N}]+/u).filter(Boolean)}
+function slev(a,b,mx){if(Math.abs(a.length-b.length)>mx)return mx+1;var pp=null,p=[],i,j,c,q,lo;for(j=0;j<=b.length;j++)p[j]=j;
+for(i=1;i<=a.length;i++){q=[i];lo=i;for(j=1;j<=b.length;j++){c=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+if(pp&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c=Math.min(c,pp[j-2]+1);q[j]=c;if(c<lo)lo=c}pp=p;p=q;if(lo>mx)return mx+1}return p[b.length]}
+/* two words the same, give or take a typo: never the first letter, and a four-letter word only a letter added or dropped
+   (lose/loose, but not gold/hold); the last word typed can be the start of one */
+function stokEq(q,t,last){if(q===t)return true;if(last&&q.length>=3&&t.indexOf(q)===0)return true;var n=Math.min(q.length,t.length);
+if(n<4||q[0]!==t[0]||(n===4&&q.length===t.length))return false;var mx=n>=8?2:1;return slev(q,t,mx)<=mx}
+function songMatch(qt,r){var full=stoks(r.title),base=stoks(String(r.title).replace(/\s*[(\[][^)\]]*[)\]]/g," ").replace(/\s+[-–—]\s+.*$/,"")),ar=stoks(r.artist),hit=[],th=0,i,j,ok;
+if(!base.length)base=full;if(!base.length)return 0;
+for(i=0;i<qt.length;i++){ok=false;for(j=0;j<base.length;j++)if(!hit[j]&&stokEq(qt[i],base[j],i===qt.length-1)){hit[j]=1;th++;ok=true;break}
+if(!ok)for(j=0;j<full.length&&!ok;j++)ok=stokEq(qt[i],full[j],i===qt.length-1);
+if(!ok)for(j=0;j<ar.length&&!ok;j++)ok=stokEq(qt[i],ar[j],i===qt.length-1);if(!ok)return 0}
+return th&&th/base.length>=.5?th/base.length:0}
+function byNew(a,b){return a.date<b.date?1:a.date>b.date?-1:(+b.id||0)-(+a.id||0)}
 function resultsHTML(){var k=S.stab||"songs",q=esc(S.sq||"");
 if(S.stile&&(S.sq||"").trim().length<2){var rc=recents().slice(0,2);return '<div class="tsidle">'+(rc.length?'<div class="trc"><p class="meta">Recent</p>'+rc.map(function(x){return '<button type="button" class="trcq" data-trq="'+esc(x)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l2.9 1.9"/></svg><span>'+esc(x)+'</span></button>'}).join("")+'</div>':'')+'<p class="tshint">Search for a song or album, then pick it to log it.</p></div>'}
-if(k==="reviews"){var w=(S.sq||"").trim(),re=new RegExp("(^|[^\\p{L}\\p{N}])("+reEsc(w)+")","iu"),l=S.reviews.filter(function(r){return !r.via&&r.text&&re.test(String(r.text))}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(+b.id||0)-(+a.id||0)});
-if(!l.length)return '<div class="empty">No reviews mention “'+q+'”.</div>';
-return '<p class="meta">'+pl(l.length,"review")+(l.length===1?' mentions':' mention')+' “'+q+'”</p>'+l.slice(0,80).map(function(r){return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn'+(r.rename?' rn':'')+'">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")}
+if(k==="reviews"){var w=(S.sq||"").trim(),re=new RegExp("(^|[^\\p{L}\\p{N}])("+reEsc(w)+")","iu"),all=S.reviews.filter(function(r){return !r.via}),qt=stoks(w),grp={},ord=[],seen={},h="";
+if(qt.length)all.forEach(function(r){var g=gKey(r);if(!grp[g]){grp[g]={sc:songMatch(qt,r),l:[]};if(grp[g].sc)ord.push(g)}if(grp[g].sc)grp[g].l.push(r)});
+ord.sort(function(a,b){return grp[b].sc-grp[a].sc||grp[b].l.length-grp[a].l.length}).slice(0,6).forEach(function(g){var l=grp[g].l.sort(byNew),r0=l[0];l.forEach(function(r){seen[r.id]=1});
+h+='<p class="meta srvh">'+pl(l.length,"review")+' of <button type="button" class="srvt" data-rsong="'+esc(String(r0.id))+'">'+esc(String(r0.title).replace(/\s*[(\[](feat|ft|with)\.?\s[^)\]]*[)\]]/i,""))+'</button> by '+esc(r0.artist)+'</p><div class="list cols2 srv">'+cardsHTML(l.slice(0,40),false)+'</div>'});
+var l=all.filter(function(r){return !seen[r.id]&&r.text&&re.test(String(r.text))}).sort(byNew);
+if(!h&&!l.length)return '<div class="empty">No reviews of “'+q+'” yet, and none mention it.</div>';
+return h+(l.length?'<p class="meta">'+(h?(l.length===1?'1 more review mentions':l.length+' more reviews mention'):pl(l.length,"review")+(l.length===1?' mentions':' mention'))+' “'+q+'”</p>':'')+l.slice(0,80).map(function(r){return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+rnum(r.rating).toFixed(1)+'★</span><span class="rsn'+(r.rename?' rn':'')+'">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")}
 if(k==="locations"){var lq=(S.sq||"").trim(),lo=LOCS[fold(lq)];if(lq.length<2)return '<div class="empty">Type a place to find artists from there.</div>';
 if(!lo||lo.busy){locSearch(lq);return '<div class="empty">Looking for artists from “'+q+'”…</div>'}
 if(lo.err){delete LOCS[fold(lq)];return '<div class="empty">Couldn’t look up places just now. Try again in a moment.</div>'}
@@ -3144,7 +3171,7 @@ function tileSearch(){S.stile=true;S.sq="";S.res=null;S.q="";S.stack=[];S.tab="s
 var i=$("#tsq");if(i)try{i.focus({preventScroll:true})}catch(e){}}
 function tileFind(q){q=String(q||"").trim();if(q===S.sq)return;S.sq=q;S.tk=(S.tk||0)+1;var tk=S.tk,el=$("#sres");if(q.length<2){S.res=null;if(el){el.innerHTML=resultsHTML();bind()}return}
 S.res=null;if(el){el.innerHTML=resultsHTML();bind()}searchItunes(q).then(function(r){if(S.tk!==tk||S.tab!=="search")return;S.demo=false;if(!REMOTE&&r.every(function(x){return x===null})){S.res=demoNorm(q);S.demo=true}else S.res=normRes(r);var e2=$("#sres");if(e2){e2.innerHTML=resultsHTML();bind()}})}
-function doSearch(q){if(q.length<2)return;S.stile=false;S.rmore=false;armSv();addRecent(q);S.sq=q;S.q="";S.sopen=true;S.stack=[];S.tab="search";S.stab="songs";S.res=null;S.shut=keepShut();S.tk=(S.tk||0)+1;var tk=S.tk;appView();
+function doSearch(q){if(q.length<2)return;S.stile=false;S.rmore=false;armSv();addRecent(q);S.sq=q;S.q="";S.sopen=true;if(S.tab!=="search"&&S.tab!=="review"){S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift()}S.tab="search";S.stab="songs";S.res=null;S.shut=keepShut();S.tk=(S.tk||0)+1;var tk=S.tk;appView();
 searchItunes(q).then(function(r){if(S.tk!==tk||S.tab!=="search")return;S.demo=false;if(!REMOTE&&r.every(function(x){return x===null})){S.res=demoNorm(q);S.demo=true}else S.res=normRes(r);var el=$("#sres");if(el){el.innerHTML=resultsHTML();bind()}})}
 
 function since(a){if(!a||!a.created)return "";var d=new Date(a.created);if(isNaN(d))return "";return d.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}
@@ -3295,7 +3322,7 @@ function trayHTML(id){var h='<span class="trw"><button type="button" class="avs 
 if(S.msgOK){var fr=friends();h+='<span class="trw trf">';if(!fr.length)h+='<span class="meta tnone">Follow people to send them reviews</span>';
 fr.slice(0,8).forEach(function(n){h+='<button type="button" class="avs'+(S.sent[id+":"+n]?" sent":"")+'" data-name="'+esc(n)+'" data-to="'+esc(n)+'" data-rid="'+id+'" aria-label="Send to '+esc(n)+'">'+avatar(acct(n))+'<i class="ok">✓</i></button>'});h+='</span>'}
 return h}
-function refreshList(fid){if(LS)setTimeout(lsRepaint,0);var el=$("#list");if(!el)return;el.innerHTML=listHTML();bind();syncSongLater();if(S.tab==="sotd")sdRefresh();if(fid){var f=document.getElementById(fid);if(f)f.focus()}}
+function refreshList(fid){if(LS)setTimeout(lsRepaint,0);var el=$("#list"),sr=!el&&S.tab==="search"&&S.stab==="reviews"?$("#sres"):null;if(!el&&!sr)return;if(sr)sr.innerHTML=resultsHTML();else el.innerHTML=listHTML();bind();syncSongLater();if(S.tab==="sotd")sdRefresh();if(fid){var f=document.getElementById(fid);if(f)f.focus()}}
 function sendText(r){var t=String(r.text||"").trim();return (t?'“'+t+'” — '+r.title:'“'+r.title+'”')+' by '+r.artist+', rated '+rnum(r.rating).toFixed(1)+'/5 on Mosaic'}
 async function copyReview(r,btn){var text=sendText(r),url=location.href.split("#")[0],msg="Copied";
 try{if(navigator.share){await navigator.share({title:"Mosaic",text:text,url:url});return}}catch(e){if(e&&e.name==="AbortError")return}
@@ -3674,6 +3701,7 @@ if(f.tab==="mosprev")return "Back to your mosaic preview";
 if(f.tab==="life")return f.view===S.user?"Back to your lifetime mosaic":"Back to "+f.view+"’s lifetime mosaic";
 if(f.tab==="msgs")return f.dmw?"Back to your chat with "+f.dmw:"Back to Messages";
 if(f.tab==="profile")return "Back to my profile";
+if(f.tab==="mosaics")return "Back to everyone’s mosaics";
 if(f.tab==="likes")return "Back to your likes and comments";
 if(f.tab==="user"&&f.view)return "Back to "+f.view+"’s profile";
 return "Back to Recommended"}
@@ -3778,7 +3806,7 @@ var body;
 if(S.tab==="review"){body='<section class="page">'+(S.bq?'<button type="button" class="linkbtn" id="bks" style="margin-bottom:14px">← Back to search</button><h2 class="vh">Log</h2>':S.stack.length?'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><h2 class="vh">Log</h2>':'<h2>Log</h2>')+'<div class="card" id="rvhost"></div></section>'}
 else if(S.tab==="user"&&acct(S.view)){var vu=S.view,va=acct(vu),vc=S.reviews.filter(function(r){return r.user===vu}).length;
 body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">← Back to Recommended</button>'+profHTML(vu,va,vu===S.user)+psrHTML(vu)+'<div class="list '+listCls()+'" id="list">'+listHTML()+'</div>'}
-else if(S.tab==="search"){body='<section class="page"><div class="swrow">'+(S.stile?'<h2 class="vh">Log</h2><label class="tsqw"><svg class="tsqp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="tsq" class="tsq" type="search" placeholder="'+(innerWidth<520?"Search":"Search for something to log")+'" aria-label="Search for a song or album to log" autocomplete="off" enterkeyhint="search" value="'+esc(S.sq||"")+'"></label>':'<h2>Results for “'+esc(S.sq||"")+'”</h2>')+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
+else if(S.tab==="search"){body=(S.stile?'':'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(S.stack.length?backLabel():"Back to Recommended")+'</button>')+'<section class="page"><div class="swrow">'+(S.stile?'<h2 class="vh">Log</h2><label class="tsqw"><svg class="tsqp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="tsq" class="tsq" type="search" placeholder="'+(innerWidth<520?"Search":"Search for something to log")+'" aria-label="Search for a song or album to log" autocomplete="off" enterkeyhint="search" value="'+esc(S.sq||"")+'"></label>':'<h2>Results for “'+esc(S.sq||"")+'”</h2>')+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
 else if(S.tab==="sotd"&&S.sotdOK){body=sotdView()}
 else if(S.tab==="wotd"&&S.wotdOK){body=wotdView()}
 else if(S.tab==="today"){body=todayView()}
@@ -3899,7 +3927,7 @@ openForm(S.reviews.filter(function(r){return r.id==b.dataset.edit})[0])}});
 document.querySelectorAll("[data-u]").forEach(function(b){b.onclick=function(){var u=b.dataset.u;if(!acct(u))return;S.view=u;S.tab=u===S.user?"profile":"user";S.stack=[];S.shut=keepShut();appView()}});
 document.querySelectorAll("[data-st]").forEach(function(b){b.onclick=function(){if(Date.now()-(SWX.up||0)<350)return;swTap(b.dataset.st)}});wireWheel();
 document.querySelectorAll("[data-rsong]").forEach(function(b){b.onclick=function(e){if(e.target.closest("[data-u]"))return;var r=revOf(b.dataset.rsong);if(r)openSong(revSong(r))}});
-function reviewFrom(src){var x=String(src).split(":"),it=S.res&&S.res[x[0]]&&S.res[x[0]][+x[1]];if(!it)return;if(dupSong(it)){openSong(songFromHit(it));return}S.bq=S.sq;S.pre=it;S.tab="review";S.stack=[{tab:"search",view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0}];appView()}
+function reviewFrom(src){var x=String(src).split(":"),it=S.res&&S.res[x[0]]&&S.res[x[0]][+x[1]];if(!it)return;if(dupSong(it)){openSong(songFromHit(it));return}S.bq=S.sq;S.pre=it;S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift();S.tab="review";appView()}
 document.querySelectorAll("[data-rv]").forEach(function(b){b.onclick=function(){if(S.stile)addRecent(S.sq);reviewFrom(b.dataset.rv)}});
 document.querySelectorAll("[data-row]").forEach(function(row){row.onclick=function(e){if(e.target.closest&&e.target.closest("button"))return;reviewFrom(row.dataset.row)}});
 document.querySelectorAll("[data-info]").forEach(function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();openSong(songOf(b.dataset.info))}});
