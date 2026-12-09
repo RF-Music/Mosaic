@@ -2,3 +2,4 @@
 .assetsignore
 worker.js
 wrangler.jsonc
+supabase

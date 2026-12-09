@@ -2255,6 +2255,12 @@ dialog.gapp::backdrop{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(3p
 .gnudge.out{animation:gnout .35s ease both}
 @keyframes gnin{from{opacity:0;transform:translate(-50%,14px)}}
 @keyframes gnout{to{opacity:0;transform:translate(-50%,14px)}}
+/* the bell's phone-notifications row */
+.pushrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:8px 8px 8px 12px;border:1px solid var(--glbd);border-radius:14px;background:var(--glf);box-shadow:inset 0 1px 0 var(--glhi);font-size:13px;line-height:1.35}
+.pushrow[hidden]{display:none}
+.pushb{flex:none;height:28px;padding:0 13px;border:1px solid var(--glbd);border-radius:999px;background:none;color:var(--ink);font:600 12.5px/1 "Montserrat",sans-serif;cursor:pointer;transition:filter .2s,transform .12s}
+.pushb.go{border:0;background:linear-gradient(135deg,#ff63ad,#8b6cff);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.pushb:hover{filter:brightness(1.08)}.pushb:active{transform:scale(.96)}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
@@ -3862,18 +3868,18 @@ $("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header cla
 (S.tab==="feed"?'<button type="button" class="skb addb" id="add" aria-label="Log" title="Log">'+SKI.plus+'</button>':'')+
 '<div class="right"><div class="mew"><button class="me" aria-haspopup="menu" aria-current="'+mcur+'" aria-label="Your account menu">'+avatar(a)+'<span class="nm">'+nm+'</span></button>'+
 '<div class="menu"><div class="box" role="menu"><button role="menuitem" data-tab="profile">My profile</button>'+(S.laterOK?'<button role="menuitem" class="mlater" data-tab="later">'+laterMenuHTML()+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr>'+(pwaInstalled()?'':'<button role="menuitem" id="getapp">Get the app</button>')+'<button role="menuitem" data-tab="vapids">Good to know</button></div></div></div>'+
-'<div class="ibw"><button class="ib" id="nb" aria-label="Notifications" aria-expanded="false">'+bell+(unread?'<i class="dot"></i>':'')+'</button><div class="pop" id="np" hidden><h3>Notifications</h3>'+notesHTML+'</div></div>'+
+'<div class="ibw"><button class="ib" id="nb" aria-label="Notifications" aria-expanded="false">'+bell+(unread?'<i class="dot"></i>':'')+'</button><div class="pop" id="np" hidden><h3>Notifications</h3><div class="pushrow" id="pushrow"'+(pushState()==="none"?' hidden':'')+'>'+pushRowHTML()+'</div>'+notesHTML+'</div></div>'+
 (S.msgOK?'<div class="ibw"><button class="ib" id="mb" type="button" aria-label="Messages'+(munread?', '+munread+' unread':'')+'" aria-current="'+(S.tab==="msgs")+'">'+chat+(munread?'<i class="mbn" aria-hidden="true">'+(munread>9?"9+":munread)+'</i>':'')+'</button></div>':'')+'</div></header>'+body+'</div>';
 var mew=$(".mew");if(S.shut){var mr=mew.getBoundingClientRect();if(PTR.x>=mr.left&&PTR.x<=mr.right&&PTR.y>=mr.top&&PTR.y<=mr.bottom)mew.classList.add("shut");S.shut=false}
 mew.onmouseleave=function(){mew.classList.remove("shut")};
 $(".me").onclick=function(e){e.stopPropagation();if(mew.classList.contains("open")){mew.classList.remove("open");mew.classList.add("shut")}else{mew.classList.remove("shut");mew.classList.add("open")}};
 /* Good to know always opens with its drop-downs (All genres, Future features) folded up */
 document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.stack=[];S.shut=keepShut();if(S.tab==="mosaics")mosRefresh();if(S.tab==="vapids")S.vapOpen=S.ffOpen=false;if(S.tab==="today")S.yySpin=true;appView();if(S.tab==="sotd")sdOpen();if(S.tab==="wotd")wdOpen()}});
-$("#so").onclick=async function(){closePops();var arts=S.reviews.map(function(r){return r.art}),so=api.signOut().catch(function(){});await amzArrive(arts,function(){return so.then(function(){S.tab="feed";S.q="";authView()})})};
-wirePop($("#nb"),$("#np"));var gap=$("#getapp");if(gap)gap.onclick=function(){closePops();appSheet()};
+$("#so").onclick=async function(){closePops();await pushForget();var arts=S.reviews.map(function(r){return r.art}),so=api.signOut().catch(function(){});await amzArrive(arts,function(){return so.then(function(){S.tab="feed";S.q="";authView()})})};
+wirePop($("#nb"),$("#np"));var gap=$("#getapp");if(gap)gap.onclick=function(){closePops();appSheet()};pwaBadge();
 document.querySelectorAll("[data-nrev]").forEach(function(b){b.onclick=function(e){e.stopPropagation();closePops();openRevLink(b.dataset.nrev)}});
 document.querySelectorAll("[data-ngen]").forEach(function(b){b.onclick=function(e){e.stopPropagation();closePops();openGenLink(b.dataset.ngen,(b.getAttribute("data-ngs")||"").split("|").filter(Boolean))}});
-$("#nb").addEventListener("click",function(){var nl=$("#np .nlist"),ns=nl?nl.querySelectorAll(".note"):[];if(ns.length>3){nl.style.maxHeight=(ns[2].offsetTop+ns[2].offsetHeight-ns[0].offsetTop+2)+"px"}var a2=me();if(a2&&a2.notes&&a2.notes.some(function(n){return !n.read})){a2.notes.forEach(function(n){n.read=true});api.markRead();var dt=this.querySelector(".dot");if(dt)dt.remove()}});
+$("#nb").addEventListener("click",function(){var nl=$("#np .nlist"),ns=nl?nl.querySelectorAll(".note"):[];if(ns.length>3){nl.style.maxHeight=(ns[2].offsetTop+ns[2].offsetHeight-ns[0].offsetTop+2)+"px"}var a2=me();if(a2&&a2.notes&&a2.notes.some(function(n){return !n.read})){a2.notes.forEach(function(n){n.read=true});api.markRead();pwaBadge();var dt=this.querySelector(".dot");if(dt)dt.remove()}});
 var mbb=$("#mb");if(mbb)mbb.onclick=function(){var t=dmThreads().filter(function(x){return x.un})[0];dmOpen(dmWide()?(t?t.u:S.dmWith):null)};
 document.querySelectorAll("[data-dmto]").forEach(function(b){b.onclick=function(){dmOpen(b.dataset.dmto)}});
 document.querySelectorAll("[data-gorv]").forEach(function(b){b.onclick=function(){S.q=b.dataset.gorv;S.tab="feed";S.stack=[];S.shut=keepShut();appView()}});
@@ -5438,7 +5444,40 @@ n.querySelector(".gnh").onclick=function(){bye();appSheet()};n.querySelector(".g
 function pwaOpen(u){try{var q=new URL(u||location.href,location.href).searchParams,o=q.get("open");if(!o||!S.user)return;
 if(o==="msgs"&&S.msgOK)dmOpen(q.get("with")||null);else if(o==="notes"){if(S.tab!=="feed"){S.tab="feed";S.q="";S.stack=[];appView()}var nb=$("#nb"),np=$("#np");if(nb&&np&&np.hidden)nb.click()}}catch(e){}}
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.mosaic==="open")pwaOpen(e.data.url)});
-function pwaKick(){pwaNudge();if(/[?&]open=/.test(location.search)){pwaOpen(location.href);try{history.replaceState(null,"",location.pathname)}catch(e){}}}
+function pwaKick(){pwaNudge();pushSync();if(/[?&]open=/.test(location.search)){pwaOpen(location.href);try{history.replaceState(null,"",location.pathname)}catch(e){}}}
+
+/* ---------- phone notifications (web push), turned on per phone or browser from the bell. The phone's push address is saved
+   (save_push_sub); when someone likes, comments, follows, tiles or messages, Supabase's "push" function sends it there and sw.js
+   shows it. iPhones only allow it once Mosaic is on the home screen, and only straight from a tap ---------- */
+var PUSH={on:false,busy:false,key:null};
+function pushOK(){return REMOTE&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
+function pushState(){if(pushOK()){if(Notification.permission==="denied")return "blocked";return PUSH.on?"on":"off"}return REMOTE&&pwaIOS()&&!pwaInstalled()?"install":"none"}
+function pushRowHTML(){var k=pushState();
+return k==="on"?'<span>Phone notifications are on</span><button type="button" class="pushb" data-push="off">Turn off</button>':
+k==="off"?'<span>Get these on your phone too</span><button type="button" class="pushb go" data-push="on">Turn on</button>':
+k==="blocked"?'<span>Notifications are off for Mosaic in your phone’s settings</span>':
+k==="install"?'<span>Add Mosaic to your home screen to get these on your phone</span><button type="button" class="pushb go" data-push="app">How</button>':''}
+function pushDraw(){var r=$("#pushrow");if(!r)return;r.innerHTML=pushRowHTML();r.hidden=pushState()==="none"}
+function pushKey(s){s=String(s).replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var t=atob(s),o=new Uint8Array(t.length);for(var i=0;i<t.length;i++)o[i]=t.charCodeAt(i);return o}
+function pushSave(sub){var j=sub.toJSON(),k=j.keys||{};return sb.rpc("save_push_sub",{p_endpoint:j.endpoint,p_key:k.p256dh,p_auth:k.auth,p_kind:"web"}).then(function(r){if(r.error)throw r.error})}
+async function pushOn(){if(!pushOK()||PUSH.busy)return;PUSH.busy=true;
+try{var perm=await Notification.requestPermission();if(perm!=="granted")return;
+var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+if(!sub){if(!PUSH.key){var k=await sb.rpc("push_public_key");PUSH.key=k.data}if(!PUSH.key)throw new Error("no key");
+sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKey(PUSH.key)})}
+await pushSave(sub);PUSH.on=true;sb.rpc("push_test").then(function(){},function(){})}
+catch(e){toast("Couldn’t turn on notifications just now. Try again in a moment.")}
+finally{PUSH.busy=false;pushDraw()}}
+async function pushOff(){try{var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await sb.rpc("drop_push_sub",{p_endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){}PUSH.on=false;pushDraw()}
+/* signing out: forget this phone for that account (it can be turned on again for whoever signs in next) */
+function pushForget(){if(!pushOK()||!S.user)return Promise.resolve();return Promise.race([navigator.serviceWorker.getRegistration().then(function(reg){return reg&&reg.pushManager.getSubscription()}).then(function(sub){if(sub)return sb.rpc("drop_push_sub",{p_endpoint:sub.endpoint})}).catch(function(){}),new Promise(function(ok){setTimeout(ok,1500)})])}
+/* on opening: if this phone already has notifications on, its address is saved again under whoever's signed in */
+async function pushSync(){if(!pushOK()||!S.user)return;try{var reg=await navigator.serviceWorker.getRegistration();if(!reg)return;var sub=await reg.pushManager.getSubscription();
+PUSH.on=!!sub&&Notification.permission==="granted";if(PUSH.on)await pushSave(sub);else if(!PUSH.key)sb.rpc("push_public_key").then(function(k){PUSH.key=k.data},function(){})}catch(e){}pushDraw()}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-push]");if(!b)return;e.stopPropagation();var w=b.dataset.push;
+if(w==="on")pushOn();else if(w==="off")pushOff();else if(w==="app"){closePops();appSheet()}});
+/* the number on the app's icon: unread notifications and messages */
+function pwaBadge(){try{if(!navigator.setAppBadge||!pwaInstalled())return;var a=me(),n=((a&&a.notes)||[]).filter(function(x){return !x.read}).length+(S.user?dmUnread():0);(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(function(){})}catch(e){}}
 var api=REMOTE?remoteApi:localApi;
 /* nothing refetches while you're using the site; when you come back to the tab after a minute or more, everything refreshes
    quietly in the background, and the page only redraws if something changed (and you're not mid-way through typing) */
