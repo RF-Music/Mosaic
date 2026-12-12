@@ -2301,6 +2301,109 @@ dialog.gapp::backdrop{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(3p
 .pushb{flex:none;height:28px;padding:0 13px;border:1px solid var(--glbd);border-radius:999px;background:none;color:var(--ink);font:600 12.5px/1 "Montserrat",sans-serif;cursor:pointer;transition:filter .2s,transform .12s}
 .pushb.go{border:0;background:linear-gradient(135deg,#ff63ad,#8b6cff);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
 .pushb:hover{filter:brightness(1.08)}.pushb:active{transform:scale(.96)}
+/* ==== the home-screen app on a phone (html.pwa, set by appView). Nothing here touches the website ==== */
+/* no scroll bar down the side anywhere in the app. Each page scrolls inside its own box (.pgc), where the phone lets it be hidden */
+@media (display-mode:standalone) and (pointer:coarse){html,*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}}
+html.pwa,html.pwa body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.pwa{--pbh:128px;--pth:calc(env(safe-area-inset-top,0px) + 66px)}
+html.pwa .wrap{max-width:none;margin:0;padding:0}
+/* a page: a layer the size of the screen (it's what slides when you swipe) with the page scrolling inside it, clear of both bars */
+html.pwa .pgw{position:fixed;inset:0;z-index:1;overflow:hidden;contain:layout paint}
+html.pwa .pgc{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:var(--pth) 14px calc(var(--pbh) + 18px);scroll-padding:var(--pth) 0 var(--pbh)}
+html.pwa.lifeon .pgc{overflow:hidden}
+html.pwa .pgg{pointer-events:none}
+html.pwa .pgg .pgw{z-index:2}
+/* the top bar: the bell and messages on the left, the logo in the middle, the + on the right */
+html.pwa header.top{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:45;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:8px;margin:0;padding:6px 7px}
+html.pwa header.top>h2{grid-column:2;margin:0;justify-self:center}
+html.pwa header.top .pwl{grid-column:1;justify-self:start;display:flex;align-items:center;gap:7px}
+html.pwa header.top .pwr{grid-column:3;justify-self:end;display:flex;align-items:center;gap:7px}
+html.pwa header.top .pwl .pop{left:0;right:auto}
+/* the bottom bar: a pane of glass floating over the page, the search box along its top and the four pages under it */
+html.pwa .pbar{position:fixed;left:10px;right:10px;bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 10px));z-index:700;display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:26px;isolation:isolate;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+html.pwa .pbar::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--glbar);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border:1px solid var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh);pointer-events:none}
+html.pwa .pbar.sfoc{transform:translateY(calc(-1 * var(--kb,0px)))}
+html.pwa.kbo .pbar:not(.sfoc){transform:translateY(calc(100% + 60px));pointer-events:none}
+html.pwa.lsopen:has(.lscm:not([hidden])) .pbar,html.pwa.lsopen:has(.lss.gopen) .pbar{transform:translateY(calc(100% + 60px));pointer-events:none}
+html.pwa .wrap.dmw .pbar{display:none}
+html.pwa .wrap.dmw .pgc{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
+/* over Listen the bar is dark glass, like everything else there */
+html.pwa.lsopen .pbar{--glf:rgba(255,255,255,.06);--glbar:rgba(16,15,20,.5);--glbd:rgba(255,255,255,.12);--glhi:rgba(255,255,255,.15);--glsheen:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 55%);--glsh:0 18px 44px -20px rgba(0,0,0,.8)}
+/* the search box: a slim capsule (its words at 16px, so the phone doesn't zoom in when you tap it); what it finds rises above the bar */
+html.pwa .pbar .sw{position:relative;display:flex;align-items:center;gap:0;height:36px;padding:0 6px 0 2px;border:1px solid var(--glbd);border-radius:999px;background-color:var(--glf);box-shadow:inset 0 1px 0 var(--glhi);transition:border-color .15s}
+html.pwa .pbar .sw:focus-within{border-color:color-mix(in srgb,var(--pop) 70%,var(--glbd))}
+html.pwa .pbar .sw #sb{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--ink);opacity:.62}
+html.pwa .pbar .sw #sb svg{width:16px;height:16px}
+html.pwa .pbar .sw input{flex:1 1 auto;width:auto;min-width:0;height:100%;margin:0;padding:0 4px 0 0;border:0;border-radius:0;background:none;box-shadow:none;opacity:1;visibility:visible;color:var(--ink);font-size:16px;line-height:normal;outline:none;-webkit-appearance:none;appearance:none}
+html.pwa .pbar .sw input::placeholder{color:var(--ink);opacity:.45}
+html.pwa .pbar .sug{left:-6px;right:-6px;top:auto;bottom:calc(100% + 12px);width:auto;padding:0}
+html.pwa .pbar .sug .box{max-height:calc(var(--vvh,100vh) - 170px);overflow-y:auto}
+/* the four pages: a thin line icon over a small word, the glass bubble sliding along under the one that's showing */
+html.pwa .ptabs{position:relative;display:grid;grid-template-columns:repeat(var(--pn,4),minmax(0,1fr));height:50px;transition:height .25s cubic-bezier(.2,.7,.2,1),opacity .2s}
+html.pwa .pbar.sfoc .ptabs{height:0;opacity:0;overflow:hidden;pointer-events:none}
+html.pwa .pbi{position:absolute;left:0;top:0;bottom:0;width:calc(100% / var(--pn,4));border-radius:20px;background:var(--glf);background-image:var(--glsheen);box-shadow:inset 0 1px 0 var(--glhi),inset 0 0 0 1px var(--glbd);transform:translateX(calc(var(--pi,0) * 100%));transition:transform .34s cubic-bezier(.2,.75,.25,1),opacity .2s;pointer-events:none}
+html.pwa .pbar.drag .pbi{transition:opacity .2s}
+html.pwa .ptabs.noi .pbi{opacity:0}
+html.pwa .ptab{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-width:0;height:100%;margin:0;padding:0;border:0;border-radius:20px;background:none;box-shadow:none;color:var(--ink);font:500 10.5px/1 "Montserrat",system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;opacity:.55;transition:opacity .2s,transform .12s;-webkit-tap-highlight-color:transparent}
+html.pwa .ptab:active{transform:scale(.94);box-shadow:none}
+html.pwa .ptab[aria-current="true"]{opacity:1}
+html.pwa .ptab>svg{flex:none;width:22px;height:22px}
+html.pwa .ptab>span{display:flex;align-items:center;gap:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.pwa .ptabs>.mew{position:static;display:flex;min-width:0}
+html.pwa .ptabs .av.pbav{flex:none;width:23px;height:23px;box-shadow:0 0 0 1px var(--glbd)}
+html.pwa .ptabs .me[aria-current="true"] .av.pbav{box-shadow:0 0 0 1.5px var(--ink)}
+html.pwa .pbc{display:none;flex:none;width:8px;height:5px;transition:transform .2s}
+html.pwa .me[aria-current="true"] .pbc{display:block}
+html.pwa .mew.open .pbc{transform:rotate(180deg)}
+/* your menu rises out of the bar on its right */
+html.pwa .pbar .menu{top:auto;left:auto;right:-6px;bottom:calc(100% + 58px);padding:0;min-width:230px}
+html.pwa .pbar .mew:hover .menu,html.pwa .pbar .mew:focus-within .menu{display:none}
+html.pwa .pbar .mew.open .menu{display:block}
+html.pwa .toast{bottom:calc(var(--pbh) + 12px);z-index:760}
+/* a tap on a review's words (for their meanings) counts as a tap on the phone */
+html.pwa .rtx,html.pwa .lsq,html.pwa .dw{cursor:pointer}
+/* Listen in the app: dark whatever the site's look, in its own colours, so the page beside it keeps its own while you swipe across;
+   no × (the bar takes you away), and each slide's middle lifted clear of the bar */
+html.pwa .lsn{--bg:#1b1a1f;--surface:#25242a;--sunk:#141318;--ink:#fff;--mute:#fff;--line:#37353d;--accent:#ebe6e0;--accent-ink:#1b1a1f;--pop:#ff63ad;--pop-ink:#2a0a1c;--bad:#e8837d;--star:#fff;color-scheme:dark}
+html.pwa .lsn .lscv .aglow{--ao:.95}
+html.pwa .lsn .glow{--ow:.52}
+html.pwa .lsn .rrate{color:#fff;--sf:#fff;--se:rgba(255,255,255,.2)}
+html.pwa .lsn .pl.dk svg,html.pwa .lsn .pt.dk svg,html.pwa .lsn .plr.dk svg{fill:var(--ink)}
+html.pwa .lsn .tiled.not i{background:linear-gradient(160deg,#6a6a72,#45454c)}
+html.pwa .lsn.pgx{transition:none;opacity:1}
+html.pwa .lsx{display:none}
+html.pwa .lsn .lss{padding-bottom:var(--pbh)}
+html.pwa .lshint{bottom:calc(var(--pbh) + 10px)}
+/* Listen's ear in the app: your apps fall in a line straight down under it, one after another (the like, comment and share buttons
+   below step aside while they're out) */
+html.pwa .lsn .lsear .bead{transform:translate(0,calc(41px + var(--i) * 40px));animation-delay:calc(var(--i) * 45ms)}
+html.pwa .lsn .lsear .bead:hover,html.pwa .lsn .lsear .bead:focus-visible{transform:translate(0,calc(41px + var(--i) * 40px)) scale(1.1)}
+html.pwa .lsn .lsear .earb .earc{transform:none}
+html.pwa .lsn .lsear .ear.open .earc{transform:rotate(180deg)}
+html.pwa .lsn .lsact{transition:top .2s,opacity .2s}
+html.pwa .lss:has(.lsear .ear.open) .lsact:not(.lsal){opacity:0;pointer-events:none}
+/* the back of Listen's cover in the app (lsRdHTML): the song page's rating graph in miniature, given more of the card */
+html.pwa .lscf .lsdr.lsrd{display:flex;flex-direction:column;align-items:stretch;gap:0;flex-grow:3.4;padding:1.4cqw 0 0}
+.lsrdh{display:flex;align-items:center;gap:1.8cqw;line-height:1;color:#fff}
+.lsrdh svg{flex:none;width:4.6cqw;height:4.6cqw;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.lsrdh b{font-size:5.2cqw;font-weight:600;font-variant-numeric:tabular-nums}
+.lsrdh span{font-size:3.3cqw;font-weight:500;color:rgba(255,255,255,.72)}
+.lsrdp{position:relative;display:block;flex:1 1 auto;min-height:0;margin:3.2cqw .8cqw 5.4cqw 5.2cqw;touch-action:pan-y;cursor:crosshair}
+.lsrdp>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.lsrdg{filter:blur(2.5px);opacity:.38}
+.lsrgl{stroke:#fff;stroke-opacity:.16;stroke-width:1;stroke-dasharray:2 3}
+.lsrax{stroke:#fff;stroke-opacity:.38;stroke-width:1;stroke-linecap:round}
+.lsrav{stroke:#fff;stroke-opacity:.3;stroke-width:1;stroke-dasharray:1 3}
+.lsrl{stroke-width:2.25}
+.lsrdpt{position:absolute;width:var(--s,6px);height:var(--s,6px);border-radius:50%;background:#ff63ad;box-shadow:0 0 0 1.5px rgba(12,11,16,.7),0 0 6px rgba(255,99,173,.55);transform:translate(-50%,-50%);pointer-events:none}
+.lsryl>span{position:absolute;right:calc(100% + 1.4cqw);transform:translateY(-50%);font-size:max(8px,3.1cqw);line-height:1;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
+.lsrxl>span{position:absolute;top:calc(100% + 1.3cqw);transform:translateX(-50%);font-size:max(8px,3.1cqw);line-height:1;color:rgba(255,255,255,.72);white-space:nowrap}
+.lsrava{position:absolute;top:0;margin-left:1.2cqw;font-size:max(7.5px,2.8cqw);font-weight:600;letter-spacing:.03em;line-height:1;color:rgba(255,255,255,.72)}
+.lsrava.l{margin-left:0;transform:translateX(calc(-100% - 1.2cqw))}
+.lsrdo{position:absolute;width:2.8cqw;height:2.8cqw;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.35);transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .12s,left .08s,top .08s}
+.lsrdt{position:absolute;left:0;top:0;z-index:2;padding:.6cqw 2cqw;border-radius:1.6cqw;background:#fff;color:#111;font-size:max(10px,3.5cqw);font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;font-variant-numeric:tabular-nums}
+.lsrd.rdon .lsrdo,.lsrd.rdon .lsrdt{opacity:1}
+.lsrd.rdon.none .lsrdo{background:rgba(255,255,255,.55)}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
@@ -2331,6 +2434,13 @@ try{var t=JSON.parse(localStorage.getItem("ln_theme")),c=JSON.parse(localStorage
 <script>
 (function(){
 var $=function(s,r){return (r||document).querySelector(s)};
+/* the home-screen app on a phone (html.pwa) scrolls each page inside its own box (.pgc) rather than the whole document, so the
+   phone draws no scroll bar down the side; these read and move whichever is scrolling */
+function pwaOn(){return document.documentElement.classList.contains("pwa")}
+function scEl(){return pwaOn()?document.querySelector("#app .pgc"):null}
+function winY(){var e=scEl();return e?e.scrollTop:(window.scrollY||0)}
+function winTo(a,b){var e=scEl();if(!e){if(a&&typeof a==="object")window.scrollTo(a);else window.scrollTo(a||0,b||0);return}
+if(a&&typeof a==="object"){try{e.scrollTo(a)}catch(_){e.scrollTop=a.top||0}}else e.scrollTop=b||0}
 var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
 set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 var SUPABASE_URL="https://akzscmkkdzikwfrgfmxz.supabase.co",SUPABASE_KEY="sb_publishable_bt6anw7GyR5bGKS_W5jXEQ_yFQnsCpD";
@@ -2368,8 +2478,8 @@ function mosRevealTxt(){return mosRevealDay()+" "+monthName()}
 function tileN(id){if(id==null)return 0;id=String(id);if(!REMOTE){var n=0;Object.keys(S.mos||{}).forEach(function(k){(S.mos[k]||[]).forEach(function(x){if(x&&x.rid===id)n++})});return n}return (S.tileN||{})[id]||0}
 /* the eye beside your own mosaic: the preview page, your mosaic as everyone will see it, every tile listed to scroll through */
 var EYEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-function openMosPrev(){if(!S.user)return;S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
-S.tab="mosprev";S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}}
+function openMosPrev(){if(!S.user)return;S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:winY()||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
+S.tab="mosprev";S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}}
 function mosRevs(){return mosOf(S.user).map(function(it){return it.rid?revOf(it.rid):null}).filter(Boolean)}
 function mosPrevView(){var mn=monthName(),t=mosOf(S.user).slice(0,MOSN),open=mosOpen(),revs=mosRevs(),songs=t.filter(function(it){return !it.rid||!revOf(it.rid)});
 var h='<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><section class="page mosp"><div class="mosph"><h2>Your '+esc(mn)+' mosaic</h2>'+(revs.some(function(r){return r.art&&okArt(r.art)})?'<button type="button" class="btn ghost sm" data-listen="1">Listen</button>':'')+'</div><p class="meta mospl">'+(open?'Everyone can see it now, until the month ends.':'This is how everyone will see it on '+esc(mosRevealTxt())+'. Until then it’s only yours.')+'</p>';
@@ -2466,16 +2576,19 @@ addEventListener("scroll",function(){if(RNT)rnTipClose()},{passive:true,capture:
 /* the top bar tucks itself away, up out of sight, as you scroll down the page and glides back the moment you scroll up. It also comes
    back near the top of the page, after a jump (going Back, say) and when anything in it gets keyboard focus; it stays put while one of
    its menus, pop-overs or the search is open, or while the mouse rests on it */
-(function(){var root=document.documentElement,last=Math.max(0,window.scrollY||0),acc=0,tick=false,fine=matchMedia("(hover:hover) and (pointer:fine)");
+var HDR={reset:null};
+(function(){var root=document.documentElement,last=Math.max(0,winY()||0),acc=0,tick=false,fine=matchMedia("(hover:hover) and (pointer:fine)");
 function bar(){return document.querySelector("header.top")}
 function set(c){if(root.classList.contains("hdc")!==c)root.classList.toggle("hdc",c)}
 function busy(h){return !!h.querySelector('.open,[aria-expanded="true"],.pop:not([hidden]),.sug:not([hidden]),input:focus,textarea:focus')||(fine.matches&&h.matches(":hover"))}
-function upd(){tick=false;var max=Math.max(0,root.scrollHeight-innerHeight),y=Math.min(Math.max(0,window.scrollY||0),max),d=y-last;last=y;
+function upd(){tick=false;var se=scEl(),max=se?Math.max(0,se.scrollHeight-se.clientHeight):Math.max(0,root.scrollHeight-innerHeight),y=Math.min(Math.max(0,winY()||0),max),d=y-last;last=y;
 var h=bar();if(!h){set(false);return}
 if(y<=h.offsetHeight+24||Math.abs(d)>innerHeight*1.2){acc=0;set(false);return}
 if(d>0&&acc<0||d<0&&acc>0)acc=0;acc+=d;
 if(acc>6){if(!busy(h))set(true)}else if(acc<-6)set(false)}
-addEventListener("scroll",function(){if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
+/* the page scrolls the document, or in the home-screen app its own box (.pgc); after a page change the bar starts out showing */
+document.addEventListener("scroll",function(e){var t=e.target;if(t!==document&&!(t&&t.classList&&t.classList.contains("pgc")&&t.closest("#app")))return;if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true,capture:true});
+HDR.reset=function(){last=Math.max(0,winY()||0);acc=0;set(false)};
 document.addEventListener("focusin",function(e){var h=bar();if(h&&h.contains(e.target))set(false)})})();
 /* the review tiles' tile buttons, brought up to date in place (every card of that song) */
 function actTilePaint(){var mn=monthName();document.querySelectorAll("[data-actfav]").forEach(function(b){var r=revOf(b.dataset.actfav);if(!r)return;var on=mosHasRev(r.id);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));
@@ -2788,7 +2901,7 @@ function shootBg(){var e=env();return raster(svgOf(e,'<div id="app"></div>',""),
 function warm(){if(can())fonts()}
 function begin(menu){
 if(!can())return null;
-try{if(menu&&window.scrollY>0)window.scrollTo(0,0);var o={p:shoot(menu).catch(nul)};o.b=shootBg().catch(nul);return o}catch(x){return null}}
+try{if(menu&&winY()>0)winTo(0,0);var o={p:shoot(menu).catch(nul)};o.b=shootBg().catch(nul);return o}catch(x){return null}}
 async function run(pre,dir,swap){
 var old=null,e=null,fx=nextFx(),useM=fx%2===1,mdir=MDIR[Math.floor(fx/2)%4];
 try{if(pre&&pre.p)old=await Promise.race([pre.p,wait(800,null)])}catch(x){old=null}
@@ -2962,6 +3075,7 @@ setTimeout(function(){if(w.parentNode)w.parentNode.removeChild(w)},maxD+900);
 document.body.appendChild(w)
 }catch(e){}}
 function authView(){
+document.documentElement.classList.remove("pwa","hdc","kbo");
 var mode="in",sel=[];
 function draw(){
 $("#app").innerHTML='<main class="auth"><div class="brand">'+logoSVG()+'<span class="vh">Mosaic</span></div>'+
@@ -3248,7 +3362,7 @@ if(k==="artists")return dbn+items.map(function(a,i){return '<div class="ri"><spa
 return dbn+items.map(function(it,i){var id=k+':'+i;return '<div class="ri click" data-row="'+id+'"><button type="button" class="artbtn" data-info="'+id+'" aria-label="About “'+esc(it.title)+'”" title="'+(it.type==="Album"?"Album":"Song")+' details">'+rimg(it)+'</button><button type="button" class="rt" data-rv="'+id+'"><b>'+esc(it.title)+'</b><span class="meta">'+esc(it.artist)+'</span></button>'+(dupSong(it)?'<span class="tag rvd">Logged</span>':'')+'</div>'}).join("")}
 /* the + (Tile) button: the search page with its wheel, with a box to type in right there; pick a song or album from the results to
    tile it (one you've already tiled opens its page). It stays the tile search until you search from the top bar */
-function tileSearch(){S.stile=true;S.sq="";S.res=null;S.q="";S.stack=[];S.tab="search";S.stab="songs";S.shut=keepShut();S.tk=(S.tk||0)+1;appView();try{window.scrollTo(0,0)}catch(e){}
+function tileSearch(){S.stile=true;S.sq="";S.res=null;S.q="";S.stack=[];S.tab="search";S.stab="songs";S.shut=keepShut();S.tk=(S.tk||0)+1;appView();try{winTo(0,0)}catch(e){}
 var i=$("#tsq");if(i)try{i.focus({preventScroll:true})}catch(e){}}
 function tileFind(q){q=String(q||"").trim();if(q===S.sq)return;S.sq=q;S.tk=(S.tk||0)+1;var tk=S.tk,el=$("#sres");if(q.length<2){S.res=null;if(el){el.innerHTML=resultsHTML();bind()}return}
 S.res=null;if(el){el.innerHTML=resultsHTML();bind()}searchItunes(q).then(function(r){if(S.tk!==tk||S.tab!=="search")return;S.demo=false;if(!REMOTE&&r.every(function(x){return x===null})){S.res=demoNorm(q);S.demo=true}else S.res=normRes(r);var e2=$("#sres");if(e2){e2.innerHTML=resultsHTML();bind()}})}
@@ -3270,8 +3384,8 @@ lb=r.title+' by '+r.artist+', '+rnum(r.rating).toFixed(1)+' stars, '+lifeMonth(r
 return '<button type="button" class="lt" style="--h:'+hue(r.title+r.artist)+';animation-delay:'+Math.min(i*st,1800)+'ms" data-info="rv:'+esc(r.id)+'" title="'+esc(lb)+'" aria-label="'+esc(lb)+'">'+
 (a?'<img src="'+esc(a)+'" alt="" loading="lazy" decoding="async">':'<span>'+esc(String(r.title).slice(0,24))+'</span>')+(mk?'<i class="lm">'+esc(lifeMonth(r.date,{month:"short",year:"2-digit"}))+'</i>':'')+'</button>'}).join("")+'</div>';
 return h+'</section>'}
-function openLife(u){if(!acct(u))return;S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
-S.view=u;S.tab="life";S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}lifeLoad(u)}
+function openLife(u){if(!acct(u))return;S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:winY()||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
+S.view=u;S.tab="life";S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}lifeLoad(u)}
 /* the page draws straight away from what's loaded; online it then fetches that person's whole history (the main load only
    carries the latest reviews site-wide) and redraws if anything was missing */
 function lifeLoad(u){if(!REMOTE)return;var a=acct(u);if(!a||!a.id)return;var all=[];
@@ -3556,7 +3670,7 @@ box.addEventListener("click",function(e){if(box._nc&&Date.now()-box._nc<500&&e.t
    you click elsewhere, press Escape or scroll. Words are only split out of a review the first time the pointer passes over it.
    Phones skip this (no hover there): a long press on a word already offers the phone's own Look Up ---------- */
 var DICT={c:{}},DSEL=".rtx,.lsq",DWORD=/[\p{L}\p{M}][\p{L}\p{M}'’-]*/gu;
-function dictOK(){return matchMedia("(hover:hover) and (pointer:fine)").matches}
+function dictOK(){return matchMedia("(hover:hover) and (pointer:fine)").matches||pwaOn()}
 function dictWrap(el){if(el._dw)return;el._dw=1;var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),ns=[],n;while((n=tw.nextNode()))ns.push(n);
 ns.forEach(function(t){var s=t.nodeValue,f=document.createDocumentFragment(),last=0,m;DWORD.lastIndex=0;if(!/\p{L}/u.test(s))return;
 while((m=DWORD.exec(s))){if(m.index>last)f.appendChild(document.createTextNode(s.slice(last,m.index)));var w=document.createElement("span");w.className="dw";w.textContent=m[0];f.appendChild(w);last=m.index+m[0].length}
@@ -3568,8 +3682,8 @@ function dictKeep(){var b=DICT.el;if(!b||!b.classList.contains("fade"))return;cl
 /* inside = on the word, on the box, or in the small gap between them (so crossing from one to the other doesn't count as leaving) */
 function dictOver(x,y){var a=DICT.w.getBoundingClientRect(),c=DICT.el.getBoundingClientRect();
 return (x>=a.left-2&&x<=a.right+2&&y>=a.top-2&&y<=a.bottom+2)||(x>=c.left&&x<=c.right&&y>=c.top&&y<=c.bottom)||(x>=a.left-16&&x<=a.right+16&&y>=Math.min(a.bottom,c.bottom)&&y<=Math.max(a.top,c.top))}
-function dictPlace(b,w){var r=w.getBoundingClientRect(),bw=b.offsetWidth,bh=b.offsetHeight,x=Math.max(8,Math.min(r.left+r.width/2-bw/2,innerWidth-bw-8)),y=r.bottom+8;
-if(y+bh>innerHeight-8)y=Math.max(8,r.top-bh-8);b.style.left=Math.round(x)+"px";b.style.top=Math.round(y)+"px"}
+function dictPlace(b,w){var r=w.getBoundingClientRect(),bw=b.offsetWidth,bh=b.offsetHeight,x=Math.max(8,Math.min(r.left+r.width/2-bw/2,innerWidth-bw-8)),y=r.bottom+8,lim=innerHeight-8-(pwaOn()?pgPbh():0);
+if(y+bh>lim)y=Math.max(8,r.top-bh-8);b.style.left=Math.round(x)+"px";b.style.top=Math.round(y)+"px"}
 /* a definition, tidied: the dictionary sometimes cuts one off mid-clause ("of or relating to nomads, whether") */
 function dictClean(d){d=String(d||"").replace(/\s+/g," ").trim().replace(/[,;:]?\s*\b(?:whether|or|and|but|such as|especially|including|for example|as)\s*$/i,"");return d&&!/[.!?)”"…]$/.test(d)?d+".":d}
 /* the words of a definition, each one clickable for a short meaning of its own (dict2) */
@@ -3669,6 +3783,9 @@ b.addEventListener("click",function(e){var x=e.target.closest&&e.target.closest(
 dictLook(word,w.textContent).then(function(h){if(DICT.el!==b)return;var bd=b.querySelector(".dictb");bd.innerHTML=h;dictPlace(b,w);
 var rp=DICT.rp&&DICT.rp[word];if(rp)rp.then(function(rh){if(DICT.el!==b||!rh)return;var d=document.createElement("div"),src=bd.querySelector(".dictsrc");d.className="dictroot";d.innerHTML=rh;bd.insertBefore(d,src);dictPlace(b,w)})})}
 document.addEventListener("mouseover",function(e){if(!dictOK())return;var el=e.target.closest&&e.target.closest(DSEL);if(el)dictWrap(el)},true);
+/* the home-screen app: there's no pointer passing over a review, so its words are split out the moment a finger touches it, ready for
+   the tap to open the word's meaning */
+document.addEventListener("touchstart",function(e){if(!pwaOn())return;var el=e.target.closest&&e.target.closest(DSEL);if(el)dictWrap(el)},{passive:true,capture:true});
 document.addEventListener("click",function(e){var t=e.target;if(DICT.el&&DICT.el.contains(t))return;var w=t.closest&&t.closest(".dw");
 if(w&&dictOK()){e.preventDefault();e.stopPropagation();dictOpen(w);return}if(DICT.el&&!DICT.el.classList.contains("fade"))dictClose()},true);
 document.addEventListener("pointermove",function(e){if(!DICT.el||!DICT.w||e.pointerType==="touch")return;if(dictOver(e.clientX,e.clientY))dictKeep();else dictFade()},{passive:true});
@@ -3684,7 +3801,7 @@ if(r.type==="Album")return A+row("rel","Released",fmtRel(o),w)+fr+row("len","Len
 return A+row("alb","Album",o.album||"",w)+row("rel","Released",fmtRel(o),w)+fr+row("len","Length",fmtLen(o.ms),w)+row("bpm","BPM",o.bpm?String(o.bpm):"",w||o.bpmBusy)+po}
 function backInner(r,ls){return (r.art&&okArt(r.art)?'<img class="cbg" src="'+esc(r.art)+'" alt="">':'')+'<span class="vh">Hide details. </span><span class="cvd">'+backRows(r,ls)+'</span>'}
 /* how everyone rated it, as a curve (like the song page), with the average at its top left and a dot on the curve where it falls */
-function distBack(rs,id){var n=rs.length,st='<svg viewBox="0 0 24 24" aria-hidden="true">'+CVI.avg+'</svg>';
+function distBack(rs,id){if(pwaOn())return lsRdHTML(rs,id);var n=rs.length,st='<svg viewBox="0 0 24 24" aria-hidden="true">'+CVI.avg+'</svg>';
 if(!n)return '<span class="cvr lsdr"><span class="lsda">'+st+'<b>—</b></span></span>';
 var av=rs.reduce(function(a,x){return a+rnum(x.rating)},0)/n,d=rdDens(rs),W=100,H=40,line=rdPath(d,W,H),g="lsdg"+String(id).replace(/[^a-z0-9]/gi,""),
 y=rdY(d,Math.round(av*10),H);
@@ -3698,6 +3815,48 @@ k=g._rs.filter(function(v){return Math.round(rnum(v.rating)*10)===i}).length,o=g
 o.style.left=(i/50*100)+"%";o.style.top=tp+"%";t.textContent=(i/10).toFixed(1)+"★ · "+(k?pl(k,"review"):"none");
 var tw=t.offsetWidth,th=t.offsetHeight,px=i/50*b.width,py=tp/100*b.height;t.style.left=Math.max(0,Math.min(px-tw/2,b.width-tw))+"px";t.style.top=(py-th-17)+"px";g.classList.add("on");g.classList.toggle("none",!k)}
 function lsDistLeave(e){var g=e.target.closest&&e.target.closest(".lsdr");if(!g)return;g.classList.remove("on");var o=g.querySelector(".lsdo");if(o){o.style.left=o.dataset.l;o.style.top=o.dataset.t}}
+/* the home-screen app: the back of Listen's cover shows the same rating graph as a song's page, sized to the card: the curve in
+   Mosaic's pink-to-violet over its glow, a dot for each rating people gave (as high as how many gave it), the average's dotted line,
+   and both axes with their numbers. Everything is placed in percentages, so it fits whatever size the cover is; touch or slide along
+   it to read off each rating */
+function lsRdNums(rs){var raw=rdRaw(rs),ax=rdAxis(Math.max(rdMaxN(rs),Math.max.apply(null,raw))||1),pc={};rs.forEach(function(r){var i=Math.round(rnum(r.rating)*10);pc[i]=(pc[i]||0)+1});
+return {d:raw.map(function(y){return y/ax.top}),ax:ax,pc:pc}}
+function lsRdY(v){return 100-v*92}
+function lsRdHTML(rs,id){var n=rs.length,st='<svg viewBox="0 0 24 24" aria-hidden="true">'+CVI.avg+'</svg>';
+if(!n)return '<span class="cvr lsdr lsrd"><span class="lsrdh">'+st+'<b>—</b><span>no reviews yet</span></span></span>';
+var av=rs.reduce(function(a,x){return a+rnum(x.rating)},0)/n,R=lsRdNums(rs),ax=R.ax,f=function(v){return v.toFixed(2)},
+pts=R.d.map(function(y,i){return [i*2,lsRdY(y)]}),line="M"+f(pts[0][0])+" "+f(pts[0][1]);
+for(var i=0;i<pts.length-1;i++){var a=pts[i-1]||pts[i],b=pts[i],c=pts[i+1],e=pts[i+2]||c;line+=" C"+f(b[0]+(c[0]-a[0])/6)+" "+f(b[1]+(c[1]-a[1])/6)+" "+f(c[0]-(e[0]-b[0])/6)+" "+f(c[1]-(e[1]-b[1])/6)+" "+f(c[0])+" "+f(c[1])}
+var g="lsrg"+String(id).replace(/[^a-z0-9]/gi,""),xa=av/5*100,ns=' vector-effect="non-scaling-stroke"',
+grid=ax.ticks.map(function(v){var y=f(lsRdY(v/ax.top));return v?'<line class="lsrgl" x1="0" x2="100" y1="'+y+'" y2="'+y+'"'+ns+'/>':''}).join(""),
+ticks=[1,2,3,4,5].map(function(v){return '<line class="lsrax" x1="'+(v*20)+'" x2="'+(v*20)+'" y1="100" y2="104"'+ns+'/>'}).join("")+ax.ticks.map(function(v){var y=f(lsRdY(v/ax.top));return '<line class="lsrax" x1="-1.6" x2="0" y1="'+y+'" y2="'+y+'"'+ns+'/>'}).join(""),
+dots=Object.keys(R.pc).map(function(k){return +k}).sort(function(x,y){return x-y}).map(function(i){var c=R.pc[i];return '<i class="lsrdpt" style="left:'+f(i*2)+'%;top:'+f(lsRdY(c/ax.top))+'%;--s:'+(6+Math.min(5,c-1))+'px"></i>'}).join("");
+return '<span class="cvr lsdr lsrd" role="img" aria-label="Average '+av.toFixed(2)+' from '+(n===1?'1 rating':n+' ratings')+'. Touch the graph to see how many reviews gave each rating">'+
+'<span class="lsrdh">'+st+'<b>'+av.toFixed(2)+'</b><span>from '+pl(n,"review")+'</span></span>'+
+'<span class="lsrdp"><svg class="lsrdg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="'+line+'" fill="none" stroke="#c45fe0" stroke-width="5" stroke-linecap="round"'+ns+'/></svg>'+
+'<svg class="lsrds" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+g+'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff63ad" stop-opacity=".38"/><stop offset=".55" stop-color="#8b6cff" stop-opacity=".1"/><stop offset="1" stop-color="#ff63ad" stop-opacity="0"/></linearGradient>'+
+'<linearGradient id="'+g+'l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff63ad"/><stop offset="1" stop-color="#8b6cff"/></linearGradient></defs>'+
+grid+'<path d="'+line+' L100 100 L0 100 Z" fill="url(#'+g+'a)"/><line class="lsrav" x1="'+f(xa)+'" x2="'+f(xa)+'" y1="100" y2="0"'+ns+'/>'+
+'<path class="lsrl" d="'+line+'" fill="none" stroke="url(#'+g+'l)" stroke-linejoin="round" stroke-linecap="round"'+ns+'/>'+
+'<line class="lsrax" x1="0" x2="0" y1="0" y2="100"'+ns+'/><line class="lsrax" x1="0" x2="100" y1="100" y2="100"'+ns+'/>'+ticks+'</svg>'+
+dots+'<span class="lsrava'+(xa>78?' l':'')+'" style="left:'+f(xa)+'%">avg</span>'+
+'<span class="lsryl" aria-hidden="true">'+ax.ticks.map(function(v){return '<span style="top:'+f(lsRdY(v/ax.top))+'%">'+v+'</span>'}).join("")+'</span>'+
+'<span class="lsrxl" aria-hidden="true">'+[1,2,3,4,5].map(function(v){return '<span style="left:'+(v*20)+'%">'+v+'★</span>'}).join("")+'</span>'+
+'<i class="lsrdo" aria-hidden="true"></i><span class="lsrdt" aria-hidden="true"></span></span></span>'}
+/* reading the graph: the point jumps to the nearest rating someone gave (within a third of a star), with how many gave it */
+function lsRdAt(p,e){var g=p.closest(".lsrd"),x=p.closest(".lss");if(!g||!x||!LS)return;var r=LS.items[+x.getAttribute("data-i")];if(!r)return;
+if(!g._rd)g._rd=lsRdNums(songReviews(revSong(r)));var R=g._rd,b=p.getBoundingClientRect(),i=Math.min(50,Math.max(1,Math.round((e.clientX-b.left)/Math.max(1,b.width)*50)));
+if(!R.pc[i])for(var dd=1;dd<=3;dd++){if(R.pc[i-dd]){i-=dd;break}if(R.pc[i+dd]){i+=dd;break}}
+var k=R.pc[i]||0,X=i*2,Y=k?lsRdY(k/R.ax.top):lsRdY(R.d[i]),o=g.querySelector(".lsrdo"),t=g.querySelector(".lsrdt");if(!o||!t)return;
+o.style.left=X+"%";o.style.top=Y+"%";t.textContent=(i/10).toFixed(1)+"★ · "+(k?pl(k,"review"):"none");
+var tw=t.offsetWidth,th=t.offsetHeight,px=X/100*b.width,py=Y/100*b.height;t.style.left=Math.round(Math.max(-p.offsetLeft+2,Math.min(px-tw/2,b.width-tw+4)))+"px";t.style.top=Math.round(py-th-9)+"px";
+g.classList.add("rdon");g.classList.toggle("none",!k)}
+document.addEventListener("pointerdown",function(e){var p=e.target.closest&&e.target.closest(".lsrdp");if(!p)return;clearTimeout(p._t);lsRdAt(p,e)},true);
+document.addEventListener("pointermove",function(e){var p=e.target.closest&&e.target.closest(".lsrdp");if(!p||(e.pointerType!=="mouse"&&!e.buttons&&!(e.pressure>0)))return;lsRdAt(p,e)},{passive:true});
+document.addEventListener("pointerup",function(e){var p=e.target.closest&&e.target.closest(".lsrdp");if(!p||e.pointerType==="mouse")return;clearTimeout(p._t);p._t=setTimeout(function(){var g=p.closest(".lsrd");if(g)g.classList.remove("rdon")},1600)},true);
+document.addEventListener("pointerout",function(e){if(e.pointerType!=="mouse")return;var p=e.target.closest&&e.target.closest(".lsrdp");if(!p||(e.relatedTarget&&p.contains(e.relatedTarget)))return;var g=p.closest(".lsrd");if(g)g.classList.remove("rdon")},true);
+/* touching the graph doesn't pause the song (a tap anywhere else on the slide still does) */
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".lsrdp"))e.stopPropagation()},true);
 /* where the artist is from (MusicBrainz: the town they started out in and their country), looked up once per artist and remembered */
 var LOCX={GB:"UK",US:"USA",AE:"UAE"};
 function locName(c){if(!c)return "";if(LOCX[c])return LOCX[c];try{return new Intl.DisplayNames(["en"],{type:"region"}).of(c)}catch(e){return c}}
@@ -3796,7 +3955,9 @@ if(f.tab==="profile")return "Back to my profile";
 if(f.tab==="mosaics")return "Back to everyone’s mosaics";
 if(f.tab==="likes")return "Back to your likes and comments";
 if(f.tab==="user"&&f.view)return "Back to "+f.view+"’s profile";
-return "Back to Recommended"}
+return "Back to "+recName()}
+/* the home page is called Home in the home-screen app (Recommended on the website) */
+function recName(){return pwaOn()?"Home":"Recommended"}
 /* under a song's cover: Logged or Not logged (under the average: the + logs it, the pencil edits your review) */
 function songBadge(s,rs){if(!S.user)return "";var m=(rs||[]).filter(function(r){return r.user===S.user&&!r.via})[0],what=s.type==="Album"?"album":"song";
 var b=m?'<p class="tiled" title="You’ve logged this ('+rnum(m.rating).toFixed(1)+')"><i aria-hidden="true"></i>Logged</p>':'<p class="tiled not" title="You haven’t logged this yet"><i aria-hidden="true"></i>Not logged</p>';
@@ -3850,20 +4011,20 @@ function openRevLink(id){var r=S.reviews.filter(function(x){return String(x.id)=
 S.sdist=null;openSong(revSong(r));setTimeout(function(){var c=document.querySelector('#list .rev[data-revid="'+String(id).replace(/["\\]/g,"")+'"]');if(!c)return;
 c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"});c.classList.remove("hl");void c.offsetWidth;c.classList.add("hl")},120)}
 function openSong(s){if(!s)return;
-if(S.tab==="song"&&S.song&&mosKey(S.song)===mosKey(s)){try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){window.scrollTo(0,0)}return}
-S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
+if(S.tab==="song"&&S.song&&mosKey(S.song)===mosKey(s)){try{winTo({top:0,behavior:"smooth"})}catch(e){winTo(0,0)}return}
+S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:winY()||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
 S.song=s;S.sdist=null;S.tab="song";S.shut=keepShut();var o=ensureInfo(s);loadLoc(s,S.info[infoKey(s)]);
-appView();try{window.scrollTo(0,0)}catch(e){}
+appView();try{winTo(0,0)}catch(e){}
 if(o)o.p=loadInfo(s,o)}
 /* where you are now, as a step the Back links can return to */
-function navFrame(){return {tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:window.scrollY||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null}}
+function navFrame(){return {tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:winY()||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null}}
 /* the Log page for a song or album, remembering where you came from (bq: the search it was picked from, if any) */
-function toLog(it,bq){if(S.tab!=="review"){S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift()}S.bq=bq||null;S.pre=it;S.tab="review";S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}}
+function toLog(it,bq){if(S.tab!=="review"){S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift()}S.bq=bq||null;S.pre=it;S.tab="review";S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}}
 function goBack(){var f=S.stack.pop();
 if(!f){S.tab="feed";S.q="";S.shut=keepShut();appView();return}
 S.tab=f.tab;S.view=f.view;S.stab=f.stab;S.q=f.q||"";if(f.tab==="msgs"){S.dmWith=f.dmw||null;S.dmNew=false}S.shut=keepShut();
 var o=null;if(f.song){S.song=f.song;S.sdist=null;o=ensureInfo(f.song)}
-appView();try{window.scrollTo(0,f.y||0)}catch(e){}
+appView();try{winTo(0,f.y||0)}catch(e){}
 if(o)o.p=loadInfo(f.song,o)}
 
 /* two per row everywhere (the one-per-row option went, to make room for the search box) */
@@ -3872,6 +4033,8 @@ function listCls(){return "cols2"}
 /* two tiles per row everywhere (the 2-or-3 switch is gone) */
 function layoutSwitch(){return ""}
 function appView(){
+/* PW: the home-screen app on a phone, with its own bars along the top and bottom (see pbarHTML) */
+var PW=pwaPhone();document.documentElement.classList.toggle("pwa",PW);
 if(REMOTE&&S.mosOK&&mosOpen()&&S.mosSeenOpen===false&&!S.mosBusy){S.mosBusy=true;loadMosaic().then(function(){S.mosBusy=false;appView()})}
 if(S.tab==="sotd"&&!S.sotdOK)S.tab="feed";if(S.tab==="wotd"&&!S.wotdOK)S.tab="feed";if(S.tab==="today"&&!(S.sotdOK||S.wotdOK))S.tab="feed";
 if(S.tab==="msgs"&&!(S.user&&S.msgOK))S.tab="feed";
@@ -3893,12 +4056,14 @@ return '<div class="note'+(n.read?'':' unread')+'">'+(anon?'<span class="nav nan
 var ic='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 var bell=ic+'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 var mag=ic+'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>';
+/* the search box: on the website the last thing in the home page's row of filters; in the home-screen app it sits in the bottom bar */
+var swH='<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to log" aria-label="Search songs" autocomplete="off"'+(PW?' enterkeyhint="search"':' readonly')+' value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>';
 var chat=ic+'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 var body;
 if(S.tab==="review"){body='<section class="page">'+(S.bq?'<button type="button" class="linkbtn" id="bks" style="margin-bottom:14px">← Back to search</button><h2 class="vh">Log</h2>':S.stack.length?'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><h2 class="vh">Log</h2>':'<h2>Log</h2>')+'<div class="card" id="rvhost"></div></section>'}
 else if(S.tab==="user"&&acct(S.view)){var vu=S.view,va=acct(vu),vc=S.reviews.filter(function(r){return r.user===vu}).length;
-body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">← Back to Recommended</button>'+profHTML(vu,va,vu===S.user)+psrHTML(vu)+'<div class="list '+listCls()+' profl" id="list">'+listHTML()+'</div>'}
-else if(S.tab==="search"){body=(S.stile?'':'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(S.stack.length?backLabel():"Back to Recommended")+'</button>')+'<section class="page"><div class="swrow">'+(S.stile?'<h2 class="vh">Log</h2><label class="tsqw"><svg class="tsqp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="tsq" class="tsq" type="search" placeholder="'+(innerWidth<520?"Search":"Search for something to log")+'" aria-label="Search for a song or album to log" autocomplete="off" enterkeyhint="search" value="'+esc(S.sq||"")+'"></label>':'<h2>Results for “'+esc(S.sq||"")+'”</h2>')+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
+body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">← Back to '+recName()+'</button>'+profHTML(vu,va,vu===S.user)+psrHTML(vu)+'<div class="list '+listCls()+' profl" id="list">'+listHTML()+'</div>'}
+else if(S.tab==="search"){body=(S.stile?'':'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(S.stack.length?backLabel():"Back to "+recName())+'</button>')+'<section class="page"><div class="swrow">'+(S.stile?'<h2 class="vh">Log</h2><label class="tsqw"><svg class="tsqp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="tsq" class="tsq" type="search" placeholder="'+(innerWidth<520?"Search":"Search for something to log")+'" aria-label="Search for a song or album to log" autocomplete="off" enterkeyhint="search" value="'+esc(S.sq||"")+'"></label>':'<h2>Results for “'+esc(S.sq||"")+'”</h2>')+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
 else if(S.tab==="sotd"&&S.sotdOK){body=sotdView()}
 else if(S.tab==="wotd"&&S.wotdOK){body=wotdView()}
 else if(S.tab==="today"){body=todayView()}
@@ -3913,14 +4078,20 @@ else if(S.tab==="likes"){body='<section class="page"><h2>My likes and comments</
 else if(S.tab==="editp"&&S.user){body=editHTML()}
 else if(S.tab==="account"){body='<section class="page"><h2>Privacy and account</h2><dl><dt>Username</dt><dd>'+nm+'</dd><dt>Email</dt><dd>'+esc(a&&a.email||"")+'</dd>'+(since(a)?'<dt>Account established</dt><dd>'+since(a)+'</dd>':'')+'<dt>Your data</dt><dd>'+(REMOTE?'Your profile and reviews are saved to your Mosaic account.':'Accounts and reviews are saved in this browser only.')+'</dd></dl>'+acctExtras()+'</section>'}
 else{body=(prof?profHTML(S.user,a,true):'')+
-(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl">'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option>'+(S.user?'<option value="unl">Unreviewed</option>':'')+'</select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select>'+(S.tab==="feed"?'<div class="sw'+(S.sv?" open":"")+'"><button class="ib" id="sb" aria-label="Search" type="button">'+mag+'</button><input id="q" type="search" placeholder="Search songs to log" aria-label="Search songs" autocomplete="off" readonly value="'+esc(S.sv||"")+'"><div class="sug" id="sug" hidden></div></div>':'')+'</div>'+(prof?psrHTML(S.user):'')+'</div>'+
+(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl">'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option>'+(S.user?'<option value="unl">Unreviewed</option>':'')+'</select>':'')+'<select id="t" aria-label="Type"><option>All</option><option>Album</option><option>Song</option></select><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select>'+(S.tab==="feed"&&!PW?swH:'')+'</div>'+(prof?psrHTML(S.user):'')+'</div>'+
 '<div class="list '+listCls()+(S.tab==="feed"?' home':prof?' profl':'')+'" id="list">'+listHTML()+'</div>'}
-$("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'"><header class="top"><h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2><nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK||S.wotdOK?'<button data-tab="today" class="dtab" aria-current="'+(S.tab==="today"||S.tab==="sotd"||S.tab==="wotd")+'" aria-label="Today, '+dayNum(ukDay())+': Song of the Day and Word of the Day">'+dayNum(ukDay())+'</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+(S.user&&S.mosOK&&mosOpen()?'<button type="button" data-tab="mosaics" aria-current="'+(S.tab==="mosaics")+'">Mosaics</button>':'')+'</nav>'+
-(S.tab==="feed"?'<button type="button" class="skb addb" id="add" aria-label="Log" title="Log">'+SKI.plus+'</button>':'')+
-'<div class="right"><div class="mew"><button class="me" aria-haspopup="menu" aria-current="'+mcur+'" aria-label="Your account menu">'+avatar(a)+'<span class="nm">'+nm+'</span></button>'+
-'<div class="menu"><div class="box" role="menu"><button role="menuitem" data-tab="profile">My profile</button>'+(S.laterOK?'<button role="menuitem" class="mlater" data-tab="later">'+laterMenuHTML()+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr>'+(pwaInstalled()?'':'<button role="menuitem" id="getapp">Get the app</button>')+'<button role="menuitem" data-tab="vapids">Good to know</button></div></div></div>'+
-'<div class="ibw"><button class="ib" id="nb" aria-label="Notifications" aria-expanded="false">'+bell+(unread?'<i class="dot"></i>':'')+'</button><div class="pop" id="np" hidden><h3>Notifications</h3><div class="pushrow" id="pushrow"'+(pushState()==="none"?' hidden':'')+'>'+pushRowHTML()+'</div>'+notesHTML+'</div></div>'+
-(S.msgOK?'<div class="ibw"><button class="ib" id="mb" type="button" aria-label="Messages'+(munread?', '+munread+' unread':'')+'" aria-current="'+(S.tab==="msgs")+'">'+chat+(munread?'<i class="mbn" aria-hidden="true">'+(munread>9?"9+":munread)+'</i>':'')+'</button></div>':'')+'</div></header>'+body+'</div>';
+var logoH='<h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2>',
+addH='<button type="button" class="skb addb" id="add" aria-label="Log" title="Log">'+SKI.plus+'</button>',
+menuH='<div class="menu"><div class="box" role="menu">'+(PW?'':'<button role="menuitem" data-tab="profile">My profile</button>')+(S.laterOK?'<button role="menuitem" class="mlater" data-tab="later">'+laterMenuHTML()+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr>'+(pwaInstalled()?'':'<button role="menuitem" id="getapp">Get the app</button>')+'<button role="menuitem" data-tab="vapids">Good to know</button></div></div>',
+bellH='<div class="ibw"><button class="ib" id="nb" aria-label="Notifications" aria-expanded="false">'+bell+(unread?'<i class="dot"></i>':'')+'</button><div class="pop" id="np" hidden><h3>Notifications</h3><div class="pushrow" id="pushrow"'+(pushState()==="none"?' hidden':'')+'>'+pushRowHTML()+'</div>'+notesHTML+'</div></div>',
+msgH=(S.msgOK?'<div class="ibw"><button class="ib" id="mb" type="button" aria-label="Messages'+(munread?', '+munread+' unread':'')+'" aria-current="'+(S.tab==="msgs")+'">'+chat+(munread?'<i class="mbn" aria-hidden="true">'+(munread>9?"9+":munread)+'</i>':'')+'</button></div>':'');
+/* the home-screen app: the bell and messages top left, the logo in the middle, the + top right; the page in its own scrolling box;
+   the search box and the four pages along the bottom */
+$("#app").innerHTML='<div class="wrap'+(S.tab==="msgs"?' dmw':'')+'">'+(PW?
+'<header class="top pwt"><div class="pwl">'+bellH+msgH+'</div>'+logoH+'<div class="pwr">'+addH+'</div></header><div class="pgw"><div class="pgc">'+body+'</div></div>'+pbarHTML(a,menuH,swH):
+'<header class="top">'+logoH+'<nav><button data-tab="feed" aria-current="'+(S.tab==="feed")+'">Recommended</button>'+(S.sotdOK||S.wotdOK?'<button data-tab="today" class="dtab" aria-current="'+(S.tab==="today"||S.tab==="sotd"||S.tab==="wotd")+'" aria-label="Today, '+dayNum(ukDay())+': Song of the Day and Word of the Day">'+dayNum(ukDay())+'</button>':'')+(S.reviews.length?'<button type="button" data-listen="1">Listen</button>':'')+(S.user&&S.mosOK&&mosOpen()?'<button type="button" data-tab="mosaics" aria-current="'+(S.tab==="mosaics")+'">Mosaics</button>':'')+'</nav>'+
+(S.tab==="feed"?addH:'')+
+'<div class="right"><div class="mew"><button class="me" aria-haspopup="menu" aria-current="'+mcur+'" aria-label="Your account menu">'+avatar(a)+'<span class="nm">'+nm+'</span></button>'+menuH+'</div>'+bellH+msgH+'</div></header>'+body)+'</div>';
 var mew=$(".mew");if(S.shut){var mr=mew.getBoundingClientRect();if(PTR.x>=mr.left&&PTR.x<=mr.right&&PTR.y>=mr.top&&PTR.y<=mr.bottom)mew.classList.add("shut");S.shut=false}
 mew.onmouseleave=function(){mew.classList.remove("shut")};
 $(".me").onclick=function(e){e.stopPropagation();if(mew.classList.contains("open")){mew.classList.remove("open");mew.classList.add("shut")}else{mew.classList.remove("shut");mew.classList.add("open")}};
@@ -3971,6 +4142,11 @@ if(e.key==="Escape"){clearSearch();return}
 if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!sugs.length)return;e.preventDefault();sh=(sh+(e.key==="ArrowDown"?1:-1)+sugs.length)%sugs.length;drawSug();return}
 if(e.key==="Enter"){e.preventDefault();if(sh>=0)pickSug(sh);else doSearch(qi.value.trim())}};
 qi.oninput=function(){var q=qi.value.trim();S.sv=qi.value;armSv();sw.classList.toggle("open",!!qi.value);clearTimeout(stm);stk++;if(q.length<2){sugs=[];sh=-1;drawSug();return}stm=setTimeout(function(){runSug(q)},220)};
+/* in the home-screen app's bottom bar: a tap puts you straight in the box (keyboard up, your recent searches above it) and the bar
+   folds down to just the box while you type; leaving it puts the bar back */
+if(PW){qi.readOnly=false;sw.onmouseenter=sw.onmouseleave=null;var pbb=$(".pbar");
+qi.addEventListener("focus",function(){searchHover=true;if(pbb)pbb.classList.add("sfoc");drawSug()});
+qi.addEventListener("blur",function(){setTimeout(function(){if(document.activeElement===qi)return;searchHover=false;S.rmore=false;sug.hidden=true;if(pbb)pbb.classList.remove("sfoc");if(!qi.value)sw.classList.remove("open");if(svDue)clearSv()},220)})}
 }
 var clq=$("#clq");if(clq)clq.onclick=function(){S.q="";appView()};
 var add=$("#add");if(add)add.onclick=tileSearch;
@@ -3989,7 +4165,7 @@ var chg=$("#chg");if(chg){chg.onclick=function(){$("#pic").click()};
 $("#pic").onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var m=Math.min(im.width,im.height),d="";[[320,.85],[320,.72],[256,.72],[160,.8]].some(function(q){var c=document.createElement("canvas");c.width=c.height=q[0];c.getContext("2d").drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,q[0],q[0]);d=c.toDataURL("image/jpeg",q[1]);return d.length<78000});api.setPic(d).then(function(){appView()})};im.src=rd.result};rd.readAsDataURL(f)}}
 var rm=$("#rmp");if(rm)rm.onclick=function(){api.setPic(null).then(function(){appView()})};
 wireFollowing();wireSotd();wireWotd();wireToday();wireAcct();dmWire();
-bind()}
+bind();if(PW)pbarWire()}
 
 /* two per row: shrink each review to its longest line so the text block sits exactly midway between artwork and tile edge */
 var fitT=0;
@@ -4008,12 +4184,12 @@ window.addEventListener("resize",function(){clearTimeout(fitT);fitT=setTimeout(f
 try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitReviews)}catch(e){}
 /* the lifetime mosaic, as big as it can be with every tile on screen at once */
 function fitLife(){var g=document.getElementById("lgrid");document.documentElement.classList.toggle("lifeon",S.tab==="life");if(!g)return;var c=+g.style.getPropertyValue("--c")||8,r=Math.ceil(g.children.length/c),gap=parseFloat(getComputedStyle(g).columnGap)||0,
-H=window.innerHeight-(g.getBoundingClientRect().top+(window.scrollY||0))-16,t=Math.floor(Math.min(96,(g.clientWidth-(c-1)*gap)/c,(H-(r-1)*gap)/r));g.style.setProperty("--t",Math.max(8,t)+"px")}
+H=window.innerHeight-(g.getBoundingClientRect().top+(winY()||0))-16-(pwaOn()?pgPbh():0),t=Math.floor(Math.min(96,(g.clientWidth-(c-1)*gap)/c,(H-(r-1)*gap)/r));g.style.setProperty("--t",Math.max(8,t)+"px")}
 function bind(){paintSoft();fitReviews();rnOrbs();fitLife();wireExtras();if(CLIPA&&!document.getElementById("clp"))clipStop();
 document.querySelectorAll("[data-setplat]").forEach(function(b){b.onclick=function(){closeEar();openPlatDlg()}});
 var edp=$("#edpl");if(edp)edp.onclick=openPlatDlg;
 document.querySelectorAll("[data-pfp]").forEach(function(b){b.onclick=function(){pfpZoom(b.dataset.pfp)}});
-var epr=$("#edprof");if(epr)epr.onclick=function(){S.tab="editp";S.stack=[];S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}};
+var epr=$("#edprof");if(epr)epr.onclick=function(){S.tab="editp";S.stack=[];S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}};
 document.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){
 if(!confirm("Delete this review?"))return;api.delReview(b.dataset.del).then(function(){appView()}).catch(function(){toast("Couldn't delete it. Try again.")})}});
 document.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){
@@ -4040,7 +4216,7 @@ var slb=$("#slater");if(slb)slb.onclick=function(){toggleLater(S.song,function()
 document.querySelectorAll("[data-sfind]").forEach(function(b){b.onclick=function(){var a=b.dataset.sfind;if(S.stile){var ti=$("#tsq");if(ti)ti.value=a;swTap("songs");tileFind(a)}else doSearch(a)}});
 document.querySelectorAll("[data-seeq]").forEach(function(b){b.onclick=function(){S.q=b.dataset.seeq;S.tab="feed";S.stack=[];S.sopen=true;appView()}});
 document.querySelectorAll("[data-fol]").forEach(function(b){b.onclick=function(){api.toggleFol(b.dataset.fol).then(function(){appView()})}});
-document.querySelectorAll(".earb").forEach(function(b){var w=b.parentNode;if(w.hasAttribute("data-pv")&&!w.querySelector(".beads")){b.onclick=function(e){e.stopPropagation();if(S.user)openPlatDlg()};return}b.onclick=function(e){if(LPT==="mouse"&&w.closest(".lsear")){e.stopPropagation();lsEarOpen(w);return}e.stopPropagation();var was=w.classList.contains("open");closePops();if(was)return;w.classList.add("open");b.setAttribute("aria-expanded","true");w.querySelector(".beads").hidden=false}});pvSync();gnFill();profArc();
+document.querySelectorAll(".earb").forEach(function(b){var w=b.parentNode;if(pwaOn()&&w.hasAttribute("data-pv")&&!w.closest(".lsear")){b.onclick=function(e){e.stopPropagation();pvTap(w)};return}if(w.hasAttribute("data-pv")&&!w.querySelector(".beads")){b.onclick=function(e){e.stopPropagation();if(S.user)openPlatDlg()};return}b.onclick=function(e){if(LPT==="mouse"&&w.closest(".lsear")){e.stopPropagation();lsEarOpen(w);return}e.stopPropagation();var was=w.classList.contains("open");closePops();if(was)return;w.classList.add("open");b.setAttribute("aria-expanded","true");w.querySelector(".beads").hidden=false}});pvSync();gnFill();profArc();
 document.querySelectorAll(".beads").forEach(function(p){p.onclick=function(e){e.stopPropagation()}});
 document.querySelectorAll(".tddb").forEach(function(b){b.onclick=function(e){e.stopPropagation();var w=b.parentNode,was=w.classList.contains("open");closePops();if(was)return;
 var p=w.querySelector(".tddp");w.classList.add("open");b.setAttribute("aria-expanded","true");p.hidden=false;w.classList.remove("r");if(p.getBoundingClientRect().right>window.innerWidth-8)w.classList.add("r")}});
@@ -4280,7 +4456,7 @@ side("wotd",S.wotdOK,"Word of the Day","M0 -150A150 150 0 0 1 0 150A75 75 0 0 1 
 '</svg></div></section>'}
 function wireToday(){var y=$(".yy.spin");S.yySpin=false;if(y)y.addEventListener("animationend",function(){y.classList.remove("spin")},{once:true});
 [].forEach.call(document.querySelectorAll(".yys"),function(g){g.addEventListener("pointerenter",function(){if(g.nextElementSibling)g.parentNode.appendChild(g)})})
-document.querySelectorAll("[data-day]").forEach(function(b){if(!b.dataset.day)return;var go=function(){S.tab=b.dataset.day;S.q="";S.stack=[];S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}
+document.querySelectorAll("[data-day]").forEach(function(b){if(!b.dataset.day)return;var go=function(){S.tab=b.dataset.day;S.q="";S.stack=[];S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}
 if(S.tab==="sotd")sdOpen();else if(S.tab==="wotd")wdOpen()};b.onclick=go;b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}})}
 /* ---------- Word of the Day ----------
    Like Song of the Day: Fred (the admin) picks a word for each day, and today's goes up for everyone at midnight UK time (the
@@ -4354,7 +4530,7 @@ var ym=$("#wdym");if(ym)dictShort(ym.dataset.w.toLowerCase(),ym.dataset.w).then(
 document.querySelectorAll("[data-wdpick]").forEach(function(x){x.onclick=function(){openWordPick(x.dataset.wdpick)}});
 document.querySelectorAll("[data-wdclr]").forEach(function(x){x.onclick=function(){var day=x.dataset.wdclr;if(!confirm("Remove the word for "+(day===today?"today":dayNum(day))+"?"))return;
 api.clearWord(day).then(function(r){if(r&&r.error)toast(r.error);appView()})}});
-var mo=$("#wdmore");if(mo)mo.onclick=function(){S.wdSpan=Math.min(S.wdSpan+14,84);var y=window.scrollY;appView();try{window.scrollTo(0,y)}catch(e){}}}
+var mo=$("#wdmore");if(mo)mo.onclick=function(){S.wdSpan=Math.min(S.wdSpan+14,84);var y=winY();appView();try{winTo(0,y)}catch(e){}}}
 /* opening the tab on a page loaded on an earlier day: get today's word first */
 function wdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refresh().then(function(){if(S.tab==="wotd"){appView();maybeWdIntro()}}).catch(function(){});return}maybeWdIntro()}
 /* ---------- Word of the Day intro ----------
@@ -4386,7 +4562,7 @@ else if(k==="tick")wdNoise(A,t,.006,3400,8,.1*(i||1));
 else if(k==="stop"){wdNoise(A,t,.035,1500,2,.4,"lowpass");wdTone(A,t,190,.08,.28,"sine",90);
 var sc=[0,2,4,7,9,12,14,16,19,21,24],s=sc[Math.min(sc.length-1,Math.round(i*(sc.length-1)/Math.max(1,n-1)))];wdTone(A,t+.012,660*Math.pow(2,s/12),.45,.12,"triangle")}
 else if(k==="win"){[0,4,7,12,16].forEach(function(s,j){wdTone(A,t+j*.075,523.25*Math.pow(2,s/12),.7,.12,"triangle")});wdTone(A,t+.4,1046.5,1.2,.06,"sine")}}
-function wdIntro(word){try{window.scrollTo(0,0)}catch(e){}
+function wdIntro(word){try{winTo(0,0)}catch(e){}
 var pw=$(".wotd .wdw");if(!pw)return;S.wdIntroOn=true;pw.classList.add("wdhide");wdSnd();
 var W=innerWidth,H=innerHeight,T=Array.from(word),n=T.length,cs=getComputedStyle(pw),fam=cs.fontFamily,pf=parseFloat(cs.fontSize)||60,lsE=(parseFloat(cs.letterSpacing)||0)/pf,
 F=Math.max(20,Math.min(104,W*.9/((n+3)*.73+4.2),H*.105)),CH=F*1.2,SPW=F*.64,wh=hue(word),AZ="abcdefghijklmnopqrstuvwxyz",
@@ -4519,7 +4695,7 @@ var o=store.get("ln_sdi",{})||{};o["u:"+S.user]={t:Date.now(),d:ukDay()};store.s
 if(s.art&&!amzCalm()){sdIntro(s);return}var ew=document.querySelector('.sotd .ear[data-pv="sotd:'+ukDay()+'"]');if(ew)pvPlay(ew)}
 /* opening the tab: if the page was loaded on an earlier day, get today's song first (then the intro) */
 function sdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refresh().then(function(){if(S.tab==="sotd"){appView();maybeSdIntro()}}).catch(function(){});return}maybeSdIntro()}
-function sdIntro(s){try{window.scrollTo(0,0)}catch(e){}
+function sdIntro(s){try{winTo(0,0)}catch(e){}
 S.sdIntroOn=true;var hc=$(".sotd .sdart");if(hc)hc.classList.add("sdhide");var hw=$(".sotd .sdaw");if(hw)hw.classList.add("sdpre");
 /* the song's preview starts straight away, so you hear it before you see what it is: it fades in under the flipping covers and
    carries on once the cover is revealed (it's the page's own ear playing, so resting on the ear and leaving stops it as usual) */
@@ -4774,7 +4950,13 @@ function pvPlay(w){var id=w.getAttribute("data-pv"),r=PVR[id]||revOf(id);if(!r||
 prevFor(revSong(r),r).then(function(p){if(String(PV.id)!==id)return;if(!p.u){pvStop();if(!p.bad)w.classList.add("pvno");return}
 var w=pvWin(r),c=w.st||null;PV.st=w.st;PV.end=w.end;PV.load=false;
 au.src=p.u+(c?"#t="+c:"");if(c)au.addEventListener("loadedmetadata",function(){if(String(PV.id)===id&&Math.abs(au.currentTime-c)>.5)try{au.currentTime=c}catch(e){}},{once:true});
-pvMark();var pp=au.play();if(pp&&pp.catch)pp.catch(function(){if(String(PV.id)!==id)return;pvStop();if(!PV.told){PV.told=1;toast("Click anywhere on the page once, then rest on an ear to hear a preview")}})})}
+pvMark();var pp=au.play();if(pp&&pp.catch)pp.catch(function(){if(String(PV.id)!==id)return;pvStop();if(!PV.told){PV.told=1;toast(pwaOn()?"Tap the ear again to hear it":"Click anywhere on the page once, then rest on an ear to hear a preview")}})})}
+/* the home-screen app has no pointer to rest on an ear, so a tap on a tile's ear plays its song (a tap again stops it); your apps drop
+   down under it as well, if you've picked any */
+function pvTap(w){var id=w.getAttribute("data-pv"),b=w.querySelector(".earb"),p=w.querySelector(".beads");
+if(String(PV.id)===id){pvStop();closeEar();return}
+closePops();if(w.classList.contains("pvno"))toast("No preview for this one");else pvPlay(w);
+if(p){w.classList.add("open");if(b)b.setAttribute("aria-expanded","true");p.hidden=false}}
 /* a phone only counts a touch once the finger lifts (a mouse counts on the press), so each kind of press tries, until one works. It's
    readied muted, so the first tap doesn't stop music playing in another app (a preview unmutes it) */
 function pvUnlock(){if(PV.ok||PV.id!=null)return;var au=pvAudio();try{au.muted=true;au.src=SILENT;var pp=au.play();if(pp&&pp.then)pp.then(function(){PV.ok=true},function(){});else PV.ok=true}catch(e){}}
@@ -4878,7 +5060,7 @@ au.addEventListener("timeupdate",lsProg);au.addEventListener("play",lsState);au.
 au.addEventListener("ended",function(){if(LS&&LS.au.src){try{LS.au.currentTime=LS.st0||0;var pp=LS.au.play();if(pp&&pp.catch)pp.catch(function(){})}catch(e){}}});
 el.querySelector(".lsx").onclick=closeListen;document.addEventListener("keydown",lsKey,true);
 el.addEventListener("click",lsClick);el.addEventListener("submit",lsSubmit);
-lsMore();requestAnimationFrame(function(){el.classList.add("in")});try{LS.list.focus({preventScroll:true})}catch(e){}lsSet(0)}
+lsMore();requestAnimationFrame(function(){el.classList.add("in")});try{LS.list.focus({preventScroll:true})}catch(e){}lsSet(0);if(pwaOn())pgMark()}
 function lsMore(){var a=LS.n,b=Math.min(LS.items.length,a+6);if(a>=b)return;var h="";for(var i=a;i<b;i++)h+=lsSlide(LS.items[i],i);
 LS.list.insertAdjacentHTML("beforeend",h);LS.n=b;[].forEach.call(LS.list.querySelectorAll(".lss:not([data-w])"),function(x){x.setAttribute("data-w","1");LS.io.observe(x);lsWire(x)});bind();lsCy();prevBatch(LS.items.slice(a,b+6))}
 function lsWire(x){var i=+x.getAttribute("data-i"),r=LS.items[i];
@@ -5064,8 +5246,8 @@ else if(k===" "&&!(t&&t.closest&&t.closest("button,a")))lsToggle();else hit=fals
 if(hit){e.preventDefault();e.stopPropagation()}}
 function closeListen(){if(!LS)return;var L=LS;LS=null;lsDwEnd(L);clearTimeout(L.st);clearTimeout(L.tapTm);clearTimeout(L.mt);try{L.io.disconnect()}catch(e){}
 try{L.au.pause();L.au.removeAttribute("src");L.au.load()}catch(e){}
-document.removeEventListener("keydown",lsKey,true);document.documentElement.classList.remove("lsopen");L.el.classList.remove("in");
-setTimeout(function(){if(L.el.parentNode)L.el.parentNode.removeChild(L.el)},250);refreshList()}
+document.removeEventListener("keydown",lsKey,true);document.documentElement.classList.remove("lsopen");L.el.classList.remove("in","pgx");
+setTimeout(function(){if(L.el.parentNode)L.el.parentNode.removeChild(L.el)},250);refreshList();if(pwaOn())pgMark()}
 function sdAdminHTML(today){var h='<h3 class="sdh">Pick the songs <span class="meta">Only you can see this</span></h3><ol class="sdpick">';
 for(var i=0;i<S.sdSpan;i++){var day=dayAdd(today,i),s=S.sotd.days[day],nm=dayName(day,today);
 h+='<li><span class="sdd">'+esc(nm)+'</span>'+(s?'<span class="sds">'+rimg({title:s.title,artist:s.artist,thumb:s.art})+'<span><b>'+esc(s.title)+'</b><span class="meta">'+esc(s.artist)+'</span></span></span><button type="button" class="btn ghost sm" data-sdpick="'+day+'">Change</button><button type="button" class="sdx" data-sdclr="'+day+'" aria-label="Remove the song for '+esc(nm)+'" title="Remove">×</button>':'<span class="sds meta">No song yet</span><button type="button" class="btn ghost sm" data-sdpick="'+day+'">Pick</button>')+'</li>'}
@@ -5084,9 +5266,9 @@ document.querySelectorAll("[data-sdclr]").forEach(function(b){b.onclick=function
 if(!confirm(day===today&&standings(today).length?"Remove today’s song? Today’s entries go with it.":"Remove the song for "+dayNum(day)+"?"))return;
 api.clearDaily(day).then(function(r){if(r&&r.error)toast(r.error);appView()})}});
 var cue=$("#sdcue");if(cue)cue.onclick=function(){var t=$("#sdpop");if(t)t.scrollIntoView({behavior:"smooth",block:"start"})};
-var mo=$("#sdmore");if(mo)mo.onclick=function(){S.sdSpan=Math.min(S.sdSpan+14,84);var y=window.scrollY;appView();try{window.scrollTo(0,y)}catch(e){}};
+var mo=$("#sdmore");if(mo)mo.onclick=function(){S.sdSpan=Math.min(S.sdSpan+14,84);var y=winY();appView();try{winTo(0,y)}catch(e){}};
 /* standings move during the day: fetch fresh ones when the tab opens (at most once a minute), and redraw only if something changed and you're not mid-way through something */
-if(REMOTE&&Date.now()-(S.sdAt||0)>60000){S.sdAt=Date.now();var before=sdSig();api.refresh().then(function(){if(S.tab!=="sotd"||sdSig()===before)return;var ae=document.activeElement,dl=$("#dlg");if((dl&&dl.open)||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return;var y=window.scrollY;appView();try{window.scrollTo(0,y)}catch(e){}}).catch(function(){})}}
+if(REMOTE&&Date.now()-(S.sdAt||0)>60000){S.sdAt=Date.now();var before=sdSig();api.refresh().then(function(){if(S.tab!=="sotd"||sdSig()===before)return;var ae=document.activeElement,dl=$("#dlg");if((dl&&dl.open)||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))||PG.busy||PG.drag)return;var y=winY();appView();try{winTo(0,y)}catch(e){}}).catch(function(){})}}
 function openDayPick(day){var d=$("#dlg"),tm=null,tk=0,res=null,today=ukDay();d.className="mosd";
 var when=day===today?"today":day===dayAdd(today,1)?"tomorrow":dayNum(day);
 d.innerHTML='<form method="dialog" id="dpf"><h2 style="font-size:20px">Song of the Day for '+esc(when)+'</h2><p class="meta" style="margin:2px 0 12px">'+(day===today?'Everyone sees it on the Song of the Day tab straight away.':'It goes up for everyone on '+esc(dayNum(day))+'. Until then only you can see it.')+'</p><input id="dq" type="search" placeholder="Search songs" autocomplete="off" aria-label="Search songs"><div class="results mres" id="dr"></div><p class="meta" id="ds" style="margin:6px 0 0"></p><p class="err" id="der" role="alert"></p><div style="display:flex;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" id="dcx">Cancel</button></div></form>';
@@ -5427,8 +5609,8 @@ return h+'</div></section>'}
 function dmCoarse(){try{return matchMedia("(pointer:coarse)").matches}catch(e){return false}}
 function dmWide(){try{return matchMedia("(min-width:701px)").matches}catch(e){return true}}
 /* the chat fills the screen below the header, so the messages scroll inside it and the box stays at the bottom */
-function dmFit(){var p=$(".dmp");if(!p)return;var top=p.getBoundingClientRect().top+(window.scrollY||0);p.style.height=Math.max(360,Math.round(window.innerHeight-top-14))+"px"}
-function dmOpen(u){S.tab="msgs";S.q="";S.stack=[];S.dmNew=false;if(u!==undefined)S.dmWith=u;S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(e){}}
+function dmFit(){var p=$(".dmp");if(!p)return;var top=p.getBoundingClientRect().top+(winY()||0);p.style.height=Math.max(360,Math.round(window.innerHeight-top-14-(pwaOn()?22:0)))+"px"}
+function dmOpen(u){S.tab="msgs";S.q="";S.stack=[];S.dmNew=false;if(u!==undefined)S.dmWith=u;S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}}
 function dmBtn(n){return S.user&&S.msgOK&&n!==S.user?'<button type="button" class="dmto1" data-dmto="'+esc(n)+'" aria-label="Message '+esc(n)+'" title="Message '+esc(n)+'">'+DMI.chat+'</button>':''}
 function dmClick(e){var t=e.target,b;if(!t||!t.closest)return;
 if((b=t.closest("[data-dminfo]"))){openSong(songOf(b.dataset.dminfo));return}
@@ -5438,7 +5620,7 @@ if((b=t.closest("[data-dmw]"))){S.dmWith=b.dataset.dmw;S.dmNew=false;appView();r
 if((b=t.closest("[data-dmnew]"))){S.dmNew=true;appView();return}
 if((b=t.closest("[data-dmcancel]"))){S.dmNew=false;appView();return}
 if((b=t.closest("[data-dmback]"))){S.dmWith=null;appView();return}
-if((b=t.closest("[data-dmu]"))){var u=b.dataset.dmu;S.view=u;S.tab=u===S.user?"profile":"user";S.stack=[];S.shut=keepShut();appView();try{window.scrollTo(0,0)}catch(er){}return}
+if((b=t.closest("[data-dmu]"))){var u=b.dataset.dmu;S.view=u;S.tab=u===S.user?"profile":"user";S.stack=[];S.shut=keepShut();appView();try{winTo(0,0)}catch(er){}return}
 if(t.closest("a,button,textarea,input"))return;
 if((b=t.closest("[data-dmsel]"))){var was=b.classList.contains("sel");[].forEach.call(document.querySelectorAll(".dmm.sel"),function(x){x.classList.remove("sel")});if(!was)b.classList.add("sel")}}
 function dmWire(){dmBadge();var p=$(".dmp");if(!p)return;dmFit();p.onclick=dmClick;
@@ -5463,6 +5645,118 @@ dmSeen();dmBadge()}
 function pwaInstalled(){try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}}
 function pwaIOS(){var u=navigator.userAgent||"";return /iPhone|iPad|iPod/.test(u)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
 function pwaInApp(){return /Instagram|FBAN|FBAV|TikTok|musical_ly|Snapchat|Twitter|LinkedInApp|GSA\//.test(navigator.userAgent||"")}
+/* ---------- the home-screen app on a phone (html.pwa): its pages sit side by side, left to right Home, Listen, the day (Song and Word
+   of the Day) and your profile. Swipe left or right to move between them, the page following your finger, or tap one in the bottom bar;
+   the bar's glass bubble slides along under whichever is showing. Each page remembers where you'd scrolled to, and the day page which
+   of its parts you were on. Listen comes and goes over Home, so swiping right from Listen always shows Home ---------- */
+var PG={y:{},t:"today",busy:false,drag:false};
+function pgList(){return [0,1].concat(S.sotdOK||S.wotdOK?[2]:[],[3])}
+/* which of the four is showing (-1: a page that isn't one of them, like a song's page) */
+function pgIdx(){if(LS)return 1;var t=S.tab;return t==="feed"?0:(t==="today"||t==="sotd"||t==="wotd")?2:t==="profile"?3:-1}
+/* which one the bar lights up: your profile's own pages (likes, settings…) count as your profile */
+function pgHi(){var i=pgIdx();return i>=0?i:/^(likes|account|later|editp|vapids|mosprev)$/.test(S.tab)?3:-1}
+function pgTab(i){return i===0?"feed":i===2?(PG.t||"today"):"profile"}
+function pgLayer(){return document.querySelector("#app .pgw")}
+function pgX(el,x){if(el)el.style.transform=x==null?"":"translate3d("+x.toFixed(1)+"px,0,0)"}
+function pgPbh(){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pbh"))||0}
+/* the bar's height (and its gap off the bottom), for the space kept clear under each page */
+function pgSize(){var b=document.querySelector(".pbar");if(!b||b.classList.contains("sfoc")||!b.offsetHeight)return;
+document.documentElement.style.setProperty("--pbh",Math.round(b.offsetHeight+(parseFloat(getComputedStyle(b).bottom)||0))+"px")}
+function pgMark(i,pos){var b=document.querySelector(".pbar");if(!b)return;if(i==null)i=pgHi();var k=pgList().indexOf(i);
+[].forEach.call(b.querySelectorAll("[data-pg]"),function(x){x.setAttribute("aria-current",String(+x.getAttribute("data-pg")===i))});
+var t=b.querySelector(".ptabs");if(!t)return;t.classList.toggle("noi",k<0&&pos==null);t.style.setProperty("--pi",String(pos!=null?pos:Math.max(0,k)))}
+function pgSave(){var i=pgIdx();if(i===0||i===2||i===3){PG.y[S.tab]=winY();if(i===2)PG.t=S.tab}}
+function pgShow(i){var t=pgTab(i);S.tab=t;S.q="";S.stack=[];S.shut=false;if(t==="today")S.yySpin=true;appView();winTo(0,PG.y[t]||0);if(HDR.reset)HDR.reset()}
+function pgOpened(t){if(t==="sotd")sdOpen();else if(t==="wotd")wdOpen()}
+/* the page being left slides away as it is: it's lifted out of the app into a layer of its own (still on the page, so a finger that
+   started on it keeps being followed) while the next page is drawn in its place */
+function pgGhost(){var w=pgLayer();if(!w)return null;var c=w.querySelector(".pgc"),y=c?c.scrollTop:0,g=document.createElement("div");
+g.className="wrap pgg";g.setAttribute("aria-hidden","true");[].forEach.call(w.querySelectorAll("[data-pv]"),function(x){x.removeAttribute("data-pv")});
+document.body.appendChild(g);g.appendChild(w);w.style.transform="";w.style.transition="";if(c)c.scrollTop=y;return g}
+/* starts a move from page `from` to page `to`: lays the next page beside this one, then set(p) slides both (p from 0, here, to 1,
+   there) and done(ok) settles on the new page or puts this one back */
+function pgBegin(from,to){if(from===to||from<0||to<0)return null;pvStop();closePops();var W=innerWidth,dir=to>from?1:-1,root=document.documentElement,c={},
+L=pgList(),k0=L.indexOf(from),k1=L.indexOf(to);if(k0<0||k1<0)return null;
+function ind(p){pgMark(from,k0+(k1-k0)*p)}
+if(from!==1&&to!==1){
+/* page to page: a copy of this one slides off while the real next one slides on */
+var g=pgGhost();if(!g)return null;var f={tab:S.tab,q:S.q,stack:S.stack.slice(),view:S.view,y:winY()};pgSave();pgShow(to);var gw=g.firstChild;
+c.set=function(p){pgX(gw,-dir*p*W);pgX(pgLayer(),dir*(1-p)*W);ind(p)};
+c.els=function(){return [gw,pgLayer()]};
+c.done=function(ok){if(ok){g.remove();pgX(pgLayer(),null);pgMark();pgOpened(S.tab);return}
+S.tab=f.tab;S.q=f.q;S.stack=f.stack;S.view=f.view;S.yySpin=false;appView();winTo(0,f.y);if(HDR.reset)HDR.reset();g.remove();pgMark()}}
+else if(to===1){
+/* a page to Listen: Listen slides over it, filled from the home page's reviews wherever you came from (so Home is under it) */
+pgSave();var t0=S.tab;S.tab="feed";openListen();S.tab=t0;if(!LS)return null;var el=LS.el;el.classList.add("pgx");root.classList.remove("lsopen");
+c.set=function(p){pgX(pgLayer(),-dir*p*W);pgX(el,dir*(1-p)*W);ind(p)};
+c.els=function(){return [pgLayer(),el]};
+c.done=function(ok){if(ok&&LS&&LS.el===el){root.classList.add("lsopen");pgX(el,null);if(S.tab!=="feed")pgShow(0);else pgX(pgLayer(),null);pgMark(1);return}
+if(LS&&LS.el===el){closeListen();el.remove()}pgX(pgLayer(),null);pgMark()}}
+else{
+/* Listen to a page: Listen slides off one way while the page comes in from the other */
+var le=LS.el;le.classList.add("pgx");if(!(to===0&&S.tab==="feed")){if(S.tab==="feed")PG.y.feed=winY();pgShow(to)}root.classList.remove("lsopen");
+c.set=function(p){pgX(le,-dir*p*W);pgX(pgLayer(),dir*(1-p)*W);ind(p)};
+c.els=function(){return [le,pgLayer()]};
+c.done=function(ok){if(ok){if(LS&&LS.el===le)closeListen();pgX(pgLayer(),null);pgMark();pgOpened(S.tab);return}
+if(LS&&LS.el===le){root.classList.add("lsopen");pgX(le,null)}if(S.tab!=="feed")pgShow(0);pgX(pgLayer(),null);pgMark(1)}}
+/* the bar may have just been drawn again (for the next page): its bubble holds still under this page until the move is under way */
+var bb=document.querySelector(".pbar");if(bb)bb.classList.add("drag");c.set(0);return c}
+/* finishes a move from where the finger let go (p0): on to the next page, or back, faster the less there is left to go */
+function pgFinish(c,ok,p0){PG.busy=true;var b=document.querySelector(".pbar");if(b)b.classList.remove("drag");var p1=ok?1:0,ms=Math.round(Math.max(170,Math.min(360,110+330*Math.abs(p1-p0)))),
+tr="transform "+ms+"ms cubic-bezier(.22,.8,.3,1)";c.els().forEach(function(el){if(el)el.style.transition=tr});void document.body.offsetWidth;c.set(p1);
+setTimeout(function(){c.els().forEach(function(el){if(el)el.style.transition=""});try{c.done(ok)}catch(e){}PG.busy=false},ms+40)}
+/* a tap in the bottom bar: the page you tap slides in from its side. Tapping the one you're on takes Home back to the top and the
+   day back to its first page */
+function pgTap(i){if(PG.busy||PG.drag)return;closePops();var cur=pgIdx();
+if(cur===i){if(i===0)winTo({top:0,behavior:"smooth"});else if(i===2&&S.tab!=="today"){S.tab="today";S.yySpin=true;S.stack=[];appView();winTo(0,0)}return}
+if(cur<0){if(i===1){pgShow(0);var c0=pgBegin(0,1);if(c0)pgFinish(c0,true,0)}else{pgShow(i);pgOpened(S.tab)}return}
+var c=pgBegin(cur,i);if(c)pgFinish(c,true,0)}
+/* the bottom bar: the search box, then the four pages (the day's is there when Song or Word of the Day is). Your profile's button
+   opens your menu (Listen later, Privacy and account, Sign out…) when you're already on your profile; the menu rises out of the bar */
+function pbarHTML(a,menuH,swH){var hi=pgHi(),L=pgList(),k=L.indexOf(hi),day=dayNum(ukDay()),
+ic=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'},
+cur=function(i){return ' aria-current="'+(hi===i)+'"'};
+return '<div class="pbar" role="navigation" aria-label="Pages">'+swH+'<div class="ptabs'+(k<0?' noi':'')+'" style="--pn:'+L.length+';--pi:'+Math.max(0,k)+'"><i class="pbi" aria-hidden="true"></i>'+
+'<button type="button" class="ptab" data-pg="0"'+cur(0)+'>'+ic('<path d="M4 10.4 12 4l8 6.4"/><path d="M6 9v10.5h12V9"/><path d="M10.2 19.5v-5.2h3.6v5.2"/>')+'<span>Home</span></button>'+
+'<button type="button" class="ptab" data-pg="1"'+cur(1)+'>'+ic('<path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/>')+'<span>Listen</span></button>'+
+(L.indexOf(2)>-1?'<button type="button" class="ptab" data-pg="2"'+cur(2)+' aria-label="'+esc(day)+': Song of the Day and Word of the Day">'+ic('<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4a4.3 4.3 0 0 1 0 8.6a4.3 4.3 0 0 0 0 8.6"/><circle cx="12" cy="7.7" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="16.3" r="1.05" fill="currentColor" stroke="none"/>')+'<span>'+esc(day)+'</span></button>':'')+
+'<div class="mew"><button type="button" class="me ptab" data-pg="3"'+cur(3)+' aria-haspopup="menu" aria-label="Your profile (on your profile: your menu)">'+avatar(a,"pbav")+'<span>Profile<svg class="pbc" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 5 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>'+menuH+'</div></div></div>'}
+function pbarWire(){var b=$(".pbar");if(!b)return;
+[].forEach.call(b.querySelectorAll(".ptab[data-pg]:not(.me)"),function(x){x.onclick=function(e){e.stopPropagation();pgTap(+x.getAttribute("data-pg"))}});
+var me=b.querySelector(".me"),mw=me&&me.parentNode;if(me)me.onclick=function(e){e.stopPropagation();if(pgIdx()!==3){pgTap(3);return}var was=mw.classList.contains("open");closePops();if(!was){mw.classList.remove("shut");mw.classList.add("open")}};
+var wm=$("header.top .wm");if(wm)wm.onclick=function(){pgTap(0)};
+pgSize();pgMark()}
+/* the swipe: a sideways drag that starts on a page (not in a box you type in, on a slider, a graph or something that scrolls sideways)
+   picks up the page next to it in that direction; letting go past a third of the way, or with a flick, moves to it */
+(function(){var T=null;
+function free(t){if(!t||!t.closest)return true;
+if(t.closest('input,textarea,select,[contenteditable="true"],[role="slider"],.rdc,.lsrdp,.clps,.tray,.sug,.menu,.pop,.dict,.lscm,.lsgen,.gsug,.pbar,header.top,dialog'))return false;
+if(document.querySelector("dialog[open],#wdi,#sdi,.pfz"))return false;
+if(LS&&LS.el.querySelector(".lscm:not([hidden]),.lss.gopen"))return false;
+for(var e=t;e&&e.nodeType===1&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+2){var o=getComputedStyle(e).overflowX;if(o==="auto"||o==="scroll")return false}}return true}
+/* the page under the finger can be drawn again mid-swipe, so the swipe also listens on the finger's own element (a touch keeps going
+   to the element it started on even once that's out of the page) */
+function off(t){if(!t||!t.tg)return;t.tg.removeEventListener("touchmove",move,{passive:false});t.tg.removeEventListener("touchend",end);t.tg.removeEventListener("touchcancel",end)}
+document.addEventListener("touchstart",function(e){off(T);T=null;if(!pwaOn()||PG.busy||e.touches.length!==1)return;var i=pgIdx();if(i<0||!free(e.target))return;var p=e.touches[0];
+T={x:p.clientX,y:p.clientY,i:i,on:false,p:0,h:[],tg:e.target};T.tg.addEventListener("touchmove",move,{passive:false});T.tg.addEventListener("touchend",end);T.tg.addEventListener("touchcancel",end)},{passive:true});
+function move(e){if(!T||e._pg)return;e._pg=1;if(e.touches.length!==1){off(T);T=null;return}var p=e.touches[0],dx=p.clientX-T.x,dy=p.clientY-T.y;
+if(!T.on){var ax=Math.abs(dx),ay=Math.abs(dy);if(ax<9&&ay<9)return;if(ay>=ax*.75){off(T);T=null;return}
+var L=pgList(),to=L[L.indexOf(T.i)+(dx<0?1:-1)];if(to==null){off(T);T=null;return}
+var b=document.querySelector(".pbar");if(b)b.classList.add("drag");PG.drag=true;var c=pgBegin(T.i,to);if(!c){PG.drag=false;if(b)b.classList.remove("drag");off(T);T=null;return}T.c=c;T.to=to;T.on=true}
+if(e.cancelable)e.preventDefault();var dir=T.to>T.i?1:-1,pr=Math.max(0,Math.min(1,-dir*dx/innerWidth));T.p=pr;T.c.set(pr);T.h.push([p.clientX,e.timeStamp]);if(T.h.length>6)T.h.shift()}
+document.addEventListener("touchmove",move,{passive:false});
+function end(e){if(!T||(e&&e._pg))return;if(e)e._pg=1;var t=T;T=null;off(t);PG.drag=false;if(!t.on)return;var v=0,h=t.h;if(h.length>1){var a=h[0],z=h[h.length-1];v=(z[0]-a[0])/Math.max(1,z[1]-a[1])}
+var dir=t.to>t.i?1:-1,vv=-dir*v,ok=vv>-.15&&(t.p>.34||(vv>.3&&t.p>.05));pgFinish(t.c,ok,t.p);
+/* Listen's sound may only start from a touch: letting go counts as one */
+if(ok&&t.to===1&&LS)try{var pp=LS.au.play();if(pp&&pp.catch)pp.catch(function(){})}catch(_){}}
+document.addEventListener("touchend",end,{passive:true});document.addEventListener("touchcancel",end,{passive:true})})();
+/* the keyboard: while you type in the bottom bar's search box the bar rides up on top of it; while you type anywhere else the bar
+   steps aside so it never covers what you're writing */
+(function(){var vv=window.visualViewport;if(!vv)return;
+function kb(){var d=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)),r=document.documentElement;r.style.setProperty("--kb",d+"px");r.style.setProperty("--vvh",Math.round(vv.height)+"px");r.classList.toggle("kbo",d>80)}
+vv.addEventListener("resize",kb);vv.addEventListener("scroll",kb);kb()})();
+/* turning the phone (or resizing) between the app's layout and the website's redraws the page in the other one */
+window.addEventListener("resize",function(){if(!$("#app .wrap")||LS||PG.busy||PG.drag)return;if(pwaPhone()!==pwaOn()){var y=winY();appView();winTo(0,y)}else if(pwaOn())pgSize()});
 var BIP=null;
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();BIP=e;var b=$("#gai");if(b)b.hidden=false});
 window.addEventListener("appinstalled",function(){BIP=null;var d=$(".gapp");if(d)d.close();toast("Mosaic’s on your home screen.");var g=$("#getapp");if(g)g.remove();var n=$(".gnudge");if(n)n.remove()});
@@ -5545,7 +5839,7 @@ function dataSig(){var a=me();return JSON.stringify([S.reviews.map(function(r){r
 a&&a.notes?a.notes.filter(function(n){return !n.read}).length:0,dmSig(),S.sotdOK?sdSig():""])}
 function bgRefresh(){if(!REMOTE||!S.user||BGR||Date.now()-(S.loadedAt||0)<60000)return;BGR=1;var before=dataSig();
 api.refresh().then(function(){BGR=0;if(!S.user||dataSig()===before)return;var ae=document.activeElement,dl=$("#dlg");
-if((dl&&dl.open)||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return;var y=window.scrollY;appView();try{window.scrollTo(0,y)}catch(e){}}).catch(function(){BGR=0})}
+if((dl&&dl.open)||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))||PG.busy||PG.drag)return;var y=winY();appView();try{winTo(0,y)}catch(e){}}).catch(function(){BGR=0})}
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")bgRefresh()});
 window.addEventListener("pageshow",function(e){if(e.persisted)bgRefresh()});
 if(REMOTE)$("#app").innerHTML='<p class="meta" style="padding:24px">Loading…</p>';
