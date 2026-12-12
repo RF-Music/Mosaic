@@ -3,3 +3,5 @@
 worker.js
 wrangler.jsonc
 supabase
+app
+.github

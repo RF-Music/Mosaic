@@ -1,0 +1,58 @@
+# Publishes the iPhone app in app/ to Expo Go each time it changes on main, so it can be opened on a phone.
+# Needs the EXPO_TOKEN repository secret and the Expo project ID in app/app.json (expo.extra.eas.projectId).
+# Until both are there it does nothing. The website (index.html) isn't affected either way.
+name: App preview in Expo Go
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/app-preview.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: app-preview
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check setup
+        id: setup
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          pid=$(node -p "((require('./app/app.json').expo.extra || {}).eas || {}).projectId || ''")
+          if [ -z "$EXPO_TOKEN" ] || [ -z "$pid" ]; then
+            echo "::notice::Not publishing yet: the EXPO_TOKEN secret and the Expo project ID are both needed first."
+            echo "ready=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.setup.outputs.ready == 'yes'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        if: steps.setup.outputs.ready == 'yes'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install
+        if: steps.setup.outputs.ready == 'yes'
+        working-directory: app
+        run: npm ci
+
+      - name: Publish to Expo Go
+        if: steps.setup.outputs.ready == 'yes'
+        working-directory: app
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: eas update --branch main --platform ios --non-interactive --message "$(printf '%s' "${MSG:-Published by hand}" | head -n 1)"
