@@ -1570,36 +1570,37 @@ canvas.soft.now{transition:none}
 .cols2 .rev:not(.nocv) .act{padding:5px 3.5px}
 .cols2 .rev:not(.nocv) .act.later{margin-left:0}
 }
-/* the home-screen app on a phone: reviews one per row on the home page and on profiles (and a tiled review opened from a mosaic),
-   laid out as the website's cards are (artwork on the left half, the review on the right). These copy the wide-screen two-per-row
+/* the home-screen app on a phone: reviews one per row wherever they're listed (the home page, profiles, a song's page, search, your
+   mosaic's preview, a tiled review opened from a mosaic), laid out as the website's cards are (artwork on the left half, the review on
+   the right). These copy the wide-screen two-per-row
    rules just above, so change the two together */
 @media (display-mode:standalone) and (max-width:700px){
-.list.cols2:is(.home,.profl,.mtdl){grid-template-columns:minmax(0,1fr)}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:12px;padding:12px}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rl .cover{font-size:14px}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rbl{display:none}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rf{display:none}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .tr{display:flex;flex-direction:column;align-items:center;gap:2px;position:absolute;top:-4px;right:-5px;z-index:6}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .ear{display:flex;flex-direction:column;align-items:center}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rbx .ownb{display:none}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rcf>.row{display:none}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rl{align-self:stretch}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rl>.rrate{margin-top:auto}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rl{gap:12px}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc{display:flex;flex-direction:column}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc>p{margin:auto 0;align-self:center}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rcf{margin-top:auto}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc>p~.rcf{margin-top:0}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .ear>.earb{padding:9px 10px 7px;margin:-3px -3px -9px -9px;border-radius:13px}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .ear>.beads{padding-top:16px}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .ear>.beads::before{top:9px}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rch{padding-right:30px}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rch>h3{font-size:16px;line-height:1.25}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc>p{justify-self:center;max-width:100%;padding:6px 0;text-align:left;text-wrap:balance}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rcf>.acts{margin:0 -4px 0 0;padding-top:0;justify-content:flex-end;flex-wrap:nowrap;gap:0}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .act{padding:5px 3.5px}
-.list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .act.later{margin-left:0}
-.list.cols2:is(.home,.profl,.mtdl)>.rev:nth-child(odd) .tray{left:auto;right:0}
+.list.cols2:not(.keeptiles){grid-template-columns:minmax(0,1fr)}
+.list.cols2:not(.keeptiles) .rev:not(.nocv){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:none;gap:12px;padding:12px}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rl .cover{font-size:14px}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rbl{display:none}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rf{display:none}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .tr{display:flex;flex-direction:column;align-items:center;gap:2px;position:absolute;top:-4px;right:-5px;z-index:6}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .ear{display:flex;flex-direction:column;align-items:center}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rbx .ownb{display:none}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rcf>.row{display:none}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rl{align-self:stretch}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rl>.rrate{margin-top:auto}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rl{gap:12px}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rc{display:flex;flex-direction:column}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rc>p{margin:auto 0;align-self:center}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rcf{margin-top:auto}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rc>p~.rcf{margin-top:0}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .ear>.earb{padding:9px 10px 7px;margin:-3px -3px -9px -9px;border-radius:13px}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .ear>.beads{padding-top:16px}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .ear>.beads::before{top:9px}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rch{padding-right:30px}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rch>h3{font-size:16px;line-height:1.25}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rc>p{justify-self:center;max-width:100%;padding:6px 0;text-align:left;text-wrap:balance}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rcf>.acts{margin:0 -4px 0 0;padding-top:0;justify-content:flex-end;flex-wrap:nowrap;gap:0}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .act{padding:5px 3.5px}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .act.later{margin-left:0}
+.list.cols2:not(.keeptiles)>.rev:nth-child(odd) .tray{left:auto;right:0}
 /* a tiled review opened from a mosaic: its × sits just above the card's corner, clear of the ear that hangs there in this layout */
 dialog.mtd.mtdcard>.mtdx{top:-42px;right:0}
 }
@@ -2305,11 +2306,12 @@ dialog.gapp::backdrop{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(3p
 /* no scroll bar down the side anywhere in the app. Each page scrolls inside its own box (.pgc), where the phone lets it be hidden */
 @media (display-mode:standalone) and (pointer:coarse){html,*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}}
 html.pwa,html.pwa body{height:100%;overflow:hidden;overscroll-behavior:none}
-html.pwa{--pbh:128px;--pth:calc(env(safe-area-inset-top,0px) + 66px)}
+html.pwa{--pbh:128px;--pth:66px}
 html.pwa .wrap{max-width:none;margin:0;padding:0}
-/* a page: a layer the size of the screen (it's what slides when you swipe) with the page scrolling inside it, clear of both bars */
+/* a page: a layer the size of the screen (it's what slides when you swipe) with the page scrolling inside it, clear of both bars.
+   The scrolling starts just under the phone's clock, so nothing slides up behind it (the phone would blur whatever's there) */
 html.pwa .pgw{position:fixed;inset:0;z-index:1;overflow:hidden;contain:layout paint}
-html.pwa .pgc{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:var(--pth) 14px calc(var(--pbh) + 18px);scroll-padding:var(--pth) 0 var(--pbh)}
+html.pwa .pgc{position:absolute;inset:0;top:env(safe-area-inset-top,0px);overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:var(--pth) 14px calc(var(--pbh) + 18px);scroll-padding:var(--pth) 0 var(--pbh)}
 html.pwa.lifeon .pgc{overflow:hidden}
 html.pwa .pgg{pointer-events:none}
 html.pwa .pgg .pgw{z-index:2}
@@ -2324,7 +2326,6 @@ html.pwa .pbar{position:fixed;left:10px;right:10px;bottom:max(8px,calc(env(safe-
 html.pwa .pbar::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--glbar);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border:1px solid var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),var(--glsh);pointer-events:none}
 html.pwa .pbar.sfoc{transform:translateY(calc(-1 * var(--kb,0px)))}
 html.pwa.kbo .pbar:not(.sfoc){transform:translateY(calc(100% + 60px));pointer-events:none}
-html.pwa.lsopen:has(.lscm:not([hidden])) .pbar,html.pwa.lsopen:has(.lss.gopen) .pbar{transform:translateY(calc(100% + 60px));pointer-events:none}
 html.pwa .wrap.dmw .pbar{display:none}
 html.pwa .wrap.dmw .pgc{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 /* over Listen the bar is dark glass, like everything else there */
@@ -2382,6 +2383,66 @@ html.pwa .lsn .lsear .earb .earc{transform:none}
 html.pwa .lsn .lsear .ear.open .earc{transform:rotate(180deg)}
 html.pwa .lsn .lsact{transition:top .2s,opacity .2s}
 html.pwa .lss:has(.lsear .ear.open) .lsact:not(.lsal){opacity:0;pointer-events:none}
+/* Listen in the app: the bar always shows, so the comments rise above it (and drop to the bottom while you type); the ear's apps
+   let taps through to the ear, so a second tap folds them away; the song's name above the cover, the written review under it */
+html.pwa .lsn .lscm{bottom:calc(var(--pbh) + 8px);width:calc(100vw - 20px);max-height:calc(100dvh - var(--pbh) - 140px);border-radius:20px}
+html.pwa.kbo .lsn .lscm{bottom:0;max-height:62vh;border-radius:16px 16px 0 0}
+html.pwa .lsn .lsear .beads{pointer-events:none}
+html.pwa .lsn .lsear .bead{pointer-events:auto}
+html.pwa .lstop .lsh{margin:12px 0 0;line-height:1.2}
+html.pwa .lstop .lsar{margin:3px 0 0}
+html.pwa .lsmeta .lsq{margin:0}
+/* Word of the Day's reviews that use the word, in the app: one to a row, the cover on the left and the review beside it */
+html.pwa #app .wdrl{grid-template-columns:minmax(0,1fr);gap:8px}
+html.pwa #app .wdrl .ri.click{flex-direction:row;align-items:center;gap:14px;padding:10px}
+html.pwa #app .wdrl .ri.click .rart{width:96px;height:96px;flex:none;aspect-ratio:auto}
+html.pwa #app .wdrl .ri.click .rsn{-webkit-line-clamp:3}
+/* the app's song page (songApp): the artwork big across the top, the ear and G down its right; tap the artwork to turn it over */
+html.pwa .song.sapp{display:block;margin:0}
+html.pwa .sapp .shero{display:flex;align-items:flex-start;gap:12px;isolation:isolate}
+html.pwa .sapp .shero>.aglw{flex:1 1 auto;width:auto;min-width:0;max-width:none}
+html.pwa .sapp .aglow{--ab:26px}
+html.pwa .sapp .shf{position:relative;perspective:1400px}
+html.pwa .sapp .shi{position:relative;display:block;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.45,.05,.25,1)}
+html.pwa .sapp .shf.on .shi{transform:rotateY(180deg)}
+html.pwa .sapp .shfr,html.pwa .sapp .shbk{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+html.pwa .sapp .shfr{display:block;width:100%;margin:0;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;transform:rotateY(0deg);-webkit-tap-highlight-color:transparent}
+html.pwa .sapp .shfr .cover.hero{width:100%;max-width:none;border-radius:14px;font-size:22px;padding:16px}
+html.pwa .sapp .shbk{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:14px;background:#16151a;color:#fff;transform:rotateY(180deg);cursor:pointer;container-type:size;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 20px 36px -16px rgba(0,0,0,.55)}
+html.pwa .sapp .shf[data-ax="X"] .shbk{transform:rotateX(180deg)}
+html.pwa .sapp .shf[data-ax="D1"] .shbk{transform:rotate3d(1,1,0,180deg)}
+html.pwa .sapp .shf[data-ax="D2"] .shbk{transform:rotate3d(1,-1,0,180deg)}
+html.pwa .sapp .shf.on .shfr,html.pwa .sapp .shf:not(.on) .shbk{pointer-events:none}
+html.pwa .sapp .shbk .cbg{position:absolute;left:-12%;top:-12%;width:124%;height:124%;max-width:none;object-fit:cover;filter:blur(20px) saturate(1.5)}
+html.pwa .sapp .shbk::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,11,16,.5),rgba(12,11,16,.72))}
+html.pwa .sapp .shbd{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;height:100%;padding:5cqw}
+html.pwa .sapp .shbk .facts{margin:0;padding:1cqw 5cqw;border-color:rgba(255,255,255,.16);background-color:rgba(255,255,255,.07);color:#fff;font-size:clamp(12px,4.6cqw,16px);line-height:1.3}
+html.pwa .sapp .shbk .facts>div{padding:2.7cqw 0;border-bottom-color:rgba(255,255,255,.12)}
+html.pwa .sapp .shbk .facts dt{color:rgba(255,255,255,.75)}
+html.pwa .sapp .shbk .facts dd.na{color:rgba(255,255,255,.55)}
+html.pwa .sapp .shbk .facts .ulink{color:#fff;text-align:right}
+html.pwa .sapp .shbk .src{margin:3cqw 1cqw 0;font-size:clamp(9.5px,3.1cqw,11.5px);color:rgba(255,255,255,.6)}
+html.pwa .sapp .scol{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px}
+html.pwa .sapp .scol .ear{position:relative;display:flex}
+html.pwa .sapp .scol .earb,html.pwa .sapp .scol .sgb{box-sizing:border-box;display:grid;place-items:center;width:40px;height:40px;margin:0;padding:0;border:1px solid var(--glbd);border-radius:50%;background-color:var(--glf);background-image:var(--glsheen);box-shadow:inset 0 1px 0 var(--glhi);color:var(--ink);cursor:pointer;transition:border-color .15s,color .15s,transform .12s;-webkit-tap-highlight-color:transparent}
+html.pwa .sapp .scol .earb>svg:first-child{width:20px;height:20px}
+html.pwa .sapp .scol .sgb svg{width:18px;height:18px}
+html.pwa .sapp .scol .ear.pvon .earb,html.pwa .sapp .scol .ear.pvld .earb,html.pwa .sapp .scol .sgb[aria-expanded="true"]{border-color:var(--pop);color:var(--pop)}
+html.pwa .sapp .scol .earb:active,html.pwa .sapp .scol .sgb:active{transform:scale(.93)}
+html.pwa .sapp>.tiledrow{margin:18px 0 0;gap:12px}
+html.pwa .sapp>.tiledrow .tiled{margin:0;font-size:14.5px}
+html.pwa .sapp>.tiledrow .tiled i{width:12px;height:12px}
+html.pwa .sapp>.tiledrow .skb{width:34px;height:34px;border-radius:10px}
+html.pwa .sapp>.tiledrow .skb svg{width:16px;height:16px}
+html.pwa .sapp>.tiledrow .later-btn{height:34px;min-height:0;padding:0 13px;gap:6px;font-size:13px}
+html.pwa .sapp>.tiledrow .later-btn svg{width:15px;height:15px}
+html.pwa .sapp .sbt h1{margin:10px 0 0;font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
+html.pwa .sapp .sbt .meta{margin-top:4px;font-size:16px}
+html.pwa .sapp .sgc{margin:14px 0 0}
+html.pwa .sapp .sgf{margin:12px 0 0}
+html.pwa .sapp .sinfo{margin-top:20px;padding:16px;border-radius:20px}
+html.pwa .sapp .srate{margin-top:0}
+html.pwa .sapp .sinfo .listen{margin-top:12px}
 /* the back of Listen's cover in the app (lsRdHTML): the song page's rating graph in miniature, given more of the card */
 html.pwa .lscf .lsdr.lsrd{display:flex;flex-direction:column;align-items:stretch;gap:0;flex-grow:3.4;padding:1.4cqw 0 0}
 .lsrdh{display:flex;align-items:center;gap:1.8cqw;line-height:1;color:#fff}
@@ -3990,7 +4051,36 @@ var TPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 TPLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 function tAct(id,what,ls){return id!=null?'<button type="button" class="tact"'+(ls?' data-lsedit="1"':' data-edit="'+esc(String(id))+'"')+' aria-label="Edit your review" title="Edit your review">'+TPEN+'</button>':
 '<button type="button" class="tact add"'+(ls?' data-lstile="1"':' data-tilenow="1"')+' aria-label="Log this '+(what||"song")+'" title="Log it">'+holePlus(22,6,4,6)+'</button>'}
+/* the home-screen app's song page: the artwork big across the top, with the ear (tap it to hear the song) and the G (genres) down its
+   right side. Tap the artwork and it turns over to show the details (album, when it came out, where they're from, length, BPM); tap
+   again and it turns back. Under it, Logged or Not logged with the pencil (or the +) right beside it, then the name and who it's by,
+   then the rating and its graph */
+function songApp(s,what,rs,n,avg,mine,gk,gOpen){var o=sdSong(s);o.type=s.type||"Song";o.id="song:"+infoKey(s);
+var ear=earHTML(o,[],1).replace('aria-label="Choose where you listen"','aria-label="Play a preview" title="Play a preview"'),fl=S.sflip===infoKey(s),
+act=mine?'<button type="button" class="skb logp" data-edit="'+esc(String(mine.id))+'" aria-label="Edit your review" title="Edit your review">'+SKI.pen+'</button>':
+'<button type="button" class="skb logp" id="srev" aria-label="Log this '+what+'" title="Log this '+what+'">'+SKI.plus+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):''),
+bd=songBadge(s,rs),badge=bd?bd.replace(/<\/div>$/,act+'</div>'):'<div class="tiledrow">'+act+'</div>',
+bg=s.art&&okArt(s.art)?'<img class="cbg" src="'+esc(bigArt(s.art))+'" alt="">':'',
+rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="snum">'+avg.toFixed(2)+'</span><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="Average '+avg.toFixed(2)+' out of 5"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p></div>'+distHTML()+'</div>'
+:'<div class="srate none"><span class="noyet">No ratings yet</span></div><p class="meta scount">Be the first to log this '+what+'.</p>';
+return '<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button>'+
+'<section class="song sapp"><div class="shero"><div class="aglw">'+artGlow(s)+(S.user&&S.mosOK&&mosHas(s)?artGlow(s,1):'')+
+'<div class="shf'+(fl?' on':'')+'" id="shf"><div class="shi"><button type="button" class="shfr" id="shfr" aria-expanded="'+fl+'" aria-label="Show the details of “'+esc(s.title)+'”">'+heroCover(s)+'</button>'+
+'<div class="shbk" id="shbk" aria-hidden="'+!fl+'">'+bg+'<div class="shbd"><dl class="facts" id="sfacts">'+factsHTML()+'</dl><p class="meta src" id="snote">'+noteHTML()+'</p></div></div></div></div></div>'+
+'<div class="scol">'+ear+'<button type="button" class="sgb" id="sgb" aria-expanded="'+gOpen+'" aria-label="Genres: what people call this '+what+'" title="Genres">'+GICO+'</button></div></div>'+
+badge+'<div class="sbt"><h1>'+esc(s.title)+'</h1><div class="meta"><button type="button" class="ulink" data-seeq="'+esc(s.artist)+'" title="See Mosaic reviews by this artist">'+esc(s.artist)+'</button></div></div>'+
+'<div class="sgc" data-gk="'+esc(gk)+'" aria-live="polite"'+(gOpen?'>'+genCloud(gk):' hidden>')+'</div><form class="sgf" data-gk="'+esc(gk)+'"'+(gOpen?'':' hidden')+'><input maxlength="24" placeholder="Nominate a genre" aria-label="Nominate a genre for this song" autocomplete="off" enterkeyhint="done" data-gsug="1"></form>'+
+'<div class="sinfo card">'+rate+listenRow(s)+'<div id="stracks">'+tracksHTML()+'</div></div></section>'+
+'<section class="srevs"><div class="srh"><h2>Reviews'+(n?' <span class="meta">'+n+'</span>':'')+'</h2></div>'+(n?'<p class="dsf" id="dsf">'+dsfHTML()+'</p>':'')+(n?'<div class="list '+listCls()+'" id="list">'+listHTML()+'</div>':'<div class="empty">Nobody has logged this '+what+' yet.</div>')+'</section>'}
+/* the artwork turning over (a random way each time, like every cover on the site); the details on its back fill in as they arrive */
+function wireSongHero(){var f=$("#shf");if(!f)return;var fr=$("#shfr"),bk=$("#shbk"),cv=f.querySelector(".shi");if(!fr||!bk||!cv)return;
+function turn(on){if(f.classList.contains("on")===on||(f._ft&&Date.now()-f._ft<560))return;var d=flipDir(),sg=d.sg;
+cv.style.transition="none";f.dataset.ax=d.ax;cv.style.transform="rotate3d("+d.v+","+(on?0:-sg*180)+"deg)";void cv.offsetWidth;cv.style.transition="";
+f.classList.toggle("on",on);cv.style.transform="rotate3d("+d.v+","+(on?sg*180:0)+"deg)";f._ft=Date.now();fr.setAttribute("aria-expanded",String(on));bk.setAttribute("aria-hidden",String(!on));S.sflip=on&&S.song?infoKey(S.song):null}
+fr.onclick=function(){turn(true)};bk.onclick=function(e){if(e.target.closest&&e.target.closest("button,a"))return;turn(false)};
+bk.onkeydown=function(e){if(e.key==="Escape")turn(false)}}
 function songView(){var s=S.song,alb=s.type==="Album",what=alb?"album":"song",rs=songReviews(s),n=rs.length,avg=n?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/n:0,mine=S.user?rs.filter(function(r){return r.user===S.user&&!r.via})[0]||dupSong(s):null,gk=gKey(s),gOpen=S.sgOpen===gk,io=S.info[infoKey(s)];if(io)loadLoc(s,io);
+if(pwaOn())return songApp(s,what,rs,n,avg,mine,gk,gOpen);
 var btns='<div class="sbtns">'+(mine?'<button type="button" class="skb logp" data-edit="'+esc(String(mine.id))+'" aria-label="Edit your review" title="Edit your review">'+SKI.pen+'</button>':
 '<button type="button" class="skb logp" id="srev" aria-label="Log this '+what+'" title="Log this '+what+'">'+SKI.plus+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):''))+'</div>',
 rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="snum">'+avg.toFixed(2)+'</span><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="Average '+avg.toFixed(2)+' out of 5"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p>'+btns+'</div>'+distHTML()+'</div>'
@@ -4173,9 +4263,9 @@ function pwaPhone(){try{return matchMedia("(display-mode:standalone) and (max-wi
 function fitReviews(){var all=document.querySelectorAll(".rev .rc>p");if(!all.length)return;
 [].forEach.call(document.querySelectorAll(".cols3 .rev:not(.nocv) .rc>p"),function(p){var h=p.parentNode.querySelector(".rch");if(h)p.style.setProperty("--lift",Math.max(0,Math.min(10,p.offsetTop-(h.offsetTop+h.offsetHeight)-6))+"px")});
 [].forEach.call(all,function(p){if(p.style.width)p.style.width=""});
-/* wide screens, and the home page, profiles and an opened tiled review in the home-screen app on a phone (laid out the same way) */
+/* wide screens, and every list of reviews in the home-screen app on a phone (laid out the same way) */
 var wd=!!(window.matchMedia&&matchMedia("(min-width:701px)").matches),ph=!wd&&pwaPhone();if(!wd&&!ph)return;
-var ps=[].slice.call(document.querySelectorAll(wd?".cols2 .rev:not(.nocv) .rc>p":".list.cols2:is(.home,.profl,.mtdl) .rev:not(.nocv) .rc>p"));
+var ps=[].slice.call(document.querySelectorAll(wd?".cols2 .rev:not(.nocv) .rc>p":".list.cols2:not(.keeptiles) .rev:not(.nocv) .rc>p"));
 var ws=ps.map(function(p){try{var l=Infinity,r=-Infinity,tw=document.createTreeWalker(p,4),n,m,re,rg,rs,i;
 while((n=tw.nextNode())){re=/\S+/g;while((m=re.exec(n.data))){rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);rs=rg.getClientRects();
 for(i=0;i<rs.length;i++){if(rs[i].width<1)continue;if(rs[i].left<l)l=rs[i].left;if(rs[i].right>r)r=rs[i].right}}}return r>l?Math.ceil(r-l)+1:0}catch(e){return 0}});
@@ -4825,7 +4915,7 @@ genPaint(k);genLayout(box);genThrowFrom(box,G,false);genLoad(k,true).then(functi
 box.onclick=function(e){var w=e.target.closest&&e.target.closest("[data-gw]");if(w)genToggle(k,w.getAttribute("data-gw"))};
 f.onsubmit=function(e){e.preventDefault();genSubmit(f.querySelector("input"),k)};
 if(!box.hidden){box.removeAttribute("data-sig");genPaint(k);genLoad(k,true).then(function(){genPaint(k)})}}
-function wireExtras(){wireSongGenre();wireVapids();var pq=$("#pq"),pbx=document.querySelector(".psbox");
+function wireExtras(){wireSongGenre();wireSongHero();wireVapids();var pq=$("#pq"),pbx=document.querySelector(".psbox");
 /* like the search at the top: resting the pointer on it opens it, ready to type; moving away closes it unless there's a search in it */
 if(pq&&pbx){pbx.onmouseenter=function(){var ae=document.activeElement;if(ae!==pq&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))try{pq.focus({preventScroll:true});var n=pq.value.length;pq.setSelectionRange(n,n)}catch(e){}};
 pbx.onmouseleave=function(){var ae=document.activeElement;if(ae&&pbx.contains(ae))ae.blur()};
@@ -5027,17 +5117,21 @@ return pool.slice(0,100).map(function(x){return x.r})}
 /* how much a slide glows from its stars: nothing at 3 or under, a little at 3.5, a soft glow at 4, the full glow at 5
    (--gl lifts the cover's glow and the background) */
 function lsGlow(v){var g=Math.pow(Math.max(0,Math.min(1,(v-3)/2)),1.3);return g?' style="--gl:'+g.toFixed(3)+'"':''}
-function lsSlide(r,i){var s=revSong(r),done=!!dupSong(s),v=rnum(r.rating),what=r.type==="Album"?"album":"song";
+function lsSlide(r,i){var s=revSong(r),done=!!dupSong(s),v=rnum(r.rating),what=r.type==="Album"?"album":"song",
+/* the home-screen app swaps two things round: the song's name sits above the cover and the written review under it; and it has no
+   genre panel (the i just turns the cover over) */
+app=pwaOn(),q=r.text?'<p class="lsq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</p>'+(r.rename?rnOrbHTML():''):'',
+nm='<h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p>';
 return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.title)+' by '+esc(r.artist)+'">'+
 '<div class="lsbg" aria-hidden="true"><canvas class="soft" width="48" height="48" data-soft="'+esc(r.art)+'" data-blur="2.4"></canvas></div>'+
 '<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p>'+
 '<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars" style="--p:'+starPct(v)+'%"></span><b>'+v.toFixed(1)+'</b></div>'+
-(r.text?'<p class="lsq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</p>'+(r.rename?rnOrbHTML():''):'')+'</div>'+
+(app?nm:q)+'</div>'+
 '<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div><span class="lsst" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div><div class="lspb" aria-hidden="true"><i></i></div>'+
 '<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve logged this"':' not" title="You haven’t logged this yet"')+'><i aria-hidden="true"></i>'+(done?'Logged':'Not logged')+'</p>'+(done?tAct(1,what,1):'')+'</div></div>'+
-'<div class="lsmeta"><h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p><p class="lstn" hidden></p>'+
+'<div class="lsmeta">'+(app?q:nm)+'<p class="lstn" hidden></p>'+
 '<p class="lsno" hidden>No preview for this one</p></div></div>'+
-'<button type="button" class="lsib" aria-expanded="false" aria-label="Details and genres" title="Details and genres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 9.8H12v7.9"/><path d="M9.9 17.7h4.2"/><path d="M12 6.2h.01" stroke-width="2.8"/></svg></button><div class="lsear">'+lsEar(r)+'</div><div class="lsact" data-li="'+i+'">'+lsActs(r)+'</div><div class="lsact lsal" data-li="'+i+'">'+lsActs(r,1)+'</div><div class="lscm" hidden></div>'+genHTML(r)+'</section>'}
+'<button type="button" class="lsib" aria-expanded="false" aria-label="Details and genres" title="Details and genres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 9.8H12v7.9"/><path d="M9.9 17.7h4.2"/><path d="M12 6.2h.01" stroke-width="2.8"/></svg></button><div class="lsear">'+lsEar(r)+'</div><div class="lsact" data-li="'+i+'">'+lsActs(r)+'</div><div class="lsact lsal" data-li="'+i+'">'+lsActs(r,1)+'</div><div class="lscm" hidden></div>'+(app?'':genHTML(r))+'</section>'}
 /* Listen's buttons: down the cover's right, like, comment, repost and share; on its left (left), listen later and tile */
 function lsActs(r,left){var id=r.id,s=revSong(r),lk=(S.likes[id]||[]).indexOf(S.user)>-1,rp=(S.reposts[id]||[]).indexOf(S.user)>-1,own=r.user===S.user,it=[],
 c=function(v){return '<span>'+(v?numS(v):'')+'</span>'};
@@ -5073,7 +5167,7 @@ var cf=x.querySelector(".lscf");if(cf){cf.addEventListener("pointermove",functio
 function lsSet(i){var L=LS;if(!L||i===L.i||i<0||i>=L.n)return;if(L.cur)L.cur.classList.remove("cur","playing","paused");
 var x=L.list.querySelector('.lss[data-i="'+i+'"]');lsDwEnd(L);L.i=i;L.cur=x;if(!x)return;x.classList.add("cur");L.dwR=i;L.dwT=Date.now();L.dwH=0;L.dwHs=document.hidden?Date.now():0;
 if(L.cm){L.cm=null;lsRepaint()}[].forEach.call(L.list.querySelectorAll(".lss.gopen,.lss.lsflip"),function(g){if(g!==x)lsInfoReset(g)});
-var gk=gKey(revSong(L.items[i]));genLoad(gk,true).then(function(){genPaint(gk)});
+if(!pwaOn()){var gk=gKey(revSong(L.items[i]));genLoad(gk,true).then(function(){genPaint(gk)})}
 clearTimeout(L.mt);L.mt=setTimeout(function(){if(LS===L&&L.i===i)lsMark(L.items[i])},1200);
 try{L.au.pause()}catch(e){}L.end=0;var bar=x.querySelector(".lspb i");if(bar)bar.style.transform="scaleX(0)";
 if(i>=L.n-3)lsMore();if(i>0)L.el.classList.add("moved");
@@ -5097,8 +5191,8 @@ if(on){var s=revSong(r),o=ensureInfo(s),k=infoKey(s);f.querySelector(".cvbk").in
 var dd=flipDir(),sg=dd.sg;cv.style.transition="none";f.dataset.ax=dd.ax;cv.style.transform="rotate3d("+dd.v+","+(on?0:-sg*180)+"deg)";void cv.offsetWidth;cv.style.transition="";
 f.classList.toggle("on",on);cv.style.transform="rotate3d("+dd.v+","+(on?sg*180:0)+"deg)";f._ft=Date.now();x.classList.toggle("lsflip",on);return true}
 /* i: the details on the back of the cover, and the genre cloud thrown out beside it; again (or a tap on the slide) puts both away */
-function lsInfo(x,on,force){if(!x||!lsFlip(x,on,force))return;var b=x.querySelector(".lsib");if(b)b.setAttribute("aria-expanded",on);x.classList.toggle("gopen",on);if(!on)return;
-var gp=x.querySelector(".lsgen"),k=gp.getAttribute("data-gk");genPaint(k);genLayout(gp.querySelector(".lsgc"));genThrow(x);genLoad(k,true).then(function(){if(genPaint(k))genThrow(x)})}
+function lsInfo(x,on,force){if(!x||!lsFlip(x,on,force))return;var b=x.querySelector(".lsib");if(b)b.setAttribute("aria-expanded",on);var gp=x.querySelector(".lsgen");x.classList.toggle("gopen",on&&!!gp);if(!on||!gp)return;
+var k=gp.getAttribute("data-gk");genPaint(k);genLayout(gp.querySelector(".lsgc"));genThrow(x);genLoad(k,true).then(function(){if(genPaint(k))genThrow(x)})}
 /* leaving a slide puts its details away without the turn */
 function lsInfoReset(x){var f=x.querySelector(".lscf"),cv=f&&f.querySelector(".cvi");x.classList.remove("gopen","lsflip");var b=x.querySelector(".lsib");if(b)b.setAttribute("aria-expanded","false");
 if(f&&f.classList.contains("on")){cv.style.transition="none";cv.style.transform="";f.classList.remove("on");void cv.offsetWidth;cv.style.transition=""}}
