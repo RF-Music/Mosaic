@@ -1,4 +1,5 @@
-# Publishes the iPhone app in app/ to Expo Go each time it changes on main, so it can be opened on a phone.
+# Publishes the iPhone app in app/ to Expo Go each time it changes on main, so it can be opened on a phone:
+# exp://u.expo.dev/00f8dbd6-a677-4a74-a8cb-ec1e8649514d?runtime-version=exposdk%3A58.0.0&channel-name=main
 # Needs the EXPO_TOKEN repository secret and the Expo project ID in app/app.json (expo.extra.eas.projectId).
 # Until both are there it does nothing. The website (index.html) isn't affected either way.
 name: App preview in Expo Go
@@ -55,4 +56,4 @@ jobs:
         working-directory: app
         env:
           MSG: ${{ github.event.head_commit.message }}
-        run: eas update --branch main --platform ios --non-interactive --message "$(printf '%s' "${MSG:-Published by hand}" | head -n 1)"
+        run: eas update --channel main --environment preview --platform ios --non-interactive --message "$(printf '%s' "${MSG:-Published by hand}" | head -n 1)"

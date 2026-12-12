@@ -2,6 +2,7 @@
   "expo": {
     "name": "Mosaic",
     "slug": "mosaic",
+    "owner": "mosaicmusic",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -34,6 +35,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/00f8dbd6-a677-4a74-a8cb-ec1e8649514d"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "00f8dbd6-a677-4a74-a8cb-ec1e8649514d"
+      }
     }
   }
 }
