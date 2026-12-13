@@ -35,8 +35,9 @@ export const UI = {
   hide: new Animated.Value(0),
   // something on a page is being dragged sideways (a slider, a graph): the swipe between pages holds off
   locks: 0,
-  // asks a page to scroll back to its top (Home, when you tap Home while on it)
+  // asks a page to scroll back to its top (Home, when you tap Home while on it; Profile likewise)
   topKey: 0,
+  profTop: 0,
   // what Listen plays next time it opens: Home's list (with its filters), or your mosaic's tiled reviews
   listenSrc: 'home' as 'home' | 'mosaic',
 };
@@ -84,6 +85,7 @@ export function goPage(i: number, animate = true, keepDay = false) {
   }
   if (UI.page === i) {
     if (i === 0) UI.topKey++;
+    if (i === 3) UI.profTop++;
     if (i === 2 && UI.day !== 'today' && !keepDay) {
       UI.day = 'today';
       UI.dayKey++;

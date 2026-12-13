@@ -102,9 +102,10 @@ export function SdIntro({ song, target, onReveal, onDone }: { song: SdSong; targ
     });
     if (best < 0) return finish();
     setHero(best);
+    // (if that tile is still finishing a turn, it tries again a moment later)
     const go = () => {
       if (done.current) return;
-      reg.current[best]?.(bigArt(song.art));
+      if (!reg.current[best]?.(bigArt(song.art))) return later(go, 100);
       later(() => growTo(best), 1000);
     };
     later(go, 40);

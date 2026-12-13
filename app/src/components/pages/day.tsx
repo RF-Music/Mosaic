@@ -327,7 +327,7 @@ function Sotd({ on }: { on: boolean }) {
           <>
             <View style={{ minHeight: H - c.top - c.bottom, alignItems: 'center', justifyContent: 'center', paddingBottom: 8 }}>
               <Text style={[st.kick, { color: t.ink }]}>Song of the Day · {dayNum(today)}</Text>
-              <View style={{ width: z, height: z }}>
+              <View style={{ width: z, height: z, zIndex: 10 }}>
                 <Pressable onPress={() => nav.song(sdRef(s))} accessibilityLabel={`About “${s.title}”`} style={[st.heroSh, { opacity: hide ? 0 : 1 }]}>
                   <View ref={cover} collapsable={false}>
                     <HeroCover s={s} size={z} />

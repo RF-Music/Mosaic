@@ -53,9 +53,10 @@ export function ProfileView({ name, own }: { name: string; own: boolean }) {
   const [pq, setPq] = useState('');
   const [type, setType] = useState<'All' | Kind>('All');
   const [sort, setSort] = useState<'new' | 'top' | 'hot'>('new');
+  // tapping Profile while you're on it goes back to the top
   useEffect(() => {
-    if (own && UI.topKey) list.current?.scrollToOffset({ offset: 0, animated: true });
-  }, [own]);
+    if (own && UI.profTop) list.current?.scrollToOffset({ offset: 0, animated: true });
+  }, [own, UI.profTop]);
 
   const all = S.reviews.filter((r) => r.user === name);
   const items = useMemo(() => {

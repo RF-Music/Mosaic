@@ -51,7 +51,7 @@ export function TopBar() {
         ) : null}
       </View>
       <Pressable onPress={() => goPage(0)} accessibilityRole="button" accessibilityLabel="Mosaic home" hitSlop={8}>
-        <Logo height={22} />
+        <Logo height={22} wave />
       </Pressable>
       <View style={[s.side, { justifyContent: 'flex-end' }]}>
         <Round icon="plus" label="Log" accent onPress={() => nav.logSearch()} />

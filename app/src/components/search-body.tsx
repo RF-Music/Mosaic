@@ -157,7 +157,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
   } else if (!res) body = <ActivityIndicator color={t.soft} style={{ marginTop: 30 }} />;
   else {
     const items = res[kind as 'songs' | 'albums' | 'artists'];
-    if (items === null) body = <Empty>Search isn't available right now. Profiles still work.</Empty>;
+    if (items === null) body = <Empty>Search isn’t available right now. Profiles still work.</Empty>;
     else if (!items.length) body = <Empty>No {kind} found for “{w}”.</Empty>;
     else if (kind === 'artists')
       body = (res.artists || []).map((a, i) => (
