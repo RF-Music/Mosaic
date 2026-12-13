@@ -19,7 +19,7 @@ const MDIR = ['l', 'u', 'r', 'd'] as const;
 type Q = { x: number; y: number; w: number; h: number; m: boolean };
 
 // the tile grid, and which tiles make up the M (it fills most of the screen)
-function mGrid(W: number, H: number, n: number) {
+export function mGrid(W: number, H: number, n: number) {
   const tsz = Math.sqrt((W * H) / n),
     cols = Math.max(5, Math.round(W / tsz)),
     rows = Math.max(5, Math.round(H / tsz));
@@ -70,7 +70,7 @@ function mGrid(W: number, H: number, n: number) {
 }
 
 // covers spread out: no cover stacks up in a column or sits next to itself
-function spread(n: number, C: number, pool: string[]) {
+export function spread(n: number, C: number, pool: string[]) {
   const P = pool.length,
     out: string[] = [];
   if (!P) return Array(n).fill('');
@@ -111,7 +111,7 @@ function spread(n: number, C: number, pool: string[]) {
 
 // artwork from reviews on Mosaic; while there are only a few, other releases by the reviewed artists top it up (kept for a day)
 let POOL: string[] = [];
-async function loadPool(): Promise<string[]> {
+export async function loadPool(): Promise<string[]> {
   const c = kvGet<{ t: number; a: string[] } | null>('ln_amz2', null);
   if (c && Array.isArray(c.a) && c.a.length) {
     POOL = c.a.filter(okArt);

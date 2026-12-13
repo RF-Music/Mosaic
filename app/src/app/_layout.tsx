@@ -20,6 +20,7 @@ import type { WallMode } from '@/components/mosaic-wall';
 import { TopBar } from '@/components/top-bar';
 import * as api from '@/lib/api';
 import { kvInit } from '@/lib/kv';
+import { badge, usePushWiring } from '@/lib/push';
 import { S, useStore } from '@/lib/store';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 import { UI, uiEmit, useUI } from '@/lib/ui';
@@ -120,6 +121,11 @@ function Shell() {
   };
 
   const inApp = phase === 'in' && !!S.user;
+  usePushWiring(inApp);
+  // the number on the app's icon follows what's unread
+  useEffect(() => {
+    if (inApp) badge();
+  });
   const onListen = UI.page === 1 && UI.depth === 0;
   const nav = t.dark ? DarkTheme : DefaultTheme;
   return (

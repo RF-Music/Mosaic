@@ -73,7 +73,7 @@ export function lockPager(on: boolean) {
 }
 
 // show one of the four pages: from a page over them, go back down to the four first
-export function goPage(i: number, animate = true) {
+export function goPage(i: number, animate = true, keepDay = false) {
   closePops();
   if (UI.depth > 0) {
     try {
@@ -84,7 +84,7 @@ export function goPage(i: number, animate = true) {
   }
   if (UI.page === i) {
     if (i === 0) UI.topKey++;
-    if (i === 2 && UI.day !== 'today') {
+    if (i === 2 && UI.day !== 'today' && !keepDay) {
       UI.day = 'today';
       UI.dayKey++;
     }
@@ -103,7 +103,7 @@ export function goPage(i: number, animate = true) {
 export function openDay(part: 'sotd' | 'wotd' | 'today') {
   UI.day = part;
   UI.dayKey++;
-  goPage(2);
+  goPage(2, true, true);
 }
 
 function push(pathname: string, params?: Record<string, string>) {

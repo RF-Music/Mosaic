@@ -384,3 +384,102 @@ export async function dictRoot(word: string): Promise<{ w: string; s: Sense } | 
   }
   return null;
 }
+
+/* ---------- Word of the Day's meaning, fuller than the pop-up's ----------
+   The AI model's senses, each with its example; otherwise up to three senses for the word's main part of speech and two for the
+   others (at most three parts of speech), examples where there are any, and similar words. Names the dictionary doesn't have get
+   the first two sentences of their Wikipedia summary. The word it's built on comes separately (dictRoot). */
+export type Full = {
+  word: string;
+  ph?: string;
+  ai?: boolean;
+  groups?: { p: string; l: Sense[]; sy: string[] }[];
+  wiki?: { d: string; u: string } | null;
+  none?: boolean;
+  err?: boolean;
+  src: string;
+};
+const FULL: Record<string, Promise<Full>> = {};
+function wikiLong(t0: string): Promise<{ d: string; u: string } | null> {
+  let t = String(t0 || '').trim();
+  if (t.length < 2) return Promise.resolve(null);
+  t = t.charAt(0).toUpperCase() + t.slice(1);
+  return fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(t))
+    .then((r) => (r.ok ? r.json() : null))
+    .then(
+      (j: any) => {
+        if (!j || j.type === 'disambiguation') return null;
+        let d =
+          String(j.extract || '')
+            .trim()
+            .split(/(?<=[.!?])\s+/)
+            .slice(0, 2)
+            .join(' ') || String(j.description || '');
+        if (!d) return null;
+        if (d.length > 340) d = d.slice(0, 340).replace(/\s+\S*$/, '') + '…';
+        return { d, u: (j.content_urls && j.content_urls.mobile && j.content_urls.mobile.page) || '' };
+      },
+      () => null,
+    );
+}
+export function dictFull(word: string, orig?: string): Promise<Full> {
+  const had = FULL[word] as Promise<Full> | undefined;
+  if (had) return had;
+  const tries = dictTries(word);
+  const go = (i: number): Promise<any[] | null> => (i >= tries.length ? Promise.resolve(null) : dictFetch(tries[i]).then((j) => j || go(i + 1)));
+  let bad = 0;
+  const p = Promise.all([
+    go(0).catch(() => {
+      bad = 1;
+      return null;
+    }),
+    dmFetch(word),
+    aiDefine(word),
+  ])
+    .then(async (r): Promise<Full> => {
+      const j = r[0],
+        dm = r[1],
+        e = (j && j[0]) || {},
+        ph = e.phonetic || ((e.phonetics || []).find((x: any) => x.text) || {}).text || '',
+        src = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(e.word || word);
+      if (r[2]) return { word, ph, ai: true, groups: r[2].map((x) => ({ p: x.p, l: [x], sy: [] })), src };
+      if (j || dm) {
+        let rk = dRank(dCands(j, dm), true, word);
+        if (!rk.length) rk = dRank(dCands(j, dm), false, word);
+        const g: { p: string; l: Sense[]; sy: string[] }[] = [],
+          by: Record<string, Sense[]> = {},
+          sy: Record<string, Record<string, 1>> = {},
+          me = String(e.word || word).toLowerCase();
+        rk.forEach((x) => {
+          if (!by[x.p]) {
+            if (g.length >= 3) return;
+            by[x.p] = [];
+            g.push({ p: x.p, l: by[x.p], sy: [] });
+          }
+          if (by[x.p].length < (g[0].p === x.p ? 3 : 2)) by[x.p].push({ p: x.p, t: x.t, ex: x.ex && x.ex.length < 180 ? x.ex : undefined });
+        });
+        (j || []).forEach((x: any) => {
+          (x.meanings || []).forEach((m: any) => {
+            const k = String(m.partOfSpeech || '');
+            sy[k] = sy[k] || {};
+            (m.synonyms || [])
+              .concat(...(m.definitions || []).slice(0, 3).map((d: any) => d.synonyms || []))
+              .forEach((w: string) => {
+                if (w && w.toLowerCase() !== me && !wKin(me, w)) sy[k][w] = 1;
+              });
+          });
+        });
+        g.forEach((x) => (x.sy = Object.keys(sy[x.p] || {}).slice(0, 6)));
+        if (g.length) return { word, ph, groups: g, src };
+      }
+      if (bad) throw 0;
+      const w = await wikiLong(orig || word);
+      return w ? { word, wiki: w, src: w.u || 'https://en.wiktionary.org/wiki/' + encodeURIComponent(word) } : { word, none: true, src: 'https://en.wiktionary.org/wiki/' + encodeURIComponent(word) };
+    })
+    .catch((): Full => {
+      delete FULL[word];
+      return { word, err: true, src: '' };
+    });
+  FULL[word] = p;
+  return p;
+}

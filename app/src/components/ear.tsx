@@ -17,6 +17,7 @@ export function Ear({
   color = '#fff',
   apps,
   bead,
+  auto,
 }: {
   k: string;
   song: SongRef & { tracks?: { t: string; r: number }[] | null };
@@ -26,6 +27,8 @@ export function Ear({
   // whose apps drop down (default: yours)
   apps?: string[];
   bead?: string;
+  // started for you (Song of the Day starts its song when the page opens): its apps drop down while it plays
+  auto?: boolean;
 }) {
   usePV();
   const [open, setOpen] = useState(false);
@@ -34,7 +37,8 @@ export function Ear({
   const ids = apps || (S.platOK ? S.plats : []);
   useEffect(() => {
     if (!playing && !busy) setOpen(false);
-  }, [playing, busy]);
+    else if (playing && auto) setOpen(true);
+  }, [playing, busy, auto]);
   return (
     <View style={{ alignItems: 'center' }}>
       <Pressable

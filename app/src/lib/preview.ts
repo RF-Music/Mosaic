@@ -155,7 +155,8 @@ export function pvStop() {
   }
 }
 
-export async function pvToggle(k: string, s: PSong, clip?: number | null) {
+// fade: the song comes in quietly and swells (Song of the Day's intro starts it under the flipping covers)
+export async function pvToggle(k: string, s: PSong, clip?: number | null, fade?: boolean) {
   if (PV.key === k || PV.busy === k) {
     pvStop();
     return;
@@ -188,6 +189,20 @@ export async function pvToggle(k: string, s: PSong, clip?: number | null) {
     try {
       if (!started && pl.isLoaded) {
         started = true;
+        try {
+          pl.volume = fade ? 0 : 1;
+        } catch {}
+        if (fade) {
+          const vf = setInterval(() => {
+            try {
+              if (PV.key !== k) return clearInterval(vf);
+              pl.volume = Math.min(1, pl.volume + 0.05);
+              if (pl.volume >= 1) clearInterval(vf);
+            } catch {
+              clearInterval(vf);
+            }
+          }, 60);
+        }
         if (st > 0) pl.seekTo(st).then(() => pl.play(), () => pl.play());
         else pl.play();
         return;
