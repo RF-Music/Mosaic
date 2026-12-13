@@ -16,7 +16,7 @@ export function useChrome() {
 
 // A page that slides in over the four (a song, settings, Listen later...): the "← Back" link at the top, then the page
 export const Page = forwardRef<ComponentRef<typeof ScrollView>, { children: ReactNode; back?: boolean | string; pad?: number } & ScrollViewProps>(function Page(
-  { children, back = true, pad = 14, ...rest },
+  { children, back = true, pad = 14, style, ...rest },
   ref,
 ) {
   const { t } = useTheme();
@@ -25,7 +25,7 @@ export const Page = forwardRef<ComponentRef<typeof ScrollView>, { children: Reac
   return (
     <ScrollView
       ref={ref}
-      style={{ flex: 1, backgroundColor: t.bg }}
+      style={[{ flex: 1, backgroundColor: t.bg }, style]}
       contentContainerStyle={{ paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: pad }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
