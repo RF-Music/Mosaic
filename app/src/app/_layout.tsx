@@ -4,17 +4,27 @@ import { Montserrat_500Medium } from '@expo-google-fonts/montserrat/500Medium';
 import { Montserrat_600SemiBold } from '@expo-google-fonts/montserrat/600SemiBold';
 import { Montserrat_700Bold } from '@expo-google-fonts/montserrat/700Bold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavTheme, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import AppTabs from '@/components/app-tabs';
-import { C } from '@/constants/theme';
+import { AuthScreen } from '@/components/auth-screen';
+import { ToastHost } from '@/components/bits';
+import { BAR_H, BottomBar } from '@/components/bottom-bar';
+import { NotesPop } from '@/components/notes-pop';
+import { WordBoxHost } from '@/components/word-box';
+import type { WallMode } from '@/components/mosaic-wall';
+import { TopBar } from '@/components/top-bar';
+import * as api from '@/lib/api';
+import { kvInit } from '@/lib/kv';
+import { S, useStore } from '@/lib/store';
+import { ThemeProvider, useTheme } from '@/lib/theme';
+import { UI, uiEmit, useUI } from '@/lib/ui';
 
 SplashScreen.preventAutoHideAsync();
-
-const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.bg, card: C.bg, primary: C.pop } };
 
 export default function RootLayout() {
   const [loaded, failed] = useFonts({
@@ -23,18 +33,107 @@ export default function RootLayout() {
     Montserrat_600SemiBold,
     Montserrat_700Bold,
   });
-  const ready = loaded || !!failed;
-
+  const [kv, setKv] = useState(false);
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
-
-  if (!ready) return null;
-
+    kvInit().then(() => setKv(true));
+  }, []);
+  if (!(loaded || failed) || !kv) return null;
   return (
-    <ThemeProvider value={theme}>
-      <StatusBar style="light" />
-      <AppTabs />
+    <ThemeProvider>
+      <Shell />
     </ThemeProvider>
+  );
+}
+
+// your profile's own pages light up Profile in the bottom bar
+const PROFILE_PAGES = /^\/(likes|settings|later|edit-profile|good-to-know|mosaic-preview)/;
+
+function Shell() {
+  const { t } = useTheme();
+  useStore();
+  useUI();
+  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  const [phase, setPhase] = useState<'boot' | 'out' | 'in'>('boot');
+  const [wall, setWall] = useState<WallMode | null>(null);
+
+  // opening the app: signed in already? Then straight in; otherwise the sign-in page
+  useEffect(() => {
+    api
+      .start()
+      .then(
+        (ok) => {
+          setPhase(ok ? 'in' : 'out');
+          if (!ok) setWall('idle');
+        },
+        () => {
+          setPhase('out');
+          setWall('idle');
+        },
+      )
+      .finally(() => SplashScreen.hideAsync());
+  }, []);
+
+  // which page is showing: one of the four, or one that slid in over them
+  useEffect(() => {
+    UI.depth = pathname === '/' ? 0 : 1;
+    UI.profileDeep = PROFILE_PAGES.test(pathname);
+    UI.noBar = /^\/messages/.test(pathname) && UI.noBar;
+    if (UI.depth > 0) UI.hide.setValue(0);
+    uiEmit();
+  }, [pathname]);
+
+  const signedIn = () => {
+    UI.page = 0;
+    UI.pos.setValue(0);
+    setPhase('in');
+    setWall('leave');
+  };
+  // signing out: the tiles turn in over the app, then the sign-in page appears in front of them
+  const signOut = () => setWall('arrive');
+  const wallDone = () => {
+    if (wall === 'leave') setWall(null);
+    else if (wall === 'arrive') {
+      api.signOut().finally(() => {
+        try {
+          if (router.canDismiss()) router.dismissAll();
+        } catch {}
+        UI.page = 0;
+        UI.pos.setValue(0);
+        UI.menu = false;
+        UI.bell = false;
+        uiEmit();
+        setPhase('out');
+        setWall('idle');
+      });
+    }
+  };
+
+  UI.signOutNow = () => {
+    try {
+      if (router.canDismiss()) router.dismissAll();
+    } catch {}
+    UI.page = 0;
+    UI.pos.setValue(0);
+    setPhase('out');
+    setWall('idle');
+  };
+
+  const inApp = phase === 'in' && !!S.user;
+  const onListen = UI.page === 1 && UI.depth === 0;
+  const nav = t.dark ? DarkTheme : DefaultTheme;
+  return (
+    <NavTheme value={{ ...nav, colors: { ...nav.colors, background: t.bg, card: t.bg, primary: t.pop, text: t.ink, border: t.line } }}>
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+        <StatusBar style={t.dark || (onListen && inApp) ? 'light' : 'dark'} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />
+        {inApp && !onListen ? <TopBar /> : null}
+        {inApp ? <NotesPop /> : null}
+        {inApp ? <BottomBar onSignOut={signOut} hidden={UI.noBar} /> : null}
+        <WordBoxHost />
+        <ToastHost bottom={inApp && !UI.noBar ? Math.max(8, insets.bottom - 10) + BAR_H + 12 : insets.bottom + 20} />
+        {wall ? <AuthScreen wall={wall} form={phase === 'out' && wall === 'idle'} onSignedIn={signedIn} onWallDone={wallDone} /> : null}
+      </View>
+    </NavTheme>
   );
 }

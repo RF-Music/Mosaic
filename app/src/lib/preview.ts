@@ -1,0 +1,153 @@
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { useSyncExternalStore } from 'react';
+
+import type { SongRef } from './store';
+import { okId } from './util';
+
+// Previews: Apple's 30-second preview of a song (for an album, the reviewer's favourite track if they rated tracks, otherwise the
+// first), and its Apple Music link. Each is looked up once and kept while the app is open.
+
+export type Preview = { url: string; link: string; track: string; bad?: boolean };
+type PSong = SongRef & { tracks?: { t: string; r: number }[] | null };
+
+function okPrev(u: unknown) {
+  const s = String(u ?? '');
+  return /^https:\/\/[a-z0-9.-]+\.(apple\.com|mzstatic\.com)\/[^\s"'<>]+$/i.test(s) ? s : '';
+}
+function okLink(u: unknown) {
+  const s = String(u ?? '');
+  return /^https:\/\/(music|itunes|geo\.music)\.apple\.com\/[^\s"'<>]+$/i.test(s) ? s : '';
+}
+function key(s: PSong) {
+  return s.type + '|' + (okId(s.tid) ? String(s.tid) : s.title.toLowerCase() + '|' + s.artist.toLowerCase());
+}
+async function itunes(u: string): Promise<any[]> {
+  const res = await fetch(u);
+  if (!res.ok) throw new Error('bad');
+  const j = await res.json();
+  return Array.isArray(j?.results) ? j.results : [];
+}
+
+const PREV = new Map<string, Promise<Preview>>();
+const NONE: Preview = { url: '', link: '', track: '' };
+
+export function prevFor(s: PSong): Promise<Preview> {
+  const k = key(s);
+  const had = PREV.get(k);
+  if (had) return had;
+  const p = (async (): Promise<Preview> => {
+    const alb = s.type === 'Album';
+    const low = (v: unknown) => String(v ?? '').toLowerCase();
+    let id = okId(s.tid);
+    if (!id) {
+      const hits = await itunes(
+        `https://itunes.apple.com/search?media=music&limit=10&entity=${alb ? 'album' : 'song'}&term=${encodeURIComponent(s.title + ' ' + s.artist)}`,
+      );
+      const hit = hits.find((x) => low(alb ? x.collectionName : x.trackName) === low(s.title) && low(x.artistName) === low(s.artist));
+      id = hit ? okId(alb ? hit.collectionId : hit.trackId) : '';
+      if (!id) return NONE;
+    }
+    const rows = await itunes(`https://itunes.apple.com/lookup?id=${id}${alb ? '&entity=song&limit=200' : ''}`);
+    if (!alb) {
+      const t = rows.find((x) => x.wrapperType === 'track');
+      return { url: t ? okPrev(t.previewUrl) : '', link: t ? okLink(t.trackViewUrl) : '', track: '' };
+    }
+    const col = rows.find((x) => x.wrapperType === 'collection');
+    const tr = rows
+      .filter((x) => x.wrapperType === 'track' && okPrev(x.previewUrl))
+      .sort((a, b) => (a.discNumber || 1) - (b.discNumber || 1) || (a.trackNumber || 0) - (b.trackNumber || 0));
+    const fav = [...(s.tracks || [])].sort((a, b) => b.r - a.r)[0];
+    const t2 = (fav ? tr.find((x) => low(x.trackName) === low(fav.t)) : undefined) ?? tr[0];
+    return {
+      url: t2 ? okPrev(t2.previewUrl) : '',
+      link: okLink(col?.collectionViewUrl) || (t2 ? okLink(t2.trackViewUrl) : ''),
+      track: t2 ? String(t2.trackName ?? '') : '',
+    };
+  })().catch((): Preview => {
+    PREV.delete(k);
+    return { ...NONE, bad: true };
+  });
+  PREV.set(k, p);
+  return p;
+}
+
+/* ---------- the ears' player: a tap on a review's ear plays its song (the 15 seconds its reviewer picked for Listen, or the whole
+   30 if you've picked that in Listen), once through; a tap again stops it. Only one plays at a time, and it stops when Listen or
+   the Log page's player starts ---------- */
+export const PV = { key: null as string | null, busy: null as string | null, long: false };
+let player: AudioPlayer | null = null;
+let stopAt = 0;
+let timer: ReturnType<typeof setInterval> | null = null;
+let v = 0;
+const subs = new Set<() => void>();
+function bump() {
+  v++;
+  subs.forEach((f) => f());
+}
+export function usePV() {
+  return useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => {
+        subs.delete(f);
+      };
+    },
+    () => v,
+  );
+}
+
+export function pvStop() {
+  if (timer) clearInterval(timer);
+  timer = null;
+  if (player) {
+    try {
+      player.pause();
+    } catch {}
+  }
+  if (PV.key || PV.busy) {
+    PV.key = null;
+    PV.busy = null;
+    bump();
+  }
+}
+
+export async function pvToggle(k: string, s: PSong, clip?: number | null) {
+  if (PV.key === k || PV.busy === k) {
+    pvStop();
+    return;
+  }
+  pvStop();
+  PV.busy = k;
+  bump();
+  const p = await prevFor(s);
+  if (PV.busy !== k) return;
+  if (!p.url) {
+    PV.busy = null;
+    bump();
+    return;
+  }
+  try {
+    await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'doNotMix' });
+  } catch {}
+  if (!player) player = createAudioPlayer(null, { updateInterval: 250 });
+  const st = !PV.long && s.type === 'Song' && clip != null ? clip : 0;
+  stopAt = PV.long ? 0 : st + 15;
+  player.replace({ uri: p.url });
+  PV.busy = null;
+  PV.key = k;
+  bump();
+  const pl = player;
+  let started = false;
+  timer = setInterval(() => {
+    if (PV.key !== k) return;
+    try {
+      if (!started && pl.isLoaded) {
+        started = true;
+        if (st > 0) pl.seekTo(st).then(() => pl.play(), () => pl.play());
+        else pl.play();
+        return;
+      }
+      if (started && ((stopAt && pl.currentTime >= stopAt - 0.05) || (pl.duration > 0 && pl.currentTime >= pl.duration - 0.1 && !pl.playing))) pvStop();
+    } catch {}
+  }, 150);
+}

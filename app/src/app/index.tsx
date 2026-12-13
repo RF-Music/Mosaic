@@ -1,91 +1,66 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEffect, useRef } from 'react';
+import { View } from 'react-native';
+import PagerView from 'react-native-pager-view';
 
-import { ReviewCard } from '@/components/review-card';
-import { TopBar } from '@/components/top-bar';
-import { C, F } from '@/constants/theme';
-import { loadFeed, type Review } from '@/lib/feed';
+import { DayPage } from '@/components/pages/day';
+import { HomePage } from '@/components/pages/home';
+import { ListenPage } from '@/components/pages/listen';
+import { ProfilePage } from '@/components/pages/profile';
+import { showTopBar } from '@/lib/scroll';
+import { S, useStore } from '@/lib/store';
+import { useTheme } from '@/lib/theme';
+import { UI, closePops, uiEmit, useUI } from '@/lib/ui';
 
-// Home: the newest logs from everyone, live from the same database as the website. Pull down to refresh.
-export default function Home() {
-  const insets = useSafeAreaInsets();
-  const [items, setItems] = useState<Review[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      setError(null);
-      setItems(await loadFeed());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
-    }
-  }, []);
+// The home-screen app's four pages side by side: Home, Listen, the day (Song and Word of the Day) and your profile. Swipe left or
+// right to move between them, the page following your finger, or tap one in the bottom bar.
+export default function Main() {
+  const { t } = useTheme();
+  useStore();
+  useUI();
+  const ref = useRef<PagerView>(null);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    UI.pager = {
+      setPage: (i) => ref.current?.setPage(i),
+      setPageWithoutAnimation: (i) => ref.current?.setPageWithoutAnimation(i),
+      setScrollEnabled: (on) => ref.current?.setScrollEnabled(on),
+    };
+    return () => {
+      UI.pager = null;
+    };
+  }, []);
 
-  const refresh = useCallback(async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }, [load]);
-
+  if (!S.user) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   return (
-    <View style={s.page}>
-      <TopBar />
-      {items === null && !error ? (
-        <View style={s.middle}>
-          <ActivityIndicator color={C.ink} />
-        </View>
-      ) : (
-        <FlatList
-          data={items ?? []}
-          keyExtractor={(r) => r.id}
-          renderItem={({ item }) => <ReviewCard review={item} />}
-          contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[s.list, { paddingBottom: insets.bottom + 96 }]}
-          ItemSeparatorComponent={Gap}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.ink} />}
-          ListEmptyComponent={
-            error ? (
-              <View style={s.note}>
-                <Text style={s.noteText}>Couldn't load the feed. {error}</Text>
-                <Pressable onPress={load} style={s.retry} accessibilityRole="button">
-                  <Text style={s.retryText}>Try again</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <View style={s.note}>
-                <Text style={s.noteText}>No logs yet.</Text>
-              </View>
-            )
-          }
-        />
-      )}
-    </View>
+    <PagerView
+      ref={ref}
+      style={{ flex: 1, backgroundColor: t.bg }}
+      initialPage={UI.page}
+      overdrag={false}
+      keyboardDismissMode="on-drag"
+      onPageScroll={(e) => UI.pos.setValue(e.nativeEvent.position + e.nativeEvent.offset)}
+      onPageSelected={(e) => {
+        const p = e.nativeEvent.position;
+        UI.pos.setValue(p);
+        if (UI.page !== p) {
+          UI.page = p;
+          closePops();
+          showTopBar();
+          uiEmit();
+        }
+      }}>
+      <View key="home" style={{ flex: 1 }}>
+        <HomePage />
+      </View>
+      <View key="listen" style={{ flex: 1 }}>
+        <ListenPage active={UI.page === 1 && UI.depth === 0} />
+      </View>
+      <View key="day" style={{ flex: 1 }}>
+        <DayPage />
+      </View>
+      <View key="profile" style={{ flex: 1 }}>
+        <ProfilePage />
+      </View>
+    </PagerView>
   );
 }
-
-function Gap() {
-  return <View style={{ height: 14 }} />;
-}
-
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: C.bg },
-  middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  list: { paddingHorizontal: 14, paddingTop: 6 },
-  note: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 30, gap: 14 },
-  noteText: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: C.soft, textAlign: 'center' },
-  retry: {
-    paddingHorizontal: 16,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: C.line,
-    justifyContent: 'center',
-  },
-  retryText: { fontFamily: F.semibold, fontSize: 13, color: C.ink },
-});

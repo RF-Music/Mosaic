@@ -1,0 +1,800 @@
+import { useSyncExternalStore } from 'react';
+
+import { validPlats } from './plat';
+import { supabase } from './supabase';
+import { cleanTracks, fold, monthKey, okArt, okId, okPic, rnum, ukDay, upArt } from './util';
+
+// Everything the app knows, in one place, loaded the way the website loads it (one round of requests for it all). Screens read
+// from S and redraw whenever something changes (emit()).
+
+export type Track = { d: number; n: number; t: string; r: number };
+export type Kind = 'Song' | 'Album';
+export type Review = {
+  id: number;
+  title: string;
+  artist: string;
+  type: Kind;
+  art: string;
+  tid: string | number | null;
+  clip: number | null;
+  rating: number;
+  text: string;
+  rename: boolean;
+  tracks: Track[] | null;
+  user: string;
+  date: string;
+  at: string;
+  anon: boolean;
+  via?: string;
+};
+export type SongRef = { title: string; artist: string; type: Kind; art?: string; tid?: string | number | null; album?: string };
+export type Note = { id: number; by: string; date: string; read: boolean; kind?: string; rid?: number | null; gs?: string[] };
+export type Acct = {
+  id: string;
+  name: string;
+  created: string;
+  following: string[];
+  plats: string[];
+  pic?: string;
+  email?: string;
+  notes?: Note[];
+};
+export type Comment = { id: number; user: string; text: string; date: string };
+export type Msg = {
+  id: number | string;
+  from: string;
+  to: string;
+  body: string;
+  rid: number | string | null;
+  at: string;
+  t: number;
+  read: boolean;
+  pend?: boolean;
+  fail?: boolean;
+};
+export type Tile = { title: string; artist: string; type: Kind; art: string; tid: string | number | null; rid: string | null };
+export type LaterItem = { title: string; artist: string; type: Kind; art: string; tid: number | null };
+export type SdSong = { title: string; artist: string; album: string; art: string; tid: number | null; type: 'Song' };
+export type SdEntry = { user: string; rid: number; at: string };
+
+export const ANON = 'Anonymous';
+export const MOSN = 16;
+
+export const S = {
+  uid: null as string | null,
+  email: '',
+  user: null as string | null,
+  accts: [] as Acct[],
+  reviews: [] as Review[],
+  likes: {} as Record<string, string[]>,
+  likeAt: {} as Record<string, Record<string, string>>,
+  reposts: {} as Record<string, string[]>,
+  comments: {} as Record<string, Comment[]>,
+  social: false,
+  msgOK: false,
+  dm: [] as Msg[],
+  dmPend: [] as Msg[],
+  dmLive: false,
+  later: [] as LaterItem[],
+  laterOK: false,
+  plats: [] as string[],
+  platOK: false,
+  boost: {} as Record<string, number>,
+  bx: {} as Record<string, { c: number; r: number; s: number }>,
+  dwell: {} as Record<string, { v: number; ms: number; k: number }>,
+  mos: {} as Record<string, Tile[]>,
+  mosOK: false,
+  tileN: {} as Record<string, number>,
+  sotd: { days: {} as Record<string, SdSong>, entries: {} as Record<string, SdEntry[]>, admin: false },
+  sotdOK: false,
+  wotd: { days: {} as Record<string, string>, admin: false },
+  wotdOK: false,
+  loadedAt: 0,
+  mut: 0,
+  // the home page's filters (kept while the app is open, like the site)
+  scope: 'all' as 'all' | 'fol' | 'unl',
+  type: 'All' as 'All' | Kind,
+  sort: 'new' as 'new' | 'top' | 'hot',
+  q: '',
+  // comments open under a review, and what you'd started typing in them
+  cm: {} as Record<string, boolean>,
+  draft: {} as Record<string, string>,
+  // reviews already sent to someone from a share tray this visit ("rid:name")
+  sent: {} as Record<string, boolean>,
+};
+
+/* ---------- redrawing ---------- */
+let version = 0;
+const subs = new Set<() => void>();
+export function emit() {
+  version++;
+  subs.forEach((f) => f());
+}
+function subscribe(f: () => void) {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+}
+// a screen that reads S calls this so it redraws whenever anything changes; it returns a number that changes each time
+export function useStore() {
+  return useSyncExternalStore(subscribe, () => version);
+}
+
+/* ---------- people ---------- */
+export function acct(n: string | null | undefined) {
+  if (!n) return undefined;
+  return S.accts.find((x) => x.name === n);
+}
+export function acctById(id: string) {
+  return S.accts.find((x) => x.id === id);
+}
+export function me() {
+  return acct(S.user);
+}
+export function isFol(n: string) {
+  const a = me();
+  return !!a && a.following.includes(n);
+}
+export function followersOf(n: string) {
+  return S.accts.filter((x) => x.following.includes(n)).map((x) => x.name);
+}
+
+/* ---------- counts: likes include any added by hand (like_boosts); comments, reposts and shares can be set to infinite by hand ---------- */
+export function likeN(id: number | string) {
+  return (S.likes[id] || []).length + (S.boost[id] || 0);
+}
+export function cmN(id: number | string) {
+  return (S.comments[id] || []).length + ((S.bx[id] || { c: 0 }).c || 0);
+}
+export function rpN(id: number | string) {
+  return (S.reposts[id] || []).length + ((S.bx[id] || { r: 0 }).r || 0);
+}
+export function shN(id: number | string) {
+  return (S.bx[id] || { s: 0 }).s || 0;
+}
+export function interN(r: Review) {
+  return likeN(r.id) + cmN(r.id) + rpN(r.id) + shN(r.id);
+}
+export function liked(id: number | string) {
+  return !!S.user && (S.likes[id] || []).includes(S.user);
+}
+
+/* ---------- songs ---------- */
+export function revSong(r: Review): SongRef {
+  return { title: r.title, artist: r.artist, type: r.type, art: r.art || '', tid: r.tid || null, album: '' };
+}
+export function infoKey(s: SongRef) {
+  return s.type + '|' + (okId(s.tid) ? String(s.tid) : s.title.toLowerCase() + '|' + s.artist.toLowerCase());
+}
+export function gKey(s: SongRef) {
+  return (s.type || 'Song') + '|' + fold(s.title) + '|' + fold(s.artist);
+}
+export function songReviews(s: SongRef) {
+  const t = s.title.toLowerCase(),
+    a = s.artist.toLowerCase();
+  return S.reviews.filter((r) => r.type === s.type && r.title.toLowerCase() === t && r.artist.toLowerCase() === a);
+}
+// have you logged this song or album? (once you have, there's no Listen later for it)
+export function logged(it: SongRef | null | undefined) {
+  if (!it || !S.user) return false;
+  const ty = it.type === 'Album' ? 'Album' : 'Song',
+    t = String(it.title || '').toLowerCase(),
+    a = String(it.artist || '').toLowerCase();
+  return S.reviews.some(
+    (r) => r.user === S.user && !r.via && r.type === ty && r.title.toLowerCase() === t && r.artist.toLowerCase() === a,
+  );
+}
+// your review of this song or album, if you've logged it
+export function myReview(it: SongRef | null | undefined, skip?: number | string) {
+  if (!it || !S.user) return null;
+  const ty = it.type === 'Album' ? 'Album' : 'Song',
+    t = String(it.title).toLowerCase(),
+    a = String(it.artist).toLowerCase();
+  return (
+    S.reviews.find(
+      (r) =>
+        r.user === S.user &&
+        !r.via &&
+        r.type === ty &&
+        String(r.id) !== String(skip) &&
+        r.title.toLowerCase() === t &&
+        r.artist.toLowerCase() === a,
+    ) || null
+  );
+}
+export function revOf(id: number | string | null | undefined) {
+  if (id == null) return undefined;
+  return S.reviews.find((r) => String(r.id) === String(id));
+}
+
+/* ---------- this month's mosaics. Each month starts a fresh one, up to 16 tiles; a review can be tiled, not just its song ---------- */
+export function mosOf(n: string | null | undefined): Tile[] {
+  if (!n) return [];
+  const t = S.mos['u:' + n];
+  return Array.isArray(t) ? t : [];
+}
+export function mosKey(t: { type?: string; title: string; artist: string }) {
+  return (t.type === 'Album' ? 'Album' : 'Song') + '|' + String(t.title).toLowerCase() + '|' + String(t.artist).toLowerCase();
+}
+export function mosHas(t: SongRef) {
+  const k = mosKey(t);
+  return mosOf(S.user).some((x) => x && mosKey(x) === k);
+}
+export function mosHasRev(id: number | string | null | undefined) {
+  return id != null && mosOf(S.user).some((x) => x && x.rid && x.rid === String(id));
+}
+// everyone's mosaics are private until midnight UK time at the start of the month's second-to-last day
+export function mosRevealDay() {
+  const d = ukDay(),
+    y = +d.slice(0, 4),
+    m = +d.slice(5, 7);
+  return new Date(Date.UTC(y, m, 0)).getUTCDate() - 1;
+}
+export function mosOpen() {
+  return +ukDay().slice(8, 10) >= mosRevealDay();
+}
+export function tileN(id: number | string | null | undefined) {
+  if (id == null) return 0;
+  return S.tileN[String(id)] || 0;
+}
+export function mosItem(t: Partial<Tile> & { title: string; artist: string }, rid?: string | number | null): Tile {
+  const rv = rid !== undefined ? rid : t.rid;
+  return {
+    rid: rv != null && rv !== '' ? String(rv) : null,
+    title: String(t.title || '').slice(0, 200),
+    artist: String(t.artist || '').slice(0, 200),
+    type: t.type === 'Album' ? 'Album' : 'Song',
+    art: okArt(t.art) ? upArt(t.art) : '',
+    tid: okId(t.tid) ? Number(t.tid) : null,
+  };
+}
+// how this month's tiles share the square: about as many rows as the square root of the count, the rows with fewer (bigger) tiles first
+export function mosRows(n: number) {
+  if (!n) return [] as number[];
+  const r = Math.max(1, Math.round(Math.sqrt(n))),
+    b = Math.floor(n / r),
+    x = n - b * r,
+    o: number[] = [];
+  for (let i = 0; i < r; i++) o.push(b + (i >= r - x ? 1 : 0));
+  return o;
+}
+
+/* ---------- Listen later ---------- */
+export function lkey(t: { type?: string; title: string; artist: string }) {
+  return (t.type === 'Album' ? 'Album' : 'Song') + '|' + fold(t.title) + '|' + fold(t.artist);
+}
+export function laterItem(t: { title: string; artist: string; type?: string; art?: string; tid?: unknown }): LaterItem {
+  return {
+    title: String(t.title || '').slice(0, 80),
+    artist: String(t.artist || '').slice(0, 80),
+    type: t.type === 'Album' ? 'Album' : 'Song',
+    art: okArt(t.art) ? t.art : '',
+    tid: /^\d{1,15}$/.test(String(t.tid)) ? Number(t.tid) : null,
+  };
+}
+export function inLater(t: { type?: string; title: string; artist: string }) {
+  const k = lkey(t);
+  return S.later.some((x) => lkey(x) === k);
+}
+
+/* ---------- Song of the Day: everyone's review of the day's song is in; likes given that day (not your own) decide the places ---------- */
+export function sdSame(r: { type?: string; title: string; artist: string } | null | undefined, s: SdSong | null | undefined) {
+  return (
+    !!(r && s) &&
+    r!.type === 'Song' &&
+    String(r!.title).toLowerCase() === String(s!.title).toLowerCase() &&
+    String(r!.artist).toLowerCase() === String(s!.artist).toLowerCase()
+  );
+}
+export function dayLikes(r: Review, day: string) {
+  const at = S.likeAt[r.id] || {};
+  return (S.likes[r.id] || []).filter((u) => u !== r.user && at[u] === day).length;
+}
+export function standings(day: string) {
+  const s = S.sotd.days[day],
+    out: { r: Review; user: string; at: string; likes: number }[] = [],
+    en: Record<string, SdEntry> = {},
+    seen: Record<string, 1> = {};
+  if (!s) return out;
+  (S.sotd.entries[day] || []).forEach((e) => {
+    en[e.user] = e;
+  });
+  S.reviews.forEach((r) => {
+    if (r.via || !r.user || seen[r.user] || !sdSame(r, s)) return;
+    seen[r.user] = 1;
+    const e = en[r.user];
+    out.push({ r, user: r.user, at: String((e && e.at) || r.at || r.date || ''), likes: dayLikes(r, day) });
+  });
+  return out.sort((a, b) => b.likes - a.likes || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+}
+// Song of the Day reviews would crowd the feed: each day only the two doing best (and your own) stay in it
+function sdThin(l: Review[]) {
+  const E = S.sotdOK && S.sotd.entries,
+    D = S.sotd.days;
+  if (!E) return l;
+  const on: Record<string, Review> = {},
+    cut: Record<string, 1> = {};
+  let any = 0;
+  l.forEach((r) => {
+    on[r.id] = r;
+  });
+  Object.keys(E).forEach((d) => {
+    const s = D[d];
+    if (!s) return;
+    const c: { r: Review; at: string; k: number }[] = [];
+    (E[d] || []).forEach((e) => {
+      const r = on[e.rid];
+      if (r && r.user === e.user && sdSame(r, s)) c.push({ r, at: String(e.at || ''), k: dayLikes(r, d) });
+    });
+    if (c.length < 3) return;
+    c.sort((a, b) => b.k - a.k || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    let n = 0;
+    c.forEach((x) => {
+      if (x.r.user === S.user) return;
+      if (n < 2) n++;
+      else {
+        cut[x.r.id] = 1;
+        any = 1;
+      }
+    });
+  });
+  return any ? l.filter((r) => !cut[r.id]) : l;
+}
+
+/* ---------- the home page's list: Everyone / People I follow / Unreviewed, All / Album / Song, Newest / Highest rated / Most
+   interacted, and the artist (or other) search chip ---------- */
+export function feed() {
+  let l = S.reviews.slice();
+  if (S.scope === 'fol') {
+    const fl = me()?.following || [];
+    l = l.filter((r) => fl.includes(r.user));
+  }
+  if (S.scope === 'unl' && S.user) l = l.filter((r) => r.user !== S.user && !logged(revSong(r)));
+  if (S.type !== 'All') l = l.filter((r) => r.type === S.type);
+  if (!S.q) l = sdThin(l);
+  if (S.q) {
+    const q = S.q.toLowerCase();
+    l = l.filter((r) => (r.title + ' ' + r.artist + ' ' + r.text + ' ' + r.user).toLowerCase().includes(q));
+  }
+  return sortRevs(l, S.sort);
+}
+export function sortRevs(l: Review[], sort: string) {
+  return l.sort((a, b) =>
+    sort === 'top' ? b.rating - a.rating || b.id - a.id : sort === 'hot' ? interN(b) - interN(a) || b.id - a.id : b.id - a.id,
+  );
+}
+
+/* ---------- messages ---------- */
+export const DMC = 'id,sender,recipient,review_id,body,read,created_at';
+function dmT(at: unknown) {
+  const t = Date.parse(String(at || '').replace(/(\.\d{3})\d+/, '$1'));
+  return Number.isNaN(t) ? Date.now() : t;
+}
+export function dmMk(
+  id: number | string,
+  from: string,
+  to: string,
+  body: unknown,
+  rid: unknown,
+  at: unknown,
+  read: unknown,
+): Msg {
+  return {
+    id,
+    from,
+    to,
+    body: body == null ? '' : String(body),
+    rid: rid == null || rid === '' ? null : (rid as number),
+    at: String(at || ''),
+    t: dmT(at),
+    read: !!read,
+  };
+}
+export function dmCmp(a: Msg, b: Msg) {
+  return a.t - b.t || (+a.id || 0) - (+b.id || 0);
+}
+// a database row as a message (null until both people's accounts are loaded)
+export function dmRow(x: any): Msg | null {
+  if (!x) return null;
+  const f = acctById(x.sender),
+    t = acctById(x.recipient);
+  return f && t ? dmMk(x.id, f.name, t.name, x.body, x.review_id, x.created_at, x.read) : null;
+}
+export function dmAll() {
+  return S.dmPend.length ? S.dm.concat(S.dmPend).sort(dmCmp) : S.dm;
+}
+export function dmOther(x: Msg) {
+  return x.from === S.user ? x.to : x.from;
+}
+export function dmUnread() {
+  let n = 0;
+  S.dm.forEach((x) => {
+    if (x.to === S.user && x.from !== S.user && !x.read) n++;
+  });
+  return n;
+}
+export function dmThreads() {
+  const m: Record<string, { u: string; last: Msg; un: number }> = {},
+    l: { u: string; last: Msg; un: number }[] = [];
+  dmAll().forEach((x) => {
+    const o = dmOther(x);
+    if (!o || o === S.user) return;
+    let t = m[o];
+    if (!t) {
+      t = m[o] = { u: o, last: x, un: 0 };
+      l.push(t);
+    }
+    if (dmCmp(x, t.last) >= 0) t.last = x;
+    if (x.to === S.user && !x.read) t.un++;
+  });
+  return l.sort((a, b) => dmCmp(b.last, a.last));
+}
+// fold messages in: new ones are added (the placeholder of something you just sent gives way to the real thing), read receipts updated
+export let DMIN: Msg | null = null;
+export function takeIncoming() {
+  const x = DMIN;
+  DMIN = null;
+  return x;
+}
+export function dmMerge(list: (Msg | null)[], own?: boolean) {
+  let ch = false;
+  const ix: Record<string, number> = {};
+  S.dm.forEach((x, i) => {
+    ix[String(x.id)] = i;
+  });
+  (list || []).forEach((x) => {
+    if (!x || x.id == null) return;
+    const i = ix[String(x.id)];
+    if (i == null) {
+      S.dm.push(x);
+      ix[String(x.id)] = S.dm.length - 1;
+      ch = true;
+      if (x.from === S.user) {
+        if (!own) {
+          const k = S.dmPend.findIndex((p) => !p.fail && p.to === x.to && p.body === x.body && String(p.rid) === String(x.rid));
+          if (k > -1) S.dmPend.splice(k, 1);
+        }
+      } else if (!x.read) DMIN = x;
+    } else {
+      const o = S.dm[i];
+      if (o.read !== x.read || o.body !== x.body) {
+        o.read = x.read;
+        o.body = x.body;
+        ch = true;
+      }
+    }
+  });
+  if (ch) S.dm.sort(dmCmp);
+  return ch;
+}
+export function dmGone(id: number | string) {
+  const n = S.dm.length;
+  S.dm = S.dm.filter((x) => String(x.id) !== String(id));
+  return S.dm.length !== n;
+}
+
+/* ---------- loading ---------- */
+function revRow(x: any, name: string): Review {
+  return {
+    anon: !!x.anon,
+    id: x.id,
+    title: String(x.title ?? ''),
+    artist: String(x.artist ?? ''),
+    type: x.type === 'Album' ? 'Album' : 'Song',
+    art: x.art || '',
+    tid: x.tid ?? null,
+    clip: x.clip == null || !Number.isFinite(+x.clip) ? null : +x.clip,
+    rating: rnum(x.rating),
+    text: x.body || '',
+    rename: !!x.rename,
+    tracks: cleanTracks(x.tracks),
+    user: name,
+    date: String(x.created_at).slice(0, 10),
+    at: x.created_at,
+  };
+}
+export { revRow };
+
+export async function loadLater() {
+  try {
+    const r = await supabase.from('listen_later').select('title,artist,type,art,tid').order('created_at', { ascending: false });
+    if (r.error) return false;
+    S.later = (r.data || []).map(laterItem);
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function loadPlats() {
+  try {
+    const r = await supabase.from('profiles').select('platforms').eq('id', S.uid!).maybeSingle();
+    if (r.error) return false;
+    S.plats = validPlats(r.data && (r.data as any).platforms);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function mosQ() {
+  return supabase
+    .from('month_tiles')
+    .select('user_id,title,artist,type,art,tid,review_id,created_at')
+    .eq('month', monthKey())
+    .order('created_at');
+}
+export async function loadMosaic(pre?: PromiseLike<any>) {
+  try {
+    const r: any = await (pre || mosQ());
+    if (r.error) return false;
+    const m: Record<string, Tile[]> = {};
+    (r.data || []).forEach((x: any) => {
+      const n = acctById(x.user_id)?.name;
+      if (!n) return;
+      const k = 'u:' + n;
+      (m[k] = m[k] || []).push({
+        title: x.title,
+        artist: x.artist,
+        type: x.type === 'Album' ? 'Album' : 'Song',
+        art: okArt(x.art) ? x.art : '',
+        tid: x.tid,
+        rid: x.review_id != null ? String(x.review_id) : null,
+      });
+    });
+    try {
+      const tc = await supabase.rpc('review_tile_counts');
+      if (!tc.error) {
+        const o: Record<string, number> = {};
+        ((tc.data as any[]) || []).forEach((x) => {
+          o[String(x.review_id)] = x.n;
+        });
+        S.tileN = o;
+      }
+    } catch {}
+    S.mos = m;
+    return true;
+  } catch {
+    return false;
+  }
+}
+function sdItem(it: any): SdSong {
+  return {
+    title: String(it.title || '').slice(0, 80),
+    artist: String(it.artist || '').slice(0, 80),
+    album: String(it.album || '').slice(0, 200),
+    art: okArt(it.art) ? upArt(it.art) : '',
+    tid: okId(it.tid) ? Number(it.tid) : null,
+    type: 'Song',
+  };
+}
+export { sdItem };
+function sotdQ() {
+  return Promise.all([
+    supabase.from('daily_songs').select('day,title,artist,album,art,tid'),
+    supabase.from('daily_entries').select('day,user_id,review_id,created_at'),
+    S.uid ? supabase.rpc('is_admin') : Promise.resolve({ data: false, error: null }),
+  ]);
+}
+export async function loadSotd(pre?: Promise<any[]>) {
+  try {
+    const rs: any[] = await (pre || sotdQ());
+    if (rs[0].error || rs[1].error) return false;
+    const days: Record<string, SdSong> = {},
+      en: Record<string, SdEntry[]> = {};
+    (rs[0].data || []).forEach((x: any) => {
+      days[x.day] = sdItem(x);
+    });
+    (rs[1].data || []).forEach((x: any) => {
+      const n = acctById(x.user_id)?.name;
+      if (n) (en[x.day] = en[x.day] || []).push({ user: n, rid: x.review_id, at: x.created_at });
+    });
+    S.sotd = { days, entries: en, admin: !rs[2].error && rs[2].data === true };
+    return true;
+  } catch {
+    return false;
+  }
+}
+function wotdQ() {
+  return Promise.all([
+    supabase.from('daily_words').select('day,word'),
+    S.uid ? supabase.rpc('is_admin') : Promise.resolve({ data: false, error: null }),
+  ]);
+}
+export async function loadWotd(pre?: Promise<any[]>) {
+  try {
+    const rs: any[] = await (pre || wotdQ());
+    if (rs[0].error) return false;
+    const days: Record<string, string> = {};
+    (rs[0].data || []).forEach((x: any) => {
+      days[x.day] = x.word;
+    });
+    S.wotd = { days, admin: !rs[1].error && rs[1].data === true };
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function safe<T>(q: PromiseLike<T>): Promise<T | { error: unknown; data: null }> {
+  return Promise.resolve(q).then(null, (e) => ({ error: e || {}, data: null }));
+}
+
+// the full load: every request goes out at once. It runs when you sign in, when the app opens, and quietly when you come back to
+// it after a minute or more; actions don't trigger it
+export async function loadRemote() {
+  const uid = S.uid!;
+  const mosP = safe(mosQ()),
+    sdP = sotdQ(),
+    wdP = wotdQ();
+  sdP.catch(() => {});
+  wdP.catch(() => {});
+  const rs: any[] = await Promise.all([
+    supabase.from('profiles').select('id,username,pic,created_at,platforms'),
+    supabase.from('reviews').select('*').order('created_at', { ascending: false }),
+    supabase.from('follows').select('follower,following'),
+    supabase.from('notifications').select('id,actor_id,read,created_at').order('created_at', { ascending: false }).limit(30),
+    safe(
+      supabase
+        .from('messages')
+        .select(DMC)
+        .or('sender.eq.' + uid + ',recipient.eq.' + uid)
+        .order('created_at', { ascending: false })
+        .limit(500),
+    ),
+    safe(supabase.from('review_likes').select('review_id,user_id,created_at')),
+    safe(supabase.from('review_reposts').select('review_id,user_id')),
+    safe(supabase.from('review_comments').select('id,review_id,user_id,body,created_at').order('created_at', { ascending: true })),
+    safe(supabase.from('notifications').select('id,kind,review_id,genres')),
+    loadLater(),
+    loadPlats(),
+    safe(supabase.from('like_boosts').select('review_id,n,inf,cm_inf,rp_inf,sh_inf')),
+    safe(supabase.from('review_dwell').select('review_id,views,total_ms,skips')),
+    safe(supabase.rpc('anon_reviews')),
+  ]);
+  for (let i = 0; i < 4; i++) if (rs[i].error) throw rs[i].error;
+  const by: Record<string, Acct> = {};
+  S.accts = (rs[0].data || []).map((x: any) => {
+    const o: Acct = { id: x.id, name: x.username, created: x.created_at, following: [], plats: validPlats(x.platforms) };
+    if (okPic(x.pic)) o.pic = x.pic;
+    by[x.id] = o;
+    return o;
+  });
+  (rs[2].data || []).forEach((f: any) => {
+    if (by[f.follower] && by[f.following]) by[f.follower].following.push(by[f.following].name);
+  });
+  let reviews: Review[] = (rs[1].data || []).map((x: any) => revRow(x, by[x.user_id] ? by[x.user_id].name : 'Unknown'));
+  // other people's anonymous reviews come without a writer: they show as Anonymous
+  if (rs[13] && !rs[13].error)
+    reviews = reviews
+      .concat(
+        (rs[13].data || []).map((x: any) => {
+          const o = revRow(x, ANON);
+          o.anon = true;
+          return o;
+        }),
+      )
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  S.reviews = reviews;
+  const m = by[uid];
+  S.user = m ? m.name : null;
+  if (m) {
+    m.email = S.email;
+    m.notes = (rs[3].data || []).map((n: any) => ({
+      id: n.id,
+      by: by[n.actor_id] ? by[n.actor_id].name : 'Someone',
+      date: String(n.created_at).slice(0, 10),
+      read: n.read,
+    }));
+  }
+  const mr = rs[4];
+  S.msgOK = !mr.error;
+  const dl: Msg[] = [];
+  if (!mr.error && m)
+    (mr.data || []).forEach((x: any) => {
+      const f = by[x.sender],
+        t = by[x.recipient];
+      if (f && t) dl.push(dmMk(x.id, f.name, t.name, x.body, x.review_id, x.created_at, x.read));
+    });
+  S.dm = dl.sort(dmCmp);
+  S.social = false;
+  S.likes = {};
+  S.likeAt = {};
+  S.reposts = {};
+  S.comments = {};
+  try {
+    const sr = [rs[5], rs[6], rs[7], rs[8]];
+    if (!sr[0].error && !sr[1].error && !sr[2].error) {
+      S.social = true;
+      (sr[0].data || []).forEach((x: any) => {
+        if (!by[x.user_id]) return;
+        const nm = by[x.user_id].name;
+        (S.likes[x.review_id] = S.likes[x.review_id] || []).push(nm);
+        (S.likeAt[x.review_id] = S.likeAt[x.review_id] || {})[nm] = ukDay(x.created_at);
+      });
+      (sr[1].data || []).forEach((x: any) => {
+        if (by[x.user_id]) (S.reposts[x.review_id] = S.reposts[x.review_id] || []).push(by[x.user_id].name);
+      });
+      (sr[2].data || []).forEach((x: any) => {
+        if (by[x.user_id])
+          (S.comments[x.review_id] = S.comments[x.review_id] || []).push({
+            id: x.id,
+            user: by[x.user_id].name,
+            text: x.body,
+            date: String(x.created_at).slice(0, 10),
+          });
+      });
+      if (m && !sr[3].error) {
+        const km: Record<string, any> = {};
+        (sr[3].data || []).forEach((x: any) => {
+          km[x.id] = x;
+        });
+        m.notes!.forEach((n) => {
+          const x = km[n.id];
+          if (x && x.kind && x.kind !== 'follow') {
+            n.kind = x.kind;
+            n.rid = x.review_id;
+            if (x.genres) n.gs = x.genres;
+          }
+        });
+      }
+    }
+  } catch {
+    S.social = false;
+  }
+  S.laterOK = rs[9];
+  if (!S.laterOK) S.later = [];
+  S.platOK = rs[10];
+  if (!S.platOK) S.plats = [];
+  S.boost = {};
+  S.bx = {};
+  if (!rs[11].error)
+    (rs[11].data || []).forEach((x: any) => {
+      const v = x.inf ? Infinity : +x.n;
+      if (v > 0) S.boost[x.review_id] = v;
+      if (x.cm_inf || x.rp_inf || x.sh_inf)
+        S.bx[x.review_id] = { c: x.cm_inf ? Infinity : 0, r: x.rp_inf ? Infinity : 0, s: x.sh_inf ? Infinity : 0 };
+    });
+  S.dwell = {};
+  if (rs[12] && !rs[12].error)
+    (rs[12].data || []).forEach((x: any) => {
+      S.dwell[x.review_id] = { v: +x.views || 0, ms: +x.total_ms || 0, k: +x.skips || 0 };
+    });
+  const more = await Promise.all([loadMosaic(mosP), loadSotd(sdP), loadWotd(wdP)]);
+  S.mosOK = more[0];
+  S.sotdOK = more[1];
+  S.wotdOK = more[2];
+  S.loadedAt = Date.now();
+  emit();
+}
+
+export function resetStore() {
+  S.user = null;
+  S.uid = null;
+  S.email = '';
+  S.accts = [];
+  S.reviews = [];
+  S.later = [];
+  S.plats = [];
+  S.mos = {};
+  S.platOK = false;
+  S.laterOK = false;
+  S.mosOK = false;
+  S.dm = [];
+  S.dmPend = [];
+  S.likes = {};
+  S.likeAt = {};
+  S.reposts = {};
+  S.comments = {};
+  S.sotd = { days: {}, entries: {}, admin: false };
+  S.sotdOK = false;
+  S.wotd = { days: {}, admin: false };
+  S.wotdOK = false;
+  S.scope = 'all';
+  S.type = 'All';
+  S.sort = 'new';
+  S.q = '';
+  S.cm = {};
+  S.draft = {};
+  S.sent = {};
+  emit();
+}

@@ -3,7 +3,6 @@ import { setAudioModeAsync, useAudioPlayer, type AudioStatus } from 'expo-audio'
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useIsFocused } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { memo, useCallback, useEffect, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import {
@@ -24,6 +23,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { BAR_H } from '@/components/bottom-bar';
 import { C, F } from '@/constants/theme';
 import { artAt } from '@/lib/feed';
 import {
@@ -59,10 +59,10 @@ let LONG = false; // 15 seconds or the whole 30, kept while the app is open
 type Note = { track: string; none: boolean };
 type Live = { id: string; has: boolean; st: number; end: number; seek: number | null; jump: number };
 
-export default function Listen() {
+export function ListenPage({ active }: { active: boolean }) {
   const insets = useSafeAreaInsets();
   const { width: W, height: screenH } = useWindowDimensions();
-  const focused = useIsFocused();
+  const focused = active;
   const [H, setH] = useState(0);
   const [items, setItems] = useState<Slide[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -243,7 +243,7 @@ export default function Listen() {
   }, [items, cur, player, live]);
 
   const top = insets.top + 60;
-  const bottom = insets.bottom + 58;
+  const bottom = Math.max(8, insets.bottom - 10) + BAR_H + 8;
 
   return (
     <View style={s.page} onLayout={(e) => setH(Math.round(e.nativeEvent.layout.height))}>
@@ -314,7 +314,7 @@ export default function Listen() {
               </Glass>
             </Pressable>
           </View>
-          <Animated.Text style={[s.hint, { bottom: insets.bottom + 62, opacity: hint }]} pointerEvents="none">
+          <Animated.Text style={[s.hint, { bottom: bottom + 4, opacity: hint }]} pointerEvents="none">
             Swipe up for the next one
           </Animated.Text>
         </>

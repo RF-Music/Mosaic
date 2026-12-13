@@ -1,0 +1,342 @@
+import { Image } from 'expo-image';
+import { SymbolView } from 'expo-symbols';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Avatar, BackLink, Btn, Empty } from '@/components/bits';
+import { Pick } from '@/components/home-tools';
+import { MosaicGrid } from '@/components/mosaic-grid';
+import { useChrome } from '@/components/page';
+import { ReviewCard } from '@/components/review-card';
+import * as api from '@/lib/api';
+import { useHideOnScroll } from '@/lib/scroll';
+import { S, acct, followersOf, isFol, likeN, mosOf, mosOpen, mosRevealDay, sortRevs, useStore, MOSN, type Kind } from '@/lib/store';
+import { supabase } from '@/lib/supabase';
+import { F, useTheme } from '@/lib/theme';
+import { UI, nav, useUI } from '@/lib/ui';
+import { fold, monthName, numS, okPic, pl } from '@/lib/util';
+
+// genres nominated: how many times someone has given a song a genre (counted when their profile is shown)
+const GN: Record<string, number> = {};
+function useGenresNominated(name: string) {
+  const [n, setN] = useState<number | null>(GN[name] ?? null);
+  useEffect(() => {
+    const a = acct(name);
+    if (!a) return;
+    let live = true;
+    Promise.resolve(supabase.from('song_genres').select('song_key', { count: 'exact', head: true }).eq('user_id', a.id)).then(
+      (r) => {
+        if (!live || r.error || r.count == null) return;
+        GN[name] = r.count;
+        setN(r.count);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [name]);
+  return n;
+}
+
+// Someone's profile (or your own), as on the website: the picture (tap to see it bigger) with the name and when they joined; their
+// followers and following (tap for the lists) and, on someone else's, the Follow button; their reviews, likes and genres nominated;
+// your pencil to edit yours; the month's mosaic; then their reviews, with a box to search them.
+export function ProfileView({ name, own }: { name: string; own: boolean }) {
+  const { t } = useTheme();
+  const v = useStore();
+  useUI();
+  const c = useChrome();
+  const onScroll = useHideOnScroll();
+  const list = useRef<FlatList>(null);
+  const [pq, setPq] = useState('');
+  const [type, setType] = useState<'All' | Kind>('All');
+  const [sort, setSort] = useState<'new' | 'top' | 'hot'>('new');
+  useEffect(() => {
+    if (own && UI.topKey) list.current?.scrollToOffset({ offset: 0, animated: true });
+  }, [own]);
+
+  const all = S.reviews.filter((r) => r.user === name);
+  const items = useMemo(() => {
+    let l = all.slice();
+    if (type !== 'All') l = l.filter((r) => r.type === type);
+    if (pq) {
+      const ws = fold(pq).split(/\s+/).filter(Boolean);
+      l = l.filter((r) => {
+        const hay = fold(r.title + ' ' + r.artist);
+        return ws.every((w) => hay.includes(w));
+      });
+    }
+    return sortRevs(l, sort);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v, name, pq, type, sort]);
+
+  if (!acct(name)) return <Empty>That profile isn’t here any more.</Empty>;
+  return (
+    <FlatList
+      ref={list}
+      style={{ flex: 1, backgroundColor: t.bg }}
+      data={items}
+      extraData={v}
+      keyExtractor={(r) => String(r.id)}
+      renderItem={({ item }) => <ReviewCard r={item} v={v} />}
+      ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
+      contentContainerStyle={{ paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 12 }}
+      onScroll={onScroll}
+      scrollEventThrottle={32}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={
+        <View>
+          {!own ? <BackLink /> : null}
+          <ProfileBox name={name} own={own} />
+          {all.length ? (
+            <View style={{ marginTop: 16, marginBottom: 12, gap: 10 }}>
+              <View style={[st.search, { borderColor: t.dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.14)' }]}>
+                <SymbolView name="magnifyingglass" size={14} weight="medium" tintColor={t.soft} />
+                <TextInput
+                  value={pq}
+                  onChangeText={setPq}
+                  placeholder={`Search ${own ? 'your' : name + '’s'} reviews`}
+                  placeholderTextColor={t.faint}
+                  style={[st.searchIn, { color: t.ink }]}
+                  keyboardAppearance={t.dark ? 'dark' : 'light'}
+                  autoCorrect={false}
+                  returnKeyType="search"
+                />
+                {pq ? (
+                  <Text style={{ fontFamily: F.regular, fontSize: 12, color: t.soft }}>
+                    {items.length ? `${items.length} of ${pl(all.length, 'review')}` : 'No matches'}
+                  </Text>
+                ) : null}
+                {pq ? (
+                  <Pressable onPress={() => setPq('')} hitSlop={8} accessibilityLabel="Clear the search">
+                    <SymbolView name="xmark.circle.fill" size={15} tintColor={t.faint} />
+                  </Pressable>
+                ) : null}
+              </View>
+              {own ? (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Pick
+                    title="Type"
+                    opts={[
+                      ['All', 'All'],
+                      ['Album', 'Album'],
+                      ['Song', 'Song'],
+                    ]}
+                    cur={type}
+                    set={(x) => setType(x as 'All' | Kind)}
+                  />
+                  <Pick
+                    title="Sort"
+                    opts={[
+                      ['new', 'Newest'],
+                      ['top', 'Highest rated'],
+                      ['hot', 'Most interacted'],
+                    ]}
+                    cur={sort}
+                    set={(x) => setSort(x as 'new' | 'top' | 'hot')}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : (
+            <View style={{ height: 14 }} />
+          )}
+        </View>
+      }
+      ListEmptyComponent={
+        <Empty>
+          {pq ? `No reviews match “${pq}”.` : own ? "You haven't logged anything yet. Tap + to log your first song or album." : 'No reviews from this person yet.'}
+        </Empty>
+      }
+    />
+  );
+}
+
+function ProfileBox({ name, own }: { name: string; own: boolean }) {
+  const { t } = useTheme();
+  const { width } = useWindowDimensions();
+  const a = acct(name)!;
+  const rs = S.reviews.filter((r) => r.user === name),
+    lk = rs.reduce((x, r) => {
+      const v = likeN(r.id);
+      return v === Infinity ? x : x + v;
+    }, 0);
+  const fgl = a.following.filter((n) => acct(n)),
+    fll = followersOf(name);
+  const gn = useGenresNominated(name);
+  const [zoom, setZoom] = useState(false);
+  const [list, setList] = useState<null | 'fl' | 'fg'>(null);
+  const est = a.created ? new Date(a.created).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  const pic = okPic(a.pic);
+  const mos = width - 24 - 32;
+  return (
+    <View style={[st.box, { backgroundColor: t.surface, borderColor: t.line }]}>
+      <View style={st.phd}>
+        <Pressable onPress={() => pic && setZoom(true)} disabled={!pic} accessibilityLabel={pic ? 'See the picture bigger' : undefined}>
+          <Avatar a={a} size={72} />
+        </Pressable>
+        <View style={{ flex: 1 }}>
+          <Text style={[st.name, { color: t.ink }]} numberOfLines={1}>
+            {name}
+          </Text>
+          {est ? <Text style={[st.est, { color: t.soft }]}>Est. {est}</Text> : null}
+        </View>
+        {own ? (
+          <Pressable onPress={nav.editProfile} hitSlop={8} accessibilityLabel="Edit profile" style={[st.pen, { borderColor: t.dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.16)' }]}>
+            <SymbolView name="pencil" size={14} weight="light" tintColor={t.ink} />
+          </Pressable>
+        ) : null}
+      </View>
+      <View style={st.cols}>
+        <View style={{ gap: 6, flex: 1 }}>
+          <Stat n={fll.length} w="follower" onPress={() => setList('fl')} />
+          <Stat n={fgl.length} w="following" many="following" onPress={() => setList('fg')} />
+          {!own && S.user ? (
+            <Btn label={isFol(name) ? 'Following' : 'Follow'} kind={isFol(name) ? 'ghost' : 'ink'} small onPress={() => api.toggleFol(name)} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
+          ) : null}
+        </View>
+        <View style={{ gap: 6, flex: 1 }}>
+          <Stat n={rs.length} w="review" />
+          <Stat n={lk} w="like" />
+          <Stat n={gn} w="genre" tail=" nominated" />
+        </View>
+      </View>
+      <MosaicBlock name={name} own={own} size={mos} />
+      {zoom && pic ? (
+        <Modal transparent animationType="fade" onRequestClose={() => setZoom(false)}>
+          <Pressable style={st.zoom} onPress={() => setZoom(false)}>
+            <Image source={{ uri: a.pic! }} style={{ width: 300, height: 300, borderRadius: 150 }} />
+          </Pressable>
+        </Modal>
+      ) : null}
+      {list ? <PeopleSheet title={list === 'fl' ? 'Followers' : 'Following'} names={list === 'fl' ? fll : fgl} onClose={() => setList(null)} /> : null}
+    </View>
+  );
+}
+
+function Stat({ n, w, many, tail, onPress }: { n: number | null; w: string; many?: string; tail?: string; onPress?: () => void }) {
+  const { t } = useTheme();
+  const body = (
+    <Text style={{ fontFamily: F.regular, fontSize: 14, color: t.ink }}>
+      <Text style={{ fontFamily: F.bold }}>{n == null ? '–' : numS(n)}</Text> {n === 1 ? w : many || w + 's'}
+      {tail || ''}
+      {onPress ? <Text style={{ color: t.soft }}> ›</Text> : null}
+    </Text>
+  );
+  return onPress ? (
+    <Pressable onPress={onPress} hitSlop={6}>
+      {body}
+    </Pressable>
+  ) : (
+    body
+  );
+}
+
+// this month's mosaic on a profile: private until the month's second-to-last day (then everyone's go public); the eye beside your
+// own opens the preview page
+function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: number }) {
+  const { t } = useTheme();
+  if (!S.mosOK) return null;
+  const tiles = mosOf(name).slice(0, MOSN);
+  const mn = monthName(),
+    open = mosOpen(),
+    rt = mosRevealDay() + ' ' + mn;
+  return (
+    <View style={{ marginTop: 18 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <Text style={{ fontFamily: F.bold, fontSize: 16, color: t.ink }}>{mn}’s mosaic</Text>
+        {own && tiles.length ? (
+          <Pressable onPress={nav.mosPreview} hitSlop={8} accessibilityLabel="Preview your mosaic the way everyone will see it">
+            <SymbolView name="eye" size={16} weight="light" tintColor={t.ink} />
+          </Pressable>
+        ) : null}
+      </View>
+      {!own && !open ? (
+        <View style={[st.lock, { width: size, height: size * 0.5, borderColor: t.line }]}>
+          <SymbolView name="lock" size={22} weight="light" tintColor={t.soft} />
+          <Text style={{ fontFamily: F.medium, fontSize: 13, color: t.soft, marginTop: 6 }}>Private until {rt}</Text>
+        </View>
+      ) : !tiles.length ? (
+        <View style={[st.lock, { width: size, minHeight: 90, borderColor: t.line, paddingHorizontal: 18 }]}>
+          <Text style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: t.soft, textAlign: 'center' }}>
+            {own ? 'Tile the songs, albums and reviews you love this month and they’ll build your mosaic here.' : 'Nothing tiled this month.'}
+          </Text>
+        </View>
+      ) : (
+        <MosaicGrid tiles={tiles} size={size} />
+      )}
+      {own && !open ? (
+        <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft, marginTop: 8 }}>Only you can see this until {rt}, when everyone’s go public</Text>
+      ) : open ? (
+        <Text onPress={nav.mosaics} style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink, textDecorationLine: 'underline', marginTop: 10 }}>
+          See everyone’s
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+// a list of people (followers, following): tap one for their profile
+export function PeopleSheet({ title, names, onClose }: { title: string; names: string[]; onClose: () => void }) {
+  const { t } = useTheme();
+  useStore();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={st.sheetBack} onPress={onClose} />
+      <View style={[st.sheet, { backgroundColor: t.surface, paddingBottom: insets.bottom + 12 }]}>
+        <View style={st.sheetHead}>
+          <Text style={{ fontFamily: F.bold, fontSize: 17, color: t.ink }}>{title}</Text>
+          <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
+            <Text style={{ fontSize: 24, color: t.soft }}>×</Text>
+          </Pressable>
+        </View>
+        <FlatList
+          data={names}
+          keyExtractor={(n) => n}
+          style={{ maxHeight: 420 }}
+          ListEmptyComponent={<Text style={{ fontFamily: F.regular, fontSize: 14, color: t.soft, padding: 16 }}>No one yet.</Text>}
+          renderItem={({ item: n }) => {
+            const cnt = S.reviews.filter((r) => r.user === n).length;
+            return (
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  nav.user(n, S.user);
+                }}
+                style={st.person}>
+                <Avatar a={acct(n)} size={38} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: F.semibold, fontSize: 15, color: t.ink }}>{n}</Text>
+                  <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft }}>
+                    {pl(cnt, 'review')} · {pl(followersOf(n).length, 'follower')}
+                  </Text>
+                </View>
+                {n !== S.user ? <Btn label={isFol(n) ? 'Following' : 'Follow'} kind={isFol(n) ? 'ghost' : 'ink'} small onPress={() => api.toggleFol(n)} /> : null}
+              </Pressable>
+            );
+          }}
+        />
+      </View>
+    </Modal>
+  );
+}
+
+const st = StyleSheet.create({
+  box: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 16 },
+  phd: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  name: { fontFamily: F.bold, fontSize: 22 },
+  est: { fontFamily: F.regular, fontSize: 13, marginTop: 3 },
+  pen: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  cols: { flexDirection: 'row', gap: 12, marginTop: 16 },
+  lock: { borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, borderRadius: 19, borderWidth: 1, paddingHorizontal: 12 },
+  searchIn: { flex: 1, fontFamily: F.regular, fontSize: 15, height: '100%' },
+  zoom: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center' },
+  sheetBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
+  sheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 14 },
+  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingBottom: 8 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 9 },
+});
