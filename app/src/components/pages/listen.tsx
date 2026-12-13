@@ -4,7 +4,7 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { memo, useCallback, useEffect, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -12,106 +12,132 @@ import {
   Easing,
   FlatList,
   Linking,
+  Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
+  type GestureResponderEvent,
   type ListViewToken,
   type ViewProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { Avatar, PlatLogo } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
-import { C, F } from '@/constants/theme';
-import { artAt } from '@/lib/feed';
-import {
-  APPS,
-  appUrl,
-  countText,
-  glowOf,
-  loadListen,
-  markSeen,
-  prefetchPreviews,
-  previewFor,
-  windowFor,
-  type App,
-  type Slide,
-} from '@/lib/listen';
+import { Flip } from '@/components/flip';
+import { RatingCurve } from '@/components/rating-curve';
+import { ReviewWords } from '@/components/rename';
+import { Comments } from '@/components/review-card';
+import { ShareTray } from '@/components/share-tray';
+import * as api from '@/lib/api';
+import { fmtLen, fmtRel, useInfo } from '@/lib/info';
+import { glowOf, listenItems, logDwell, markSeen } from '@/lib/listen';
+import { BIG3, platUrl } from '@/lib/plat';
+import { prefetchPrev, prevFor, pvLong, pvStop, setPvLong } from '@/lib/preview';
+import { ANON, S, acct, cmN, inLater, likeN, liked, logged, mosHasRev, myReview, revSong, shN, songReviews, tileN, useStore, type Review } from '@/lib/store';
+import { F } from '@/lib/theme';
+import { toast } from '@/lib/toast';
+import { UI, lockPager, nav, useUI } from '@/lib/ui';
+import { artAt, numS, rnum } from '@/lib/util';
 
-// Listen, as in the home-screen app: swipe up through tiles. Each cover fills the screen and glows while its preview plays
-// (the 15 seconds its reviewer picked, or the whole 30); a tap pauses it. Who logged it and their stars sit at the top, the
-// song's name above the cover and the review under it; the ear just off the cover's top-right corner drops your apps in a line
-// under it; like, comment and share run down the cover's right, listen later and tile down its left; 15s / 30s is top right.
+// Listen, as in the home-screen app: swipe up through tiles. Each cover fills the screen and glows while its preview plays (the
+// 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it and their stars sit at the
+// top, the song's name above the cover and the review under it; the ear just off the cover's top-right corner drops your apps in a
+// line under it; like, comment and share run down the cover's right, listen later and tile down its left; the i turns the cover over
+// to show the rating graph and the details; 15s / 30s is top right. The tiles come from Home (with its filters), or your mosaic.
 
-// the masked view's types predate React 19's; it renders the same
 const MaskedView = MaskedViewBase as unknown as ComponentType<ViewProps & { maskElement: ReactElement }>;
 
 const BG = '#050507';
-const BEAD = 33; // Listen's round glass buttons
+const BEAD = 33;
 const GAP = 5;
 const STAR = 21;
 const VIEW = { itemVisiblePercentThreshold: 60 };
-
-let LONG = false; // 15 seconds or the whole 30, kept while the app is open
+const CLIP = 15;
 
 type Note = { track: string; none: boolean };
-type Live = { id: string; has: boolean; st: number; end: number; seek: number | null; jump: number };
+type Live = { id: number; has: boolean; st: number; end: number; seek: number | null; jump: number };
+
+function windowFor(r: Review, long: boolean) {
+  const c = r.type === 'Song' && r.clip != null ? r.clip : 0;
+  return long ? { st: 0, end: 0 } : { st: c, end: c + CLIP };
+}
 
 export function ListenPage({ active }: { active: boolean }) {
   const insets = useSafeAreaInsets();
   const { width: W, height: screenH } = useWindowDimensions();
-  const focused = active;
+  useStore();
+  useUI();
   const [H, setH] = useState(0);
-  const [items, setItems] = useState<Slide[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [items, setItems] = useState<Review[] | null>(null);
   const [cur, setCur] = useState(0);
-  const [long, setLong] = useState(LONG);
-  const [held, setHeld] = useState(false); // paused with a tap
+  const [long, setLong] = useState(pvLong());
+  const [held, setHeld] = useState(false);
   const [awake, setAwake] = useState(AppState.currentState === 'active');
   const [notes, setNotes] = useState<Record<string, Note>>({});
-  const [ear, setEar] = useState<string | null>(null);
+  const [ear, setEar] = useState<number | null>(null);
+  const [info, setInfo] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<null | { kind: 'cm' | 'share'; r: Review }>(null);
   const [moved, setMoved] = useState(false);
+  const list = useRef<FlatList>(null);
 
   const player = useAudioPlayer(null, { updateInterval: 250 });
   const [progress] = useState(() => new Animated.Value(0));
   const [hint] = useState(() => new Animated.Value(1));
-  const [live] = useState<{ now: Live; want: boolean; pick?: ReturnType<typeof setTimeout> }>(() => ({
-    now: { id: '', has: false, st: 0, end: 0, seek: null, jump: 0 },
+  const [live] = useState<{ now: Live; want: boolean; pick?: ReturnType<typeof setTimeout>; dw: { r?: Review; t: number; hid: number; hs: number } }>(() => ({
+    now: { id: -1, has: false, st: 0, end: 0, seek: null, jump: 0 },
     want: false,
+    dw: { t: 0, hid: 0, hs: 0 },
   }));
 
-  // the cover's size, as on the site: up to 400px, never crowding the buttons either side, and no taller than about a quarter
-  // of the screen twice over
+  // the cover's size: up to 400 across, never crowding the buttons either side
   const cw = Math.round(2 * Math.min(200, W / 2 - 66, screenH * 0.23));
 
-  // previews play even with the ringer switch on silent, and take over from music playing in other apps
   useEffect(() => {
     setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'doNotMix' }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => setAwake(st === 'active'));
+    const sub = AppState.addEventListener('change', (st) => {
+      setAwake(st === 'active');
+      // time with the app in the background doesn't count towards how long you stayed
+      const d = live.dw;
+      if (st !== 'active') d.hs = Date.now();
+      else if (d.hs) {
+        d.hid += Date.now() - d.hs;
+        d.hs = 0;
+      }
+    });
     return () => sub.remove();
-  }, []);
+  }, [live]);
 
-  const load = useCallback(async () => {
-    try {
-      setError(null);
-      const list = await loadListen();
-      prefetchPreviews(list);
-      setItems(list);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
-    }
-  }, []);
-
+  // opening Listen: fill it afresh (a new order each time), from Home or from your mosaic
+  const dwEnd = useCallback(() => {
+    const d = live.dw;
+    if (!d.r) return;
+    const now = Date.now();
+    logDwell(d.r, now - d.t - d.hid - (d.hs ? now - d.hs : 0));
+    d.r = undefined;
+  }, [live]);
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!active) {
+      dwEnd();
+      return;
+    }
+    pvStop();
+    const l = listenItems(UI.listenSrc);
+    UI.listenSrc = 'home';
+    prefetchPrev(l.map((r) => ({ ...revSong(r), tracks: r.tracks })));
+    setItems(l);
+    setCur(0);
+    setEar(null);
+    setInfo(null);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
-  // the playing slide's 15 seconds loop round; the whole 30 starts again when it ends. The bar under the cover follows along
+  // the playing slide's 15 seconds loop round; the whole 30 starts again when it ends; the bar under the cover follows along
   useEffect(() => {
     const sub = player.addListener('playbackStatusUpdate', (st: AudioStatus) => {
       const L = live.now;
@@ -141,33 +167,31 @@ export function ListenPage({ active }: { active: boolean }) {
       }
       const t = st.currentTime;
       const p = L.end ? (t - L.st) / (L.end - L.st) : st.duration > 0 ? t / st.duration : 0;
-      Animated.timing(progress, {
-        toValue: Math.max(0, Math.min(1, p)),
-        duration: 250,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }).start();
+      Animated.timing(progress, { toValue: Math.max(0, Math.min(1, p)), duration: 250, easing: Easing.linear, useNativeDriver: true }).start();
     });
     return () => sub.remove();
   }, [player, progress, live]);
 
   // settling on a slide: stop the last one, look up this one's preview, and play it (from the reviewer's chosen part)
   useEffect(() => {
-    const s = items?.[cur];
-    if (!s) return;
+    const r = items?.[cur];
+    if (!r || !active) return;
     let gone = false;
-    const L: Live = { id: s.id, has: false, st: 0, end: 0, seek: null, jump: 0 };
+    const L: Live = { id: r.id, has: false, st: 0, end: 0, seek: null, jump: 0 };
     live.now = L;
     player.pause();
     progress.setValue(0);
     setHeld(false);
     setEar(null);
-    const seen = setTimeout(() => markSeen(s), 1200);
-    previewFor(s).then((p) => {
+    setInfo(null);
+    dwEnd();
+    live.dw = { r, t: Date.now(), hid: 0, hs: 0 };
+    const seen = setTimeout(() => markSeen(r), 1200);
+    prevFor({ ...revSong(r), tracks: r.tracks }).then((p) => {
       if (gone) return;
-      setNotes((m) => ({ ...m, [s.id]: { track: s.type === 'Album' ? p.track : '', none: !p.url } }));
+      setNotes((m) => ({ ...m, [r.id]: { track: r.type === 'Album' ? p.track : '', none: !p.url } }));
       if (!p.url) return;
-      const w = windowFor(s, LONG);
+      const w = windowFor(r, pvLong());
       L.st = w.st;
       L.end = w.end;
       L.seek = w.st > 0 ? w.st : null;
@@ -176,25 +200,35 @@ export function ListenPage({ active }: { active: boolean }) {
       if (L.seek == null && live.want) player.play();
     });
     const next = items[cur + 1];
-    if (next) previewFor(next);
+    if (next) prevFor({ ...revSong(next), tracks: next.tracks });
     return () => {
       gone = true;
       clearTimeout(seen);
     };
-  }, [items, cur, player, progress, live]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, cur, active]);
 
-  // only plays while Listen is on screen, the app is open and it hasn't been paused with a tap
+  // only plays while Listen is showing, the app is open, and it hasn't been paused with a tap
   useEffect(() => {
-    live.want = focused && awake && !held;
+    live.want = active && awake && !held && !sheet;
     const L = live.now;
     if (!L.has) return;
     if (!live.want) player.pause();
     else if (L.seek == null) player.play();
-  }, [focused, awake, held, player, live]);
+  }, [active, awake, held, sheet, player, live]);
 
   useEffect(() => {
     if (moved) Animated.timing(hint, { toValue: 0, duration: 500, useNativeDriver: true }).start();
   }, [moved, hint]);
+
+  // the swipe between pages holds off while a cover is turned over or the ear's apps are out
+  useEffect(() => {
+    const on = info != null || ear != null;
+    if (on) lockPager(true);
+    return () => {
+      if (on) lockPager(false);
+    };
+  }, [info, ear]);
 
   const onViewable = useCallback(
     ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
@@ -210,28 +244,50 @@ export function ListenPage({ active }: { active: boolean }) {
     [live],
   );
 
-  // a tap on the slide pauses or plays it (and folds the ear's apps away if they're out)
+  // a tap on the slide pauses or plays it (and puts away the apps or the details); a double tap likes, with a heart where you tapped
+  const tap = useRef({ t: 0, tm: null as ReturnType<typeof setTimeout> | null });
+  const [heart, setHeart] = useState<{ x: number; y: number; k: number } | null>(null);
   const onTap = useCallback(
-    (i: number) => {
+    (i: number, e: GestureResponderEvent) => {
       if (i !== cur) return;
-      if (ear) {
-        setEar(null);
+      const now = Date.now(),
+        x = e.nativeEvent.pageX,
+        y = e.nativeEvent.pageY;
+      const r = items?.[i];
+      if (now - tap.current.t < 280) {
+        if (tap.current.tm) clearTimeout(tap.current.tm);
+        tap.current.t = 0;
+        if (r && S.social) {
+          api.toggleLike(r.id, 'on');
+          setHeart({ x, y, k: now });
+        }
         return;
       }
-      if (live.now.has) setHeld((h) => !h);
+      tap.current.t = now;
+      tap.current.tm = setTimeout(() => {
+        if (ear != null) {
+          setEar(null);
+          return;
+        }
+        if (info != null) {
+          setInfo(null);
+          return;
+        }
+        if (live.now.has) setHeld((h) => !h);
+      }, 280);
     },
-    [cur, ear, live],
+    [cur, ear, info, live, items],
   );
 
-  const onEar = useCallback((id: string) => setEar((e) => (e === id ? null : id)), []);
-
   const flipLength = useCallback(() => {
-    LONG = !LONG;
-    setLong(LONG);
-    const s = items?.[cur];
+    const on = !pvLong();
+    setPvLong(on);
+    setLong(on);
+    toast(on ? 'Previews play the whole 30 seconds' : 'Previews play 15 seconds');
+    const r = items?.[cur];
     const L = live.now;
-    if (!s || L.id !== s.id || !L.has) return;
-    const w = windowFor(s, LONG);
+    if (!r || L.id !== r.id || !L.has) return;
+    const w = windowFor(r, on);
     L.st = w.st;
     L.end = w.end;
     if (L.seek != null) {
@@ -242,21 +298,14 @@ export function ListenPage({ active }: { active: boolean }) {
     if (w.end && (t < w.st || t >= w.end)) player.seekTo(w.st).catch(() => {});
   }, [items, cur, player, live]);
 
-  const top = insets.top + 60;
+  const top = insets.top + 50;
   const bottom = Math.max(8, insets.bottom - 10) + BAR_H + 8;
 
   return (
     <View style={s.page} onLayout={(e) => setH(Math.round(e.nativeEvent.layout.height))}>
-      {error ? (
+      {items === null || !H ? (
         <View style={s.middle}>
-          <Text style={s.noteText}>Couldn't load Listen. {error}</Text>
-          <Pressable onPress={load} style={s.retry} accessibilityRole="button">
-            <Text style={s.retryText}>Try again</Text>
-          </Pressable>
-        </View>
-      ) : items === null || !H ? (
-        <View style={s.middle}>
-          <ActivityIndicator color={C.ink} />
+          <ActivityIndicator color="#fff" />
         </View>
       ) : !items.length ? (
         <View style={s.middle}>
@@ -264,11 +313,12 @@ export function ListenPage({ active }: { active: boolean }) {
         </View>
       ) : (
         <FlatList
+          ref={list}
           data={items}
-          keyExtractor={(r) => r.id}
+          keyExtractor={(r) => String(r.id)}
           renderItem={({ item, index }) => (
             <SlideView
-              s={item}
+              r={item}
               i={index}
               W={W}
               H={H}
@@ -280,11 +330,14 @@ export function ListenPage({ active }: { active: boolean }) {
               progress={index === cur ? progress : null}
               note={notes[item.id]}
               earOpen={ear === item.id}
+              infoOpen={info === item.id}
               onTap={onTap}
-              onEar={onEar}
+              onEar={(id) => setEar((e) => (e === id ? null : id))}
+              onInfo={(id) => setInfo((x) => (x === id ? null : id))}
+              onSheet={(kind, r) => setSheet({ kind, r })}
             />
           )}
-          extraData={`${cur}|${held}|${ear}|${Object.keys(notes).length}|${cw}`}
+          extraData={`${cur}|${held}|${ear}|${info}|${Object.keys(notes).length}|${cw}|${S.mut}`}
           getItemLayout={(_, index) => ({ length: H, offset: H * index, index })}
           pagingEnabled
           decelerationRate="fast"
@@ -297,19 +350,15 @@ export function ListenPage({ active }: { active: boolean }) {
           removeClippedSubviews
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustContentInsets={false}
+          scrollEnabled={info == null}
         />
       )}
 
       {items?.length ? (
         <>
-          <View style={[s.lenWrap, { top: insets.top + 18 }]}>
-            <Pressable
-              onPress={flipLength}
-              accessibilityRole="button"
-              accessibilityLabel="Preview length"
-              accessibilityState={{ selected: long }}
-              hitSlop={6}>
-              <Glass style={[s.len, long && s.lenOn]} tint={long ? 'rgba(255,99,173,0.38)' : undefined}>
+          <View style={[s.lenWrap, { top: insets.top + 12 }]}>
+            <Pressable onPress={flipLength} accessibilityRole="button" accessibilityLabel="Preview length" accessibilityState={{ selected: long }} hitSlop={6}>
+              <Glass style={s.len} tint={long ? 'rgba(255,99,173,0.38)' : undefined}>
                 <Text style={s.lenText}>{long ? '30s' : '15s'}</Text>
               </Glass>
             </Pressable>
@@ -319,12 +368,14 @@ export function ListenPage({ active }: { active: boolean }) {
           </Animated.Text>
         </>
       ) : null}
+      {heart ? <Heart key={heart.k} x={heart.x} y={heart.y} onDone={() => setHeart(null)} /> : null}
+      {sheet ? <Sheet kind={sheet.kind} r={sheet.r} onClose={() => setSheet(null)} /> : null}
     </View>
   );
 }
 
 type SlideProps = {
-  s: Slide;
+  r: Review;
   i: number;
   W: number;
   H: number;
@@ -336,51 +387,33 @@ type SlideProps = {
   progress: Animated.Value | null;
   note?: Note;
   earOpen: boolean;
-  onTap: (i: number) => void;
-  onEar: (id: string) => void;
+  infoOpen: boolean;
+  onTap: (i: number, e: GestureResponderEvent) => void;
+  onEar: (id: number) => void;
+  onInfo: (id: number) => void;
+  onSheet: (kind: 'cm' | 'share', r: Review) => void;
 };
 
-const SlideView = memo(function SlideView({
-  s: r,
-  i,
-  W,
-  H,
-  cw,
-  top,
-  bottom,
-  active,
-  held,
-  progress,
-  note,
-  earOpen,
-  onTap,
-  onEar,
-}: SlideProps) {
+const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active, held, progress, note, earOpen, infoOpen, onTap, onEar, onInfo, onSheet }: SlideProps) {
+  useStore();
   const gl = glowOf(r.rating);
-  const gh = 3 * BEAD + 2 * GAP; // like, comment, share
-  const glh = 2 * BEAD + GAP; // listen later, tile
+  const gh = 3 * BEAD + 2 * GAP;
+  const glh = 3 * BEAD + 2 * GAP;
+  const song = revSong(r);
+  const mine = myReview(song);
+  const an = r.user === ANON;
   return (
-    <Pressable
-      onPress={() => onTap(i)}
-      style={{ width: W, height: H, overflow: 'hidden', backgroundColor: BG }}
-      accessibilityLabel={`${r.title} by ${r.artist}`}
-      accessibilityHint={held ? 'Plays the preview' : 'Pauses the preview'}>
-      {/* the artwork's blur fills the screen behind, a little brighter the higher the stars */}
-      <Image
-        source={{ uri: artAt(r.art, 100) }}
-        style={[StyleSheet.absoluteFill, { opacity: 0.62 + 0.2 * gl, transform: [{ scale: 1.12 }] }]}
-        contentFit="cover"
-        blurRadius={40}
-      />
+    <Pressable onPress={(e) => onTap(i, e)} style={{ width: W, height: H, overflow: 'hidden', backgroundColor: BG }} accessibilityLabel={`${r.title} by ${r.artist}`} accessibilityHint={held ? 'Plays the preview' : 'Pauses the preview'}>
+      <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.62 + 0.2 * gl, transform: [{ scale: 1.12 }] }]} contentFit="cover" blurRadius={40} />
       <Shade W={W} H={H} />
 
       <View style={[s.inner, { paddingTop: top, paddingBottom: bottom }]}>
-        <View style={s.by}>
-          <Avatar author={r.author} />
+        <Pressable style={s.by} onPress={() => !an && nav.user(r.user, S.user)} disabled={an}>
+          <Avatar a={an ? null : acct(r.user)} size={22} />
           <Text style={s.byName} numberOfLines={1}>
-            {r.author ? r.author.name : 'Anonymous'}
+            {an ? 'Anonymous' : r.user}
           </Text>
-        </View>
+        </Pressable>
 
         <View style={s.rate} accessibilityLabel={`Rated ${r.rating.toFixed(1)} out of 5`}>
           <View style={s.rateSide} />
@@ -390,7 +423,7 @@ const SlideView = memo(function SlideView({
           </View>
         </View>
 
-        <Text style={s.title} numberOfLines={2}>
+        <Text style={s.title} numberOfLines={2} onPress={() => nav.song(song)} suppressHighlighting>
           {r.title}
         </Text>
         <Text style={s.artist} numberOfLines={1}>
@@ -401,20 +434,31 @@ const SlideView = memo(function SlideView({
         <View style={[s.coverRow, { height: cw }]}>
           <View style={s.gutter}>
             <View style={[s.colLeft, { top: cw - glh }]}>
-              <Act icon="bookmark" label="Listen later" />
-              <Act icon="square.grid.2x2" label="Tile" />
+              <Bead label={infoOpen ? 'Hide the details' : 'Details'} on={infoOpen} onPress={() => onInfo(r.id)}>
+                <SymbolView name="info" size={15} weight="medium" tintColor="#fff" />
+              </Bead>
+              {S.laterOK && !logged(song) ? (
+                <Act icon={inLater(song) ? 'bookmark.fill' : 'bookmark'} label={inLater(song) ? 'Remove from listen later' : 'Listen later'} onPress={() => api.toggleLater(song)} />
+              ) : (
+                <View style={{ width: BEAD, height: BEAD }} />
+              )}
+              {S.user && S.mosOK ? (
+                <Act icon="square.grid.2x2" on={mosHasRev(r.id)} label={mosHasRev(r.id) ? 'Tiled: take this review out of your mosaic' : 'Tile this review'} count={tileN(r.id)} onPress={() => api.tileToggle(song, r.id)} />
+              ) : null}
             </View>
           </View>
 
           <View style={{ width: cw, height: cw }}>
             <Glow art={r.art} cw={cw} gl={gl} breathe={active && !held} />
-            <Image
-              source={{ uri: artAt(r.art, 600) }}
-              style={[s.cover, { width: cw, height: cw }]}
-              contentFit="cover"
-              transition={160}
+            <Flip
+              on={infoOpen}
+              onChange={() => onInfo(r.id)}
+              radius={10}
+              style={{ width: cw, height: cw }}
+              front={<Image source={{ uri: artAt(r.art, 600) }} style={[s.cover, { width: cw, height: cw }]} contentFit="cover" transition={160} />}
+              back={infoOpen ? <Back r={r} cw={cw} /> : <View style={{ flex: 1, backgroundColor: '#141218' }} />}
             />
-            {held ? (
+            {held && !infoOpen ? (
               <View style={s.paused} pointerEvents="none">
                 <View style={s.playDot}>
                   <SymbolView name="play.fill" size={26} tintColor="#fff" />
@@ -424,32 +468,38 @@ const SlideView = memo(function SlideView({
           </View>
 
           <View style={s.gutter}>
-            <View
-              style={[s.colRight, { top: cw - gh, opacity: earOpen ? 0 : 1 }]}
-              pointerEvents={earOpen ? 'none' : 'auto'}>
-              <Act icon="heart" label="Like" count={r.likes} />
-              <Act icon="bubble.right" label="Comments" count={r.comments} />
-              <Act icon="paperplane" label="Share" count={r.shares} />
+            <View style={[s.colRight, { top: cw - gh, opacity: earOpen ? 0 : 1 }]} pointerEvents={earOpen ? 'none' : 'auto'}>
+              {S.social ? (
+                <>
+                  <Act icon={liked(r.id) ? 'heart.fill' : 'heart'} pink={liked(r.id)} label="Like" count={likeN(r.id)} onPress={() => api.toggleLike(r.id)} />
+                  <Act icon="bubble.right" label="Comments" count={cmN(r.id)} onPress={() => onSheet('cm', r)} />
+                </>
+              ) : null}
+              <Act icon="paperplane" label="Share" count={shN(r.id)} onPress={() => onSheet('share', r)} />
             </View>
             <Ear r={r} open={earOpen} onPress={() => onEar(r.id)} />
           </View>
         </View>
 
         <View style={[s.bar, { width: cw }]}>
-          {progress ? (
-            <Animated.View
-              style={[
-                s.barFill,
-                { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-cw, 0] }) }] },
-              ]}
-            />
+          {progress ? <Animated.View style={[s.barFill, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-cw, 0] }) }] }]} /> : null}
+        </View>
+
+        {/* Logged or Not logged, with the pencil to edit your review */}
+        <View style={s.logged}>
+          <View style={[s.dot, { backgroundColor: mine ? '#ff63ad' : '#55545c' }]} />
+          <Text style={s.loggedT}>{mine ? 'Logged' : 'Not logged'}</Text>
+          {mine ? (
+            <Pressable onPress={() => nav.log({ id: mine.id })} hitSlop={8} accessibilityLabel="Edit your review">
+              <SymbolView name="pencil" size={13} weight="light" tintColor="#fff" />
+            </Pressable>
           ) : null}
         </View>
 
-        {r.body ? (
-          <Text style={[s.quote, { width: Math.min(440, W - 40) }]} numberOfLines={3}>
-            “{r.body}”
-          </Text>
+        {r.text ? (
+          <View style={{ width: Math.min(440, W - 40), marginTop: 10 }}>
+            <ReviewWords text={'“' + r.text + '”'} rename={r.rename} style={s.quote} lines={3} />
+          </View>
         ) : null}
         {note?.track ? <Text style={s.small}>Playing “{note.track}”</Text> : null}
         {note?.none ? <Text style={s.small}>No preview for this one</Text> : null}
@@ -457,6 +507,88 @@ const SlideView = memo(function SlideView({
     </Pressable>
   );
 });
+
+// the back of Listen's cover: the same rating graph as a song's page, sized to the cover, then the details
+function Back({ r, cw }: { r: Review; cw: number }) {
+  const s0 = revSong(r);
+  const o = useInfo(s0) || {};
+  const rs = songReviews(s0);
+  const rows: [string, string, boolean][] =
+    r.type === 'Album'
+      ? [
+          ['Released', fmtRel(o), !!o.busy],
+          ['From', o.loc || '', !!o.locBusy],
+        ]
+      : [
+          ['Album', o.album || '', !!o.busy],
+          ['Released', fmtRel(o), !!o.busy],
+          ['From', o.loc || '', !!o.locBusy],
+          ['Length', fmtLen(o.ms), !!o.busy],
+          ['BPM', o.bpm ? String(o.bpm) : '', !!o.busy || !!o.bpmBusy],
+        ];
+  const avg = rs.length ? rs.reduce((a, x) => a + rnum(x.rating), 0) / rs.length : 0;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#141218' }}>
+      <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} blurRadius={24} />
+      <View style={{ flex: 1, padding: 12, justifyContent: 'center' }}>
+        <Text style={s.backH}>
+          {avg ? avg.toFixed(2) : '–'} <Text style={s.backS}>avg of {rs.length}</Text>
+        </Text>
+        <RatingCurve rs={rs} height={Math.round(cw * 0.3)} ink="#fff" lock />
+        {rows.map(([k, v, w]) => (
+          <View key={k} style={{ flexDirection: 'row', gap: 6, marginTop: 3 }}>
+            <Text style={s.backK}>{k}</Text>
+            <Text style={[s.backV, !v && { opacity: 0.5 }]} numberOfLines={1}>
+              {v || (w ? '…' : '—')}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// comments and the share tray, in a sheet over Listen
+function Sheet({ kind, r, onClose }: { kind: 'cm' | 'share'; r: Review; onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  useStore();
+  return (
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
+      <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
+        <View style={s.sheetHead}>
+          <Text style={s.sheetH}>{kind === 'cm' ? 'Comments' : 'Share'}</Text>
+          <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
+            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 24 }}>×</Text>
+          </Pressable>
+        </View>
+        <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
+          {kind === 'cm' ? (cmN(r.id) || S.user ? <Comments r={r} /> : null) : <ShareTray r={r} />}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+function Heart({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
+  const [a] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(a, { toValue: 1, duration: 750, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(onDone);
+  }, [a, onDone]);
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: x - 40,
+        top: y - 40,
+        opacity: a.interpolate({ inputRange: [0, 0.2, 0.75, 1], outputRange: [0, 1, 1, 0] }),
+        transform: [{ scale: a.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0.4, 1.15, 1.3] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, -30] }) }],
+      }}>
+      <SymbolView name="heart.fill" size={80} tintColor="#ff63ad" />
+    </Animated.View>
+  );
+}
 
 // darker towards the edges and the bottom, so the words and the cover stand out from the blur
 function Shade({ W, H }: { W: number; H: number }) {
@@ -471,22 +603,16 @@ function Shade({ W, H }: { W: number; H: number }) {
         </Defs>
         <Rect x="0" y="0" width={W} height={H} fill="url(#shade)" />
       </Svg>
-      <LinearGradient
-        colors={['rgba(5,5,7,0.15)', 'rgba(5,5,7,0.5)']}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
+      <LinearGradient colors={['rgba(5,5,7,0.15)', 'rgba(5,5,7,0.5)']} style={StyleSheet.absoluteFill} pointerEvents="none" />
     </>
   );
 }
 
-// the cover's glow: its own artwork, blurred and spread past every edge, fading out softly; wider and brighter the higher the
-// stars, and breathing gently while it plays
+// the cover's glow: its own artwork, blurred and spread past every edge; wider and brighter the higher the stars, breathing while it plays
 function Glow({ art, cw, gl, breathe }: { art: string; cw: number; gl: number; breathe: boolean }) {
   const [scale] = useState(() => new Animated.Value(1));
   const pad = Math.round(cw * (0.26 + 0.12 * gl));
   const size = cw + 2 * pad;
-
   useEffect(() => {
     if (!breathe) {
       scale.stopAnimation();
@@ -502,11 +628,8 @@ function Glow({ art, cw, gl, breathe }: { art: string; cw: number; gl: number; b
     loop.start();
     return () => loop.stop();
   }, [breathe, scale]);
-
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={{ position: 'absolute', left: -pad, top: -pad, width: size, height: size, transform: [{ scale }] }}>
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -pad, top: -pad, width: size, height: size, transform: [{ scale }] }}>
       <MaskedView
         style={StyleSheet.absoluteFill}
         maskElement={
@@ -520,18 +643,13 @@ function Glow({ art, cw, gl, breathe }: { art: string; cw: number; gl: number; b
             <Rect x="0" y="0" width={size} height={size} fill="url(#glow)" />
           </Svg>
         }>
-        <Image
-          source={{ uri: artAt(art, 100) }}
-          style={[StyleSheet.absoluteFill, { opacity: 0.95 }]}
-          contentFit="cover"
-          blurRadius={28 * (1 + 0.35 * gl)}
-        />
+        <Image source={{ uri: artAt(art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.95 }]} contentFit="cover" blurRadius={28 * (1 + 0.35 * gl)} />
       </MaskedView>
     </Animated.View>
   );
 }
 
-// five stars rising gently towards the middle one, filled to the exact rating; the number hangs off to their right
+// five stars rising gently towards the middle one, filled to the exact rating
 function ArcStars({ value }: { value: number }) {
   return (
     <View style={s.stars}>
@@ -552,19 +670,9 @@ function ArcStars({ value }: { value: number }) {
   );
 }
 
-function Avatar({ author }: { author: Slide['author'] }) {
-  if (author?.pic) return <Image source={{ uri: author.pic }} style={s.avatar} />;
-  return (
-    <View style={[s.avatar, s.noAvatar]}>
-      <SymbolView name="person.fill" size={12} tintColor="rgba(255,255,255,0.75)" />
-    </View>
-  );
-}
-
 // a round button of glass (real iOS glass on iOS 26 and later): see-through, with a thin icon
 function Glass({ children, style, tint }: { children: ReactNode; style?: any; tint?: string }) {
-  const glass = isLiquidGlassAvailable();
-  if (glass) {
+  if (isLiquidGlassAvailable()) {
     return (
       <GlassView glassEffectStyle="clear" isInteractive tintColor={tint} style={style}>
         {children}
@@ -573,7 +681,6 @@ function Glass({ children, style, tint }: { children: ReactNode; style?: any; ti
   }
   return <View style={[s.flat, style, tint ? { backgroundColor: tint } : null]}>{children}</View>;
 }
-
 function Bead({ label, children, onPress, on = false }: { label: string; children: ReactNode; onPress?: () => void; on?: boolean }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={3}>
@@ -583,14 +690,13 @@ function Bead({ label, children, onPress, on = false }: { label: string; childre
     </Pressable>
   );
 }
-
 // like, comment, share, listen later and tile, with their counts on a little white pill at the corner
-function Act({ icon, label, count }: { icon: SymbolViewProps['name']; label: string; count?: number }) {
-  const n = count ? countText(count) : '';
+function Act({ icon, label, count, onPress, on, pink }: { icon: SymbolViewProps['name']; label: string; count?: number; onPress: () => void; on?: boolean; pink?: boolean }) {
+  const n = count ? numS(count) : '';
   return (
     <View>
-      <Bead label={n ? `${label}: ${n}` : label}>
-        <SymbolView name={icon} size={17} weight="regular" tintColor="#fff" />
+      <Bead label={n ? `${label}: ${n}` : label} onPress={onPress} on={on}>
+        <SymbolView name={icon} size={17} weight="regular" tintColor={pink || on ? '#ff63ad' : '#fff'} />
       </Bead>
       {n ? (
         <View style={s.badge} pointerEvents="none">
@@ -601,59 +707,31 @@ function Act({ icon, label, count }: { icon: SymbolViewProps['name']; label: str
   );
 }
 
-// the ear: a tap drops your apps in a line straight down under it; a tap on one opens the song there
-function Ear({ r, open, onPress }: { r: Slide; open: boolean; onPress: () => void }) {
+// the ear: a tap drops your apps (or the big three, if you haven't picked any) in a line straight down under it
+function Ear({ r, open, onPress }: { r: Review; open: boolean; onPress: () => void }) {
+  const ids = S.platOK && S.plats.length ? S.plats : BIG3;
   return (
     <View style={s.ear}>
       <Bead label={open ? 'Hide your apps' : 'Listen on your apps'} onPress={onPress} on={open}>
         <View style={s.earIn}>
           <SymbolView name="ear" size={17} weight="regular" tintColor="#fff" />
-          <SymbolView
-            name="chevron.down"
-            size={7}
-            weight="bold"
-            tintColor="#fff"
-            style={open ? { transform: [{ rotate: '180deg' }] } : undefined}
-          />
+          <SymbolView name="chevron.down" size={7} weight="bold" tintColor="#fff" style={open ? { transform: [{ rotate: '180deg' }] } : undefined} />
         </View>
       </Bead>
-      {open ? APPS.map((a, i) => <AppBead key={a.id} app={a} i={i} r={r} />) : null}
+      {open ? ids.map((id, i) => <AppBead key={id} id={id} i={i} r={r} />) : null}
     </View>
   );
 }
-
-function AppBead({ app, i, r }: { app: App; i: number; r: Slide }) {
+function AppBead({ id, i, r }: { id: string; i: number; r: Review }) {
   const [t] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(t, {
-      toValue: 1,
-      duration: 450,
-      delay: i * 45,
-      easing: Easing.bezier(0.2, 0.7, 0.2, 1),
-      useNativeDriver: true,
-    }).start();
+    Animated.timing(t, { toValue: 1, duration: 450, delay: i * 45, easing: Easing.bezier(0.2, 0.7, 0.2, 1), useNativeDriver: true }).start();
   }, [t, i]);
   const y = 41 + i * 40;
   return (
-    <Animated.View
-      style={[
-        s.app,
-        {
-          opacity: t,
-          transform: [
-            { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, y] }) },
-            { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) },
-          ],
-        },
-      ]}>
-      <Pressable
-        onPress={() => Linking.openURL(appUrl(app.id, r)).catch(() => {})}
-        accessibilityRole="link"
-        accessibilityLabel={`Listen on ${app.name}`}
-        style={s.appHit}>
-        <Svg width={15} height={15} viewBox="0 0 24 24">
-          <Path d={app.d} fill={app.color} />
-        </Svg>
+    <Animated.View style={[s.app, { opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, y] }) }, { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
+      <Pressable onPress={() => Linking.openURL(platUrl(id, r)).catch(() => {})} accessibilityRole="link" accessibilityLabel={`Listen on ${id}`} style={s.appHit}>
+        <PlatLogo id={id} size={15} color={id === 'tidal' ? '#fff' : undefined} />
       </Pressable>
     </Animated.View>
   );
@@ -662,120 +740,49 @@ function AppBead({ app, i, r }: { app: App; i: number; r: Slide }) {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: BG },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30, gap: 14 },
-  noteText: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: C.soft, textAlign: 'center' },
-  retry: {
-    paddingHorizontal: 16,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: C.line,
-    justifyContent: 'center',
-  },
-  retryText: { fontFamily: F.semibold, fontSize: 13, color: C.ink },
-
+  noteText: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.72)', textAlign: 'center' },
   inner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   by: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '80%' },
   byName: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
-  avatar: { width: 22, height: 22, borderRadius: 11 },
-  noAvatar: { backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-
   rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: 10 },
   rateSide: { flex: 1, alignItems: 'flex-start' },
   rateNum: { fontFamily: F.bold, fontSize: 21, color: '#fff', marginLeft: 18 },
   stars: { flexDirection: 'row', gap: 15, paddingTop: 7, alignItems: 'flex-end' },
   star: { width: STAR, height: STAR },
   starFill: { position: 'absolute', left: 0, top: 0, height: STAR, overflow: 'hidden' },
-
-  title: {
-    fontFamily: F.semibold,
-    fontSize: 22,
-    lineHeight: 27,
-    color: '#fff',
-    textAlign: 'center',
-    marginTop: 12,
-    paddingHorizontal: 24,
-  },
-  artist: {
-    fontFamily: F.regular,
-    fontSize: 15,
-    lineHeight: 20,
-    color: 'rgba(255,255,255,0.75)',
-    textAlign: 'center',
-    marginTop: 3,
-    marginBottom: 18,
-    paddingHorizontal: 24,
-  },
-
+  title: { fontFamily: F.semibold, fontSize: 22, lineHeight: 27, color: '#fff', textAlign: 'center', marginTop: 12, paddingHorizontal: 24 },
+  artist: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.75)', textAlign: 'center', marginTop: 3, marginBottom: 18, paddingHorizontal: 24 },
   coverRow: { flexDirection: 'row', alignSelf: 'stretch' },
   gutter: { flex: 1 },
-  cover: { borderRadius: 10, boxShadow: '0px 30px 60px -22px rgba(0,0,0,0.75)' },
+  cover: { borderRadius: 10 },
   paused: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   playDot: { padding: 20, borderRadius: 40, backgroundColor: 'rgba(0,0,0,0.5)' },
-
   colRight: { position: 'absolute', left: 10, gap: GAP },
   colLeft: { position: 'absolute', right: 10, gap: GAP },
-  ear: { position: 'absolute', left: 10, top: 0, width: BEAD, alignItems: 'center' },
+  ear: { position: 'absolute', left: 10, top: 0, width: BEAD, alignItems: 'center', zIndex: 5 },
   earIn: { flexDirection: 'row', alignItems: 'center', gap: 1 },
-
   bead: { width: BEAD, height: BEAD, borderRadius: BEAD / 2, alignItems: 'center', justifyContent: 'center' },
-  flat: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    boxShadow:
-      'inset 0px 1px 0px rgba(255,255,255,0.45), inset 0px -1px 0px rgba(255,255,255,0.08), inset 0px 0px 0px 0.6px rgba(255,255,255,0.22), 0px 8px 18px -10px rgba(0,0,0,0.6)',
-  },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -6,
-    minWidth: 16,
-    height: 16,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: '0px 2px 5px rgba(0,0,0,0.35)',
-  },
+  flat: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 0.6, borderColor: 'rgba(255,255,255,0.22)' },
+  badge: { position: 'absolute', top: -4, right: -6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: F.semibold, fontSize: 9.5, color: '#111' },
-
-  app: {
-    position: 'absolute',
-    top: 0,
-    left: (BEAD - 32) / 2,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#25242a',
-    borderWidth: 1,
-    borderColor: '#37353d',
-    boxShadow: '0px 4px 10px rgba(0,0,0,0.25)',
-  },
+  app: { position: 'absolute', top: 0, left: (BEAD - 32) / 2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#25242a', borderWidth: 1, borderColor: '#37353d' },
   appHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-
   bar: { height: 3, marginTop: 14, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
   barFill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#fff', borderRadius: 2 },
-
-  quote: {
-    fontFamily: F.regular,
-    fontSize: 16,
-    lineHeight: 22,
-    color: 'rgba(255,255,255,0.92)',
-    textAlign: 'center',
-    marginTop: 16,
-  },
+  logged: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  loggedT: { fontFamily: F.semibold, fontSize: 12, color: 'rgba(255,255,255,0.85)' },
+  quote: { fontFamily: F.regular, fontSize: 16, lineHeight: 22, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
   small: { fontFamily: F.regular, fontSize: 12.5, color: 'rgba(255,255,255,0.6)', marginTop: 6, textAlign: 'center' },
-
   lenWrap: { position: 'absolute', right: 16 },
   len: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  lenOn: {},
   lenText: { fontFamily: F.semibold, fontSize: 13, color: '#fff', fontVariant: ['tabular-nums'] },
-  hint: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    textAlign: 'center',
-    fontFamily: F.regular,
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.65)',
-  },
+  hint: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontFamily: F.regular, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
+  backH: { fontFamily: F.bold, fontSize: 18, color: '#fff', marginBottom: 4 },
+  backS: { fontFamily: F.regular, fontSize: 11, color: 'rgba(255,255,255,0.7)' },
+  backK: { fontFamily: F.medium, fontSize: 10.5, color: 'rgba(255,255,255,0.7)', width: 56 },
+  backV: { fontFamily: F.semibold, fontSize: 11, color: '#fff', flex: 1 },
+  sheet: { backgroundColor: '#1b1a1f', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 14 },
+  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  sheetH: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
 });

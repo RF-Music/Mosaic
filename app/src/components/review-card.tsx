@@ -284,7 +284,7 @@ function Act({ label, n, onPress, children }: { label: string; n?: number; onPre
 }
 
 // the comments under a review: read them, add yours, take yours away
-function Comments({ r }: { r: Review }) {
+export function Comments({ r }: { r: Review }) {
   const cm = S.comments[r.id] || [];
   const [txt, setTxt] = useState(S.draft[r.id] || '');
   const [busy, setBusy] = useState(false);

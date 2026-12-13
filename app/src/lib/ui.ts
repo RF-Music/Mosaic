@@ -37,6 +37,8 @@ export const UI = {
   locks: 0,
   // asks a page to scroll back to its top (Home, when you tap Home while on it)
   topKey: 0,
+  // what Listen plays next time it opens: Home's list (with its filters), or your mosaic's tiled reviews
+  listenSrc: 'home' as 'home' | 'mosaic',
 };
 
 let v = 0;

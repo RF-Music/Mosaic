@@ -1,6 +1,7 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { useSyncExternalStore } from 'react';
 
+import { kvGet, kvSet } from './kv';
 import type { SongRef } from './store';
 import { okId } from './util';
 
@@ -71,6 +72,49 @@ export function prevFor(s: PSong): Promise<Preview> {
   return p;
 }
 
+// songs with an iTunes id are looked up many at a time, so swiping fast through Listen doesn't run into Apple's limits
+export function prefetchPrev(list: PSong[]) {
+  const ids: string[] = [];
+  const by = new Map<string, PSong>();
+  for (const s of list) {
+    const id = okId(s.tid);
+    if (s.type !== 'Song' || !id || PREV.has(key(s)) || by.has(id)) continue;
+    ids.push(id);
+    by.set(id, s);
+  }
+  const some = ids.slice(0, 100);
+  if (!some.length) return;
+  const req = itunes(`https://itunes.apple.com/lookup?id=${some.join(',')}`);
+  for (const id of some) {
+    const s = by.get(id) as PSong;
+    const k = key(s);
+    PREV.set(
+      k,
+      req.then(
+        (rows): Preview | Promise<Preview> => {
+          const t = rows.find((x) => x.wrapperType === 'track' && String(x.trackId) === id);
+          if (t) return { url: okPrev(t.previewUrl), link: okLink(t.trackViewUrl), track: '' };
+          PREV.delete(k);
+          return prevFor(s);
+        },
+        () => {
+          PREV.delete(k);
+          return prevFor(s);
+        },
+      ),
+    );
+  }
+}
+
+// how long previews play: 15 seconds unless you've chosen the whole 30 (Listen's 15s / 30s switch), kept on this phone
+export function pvLong() {
+  return !!kvGet<boolean>('ln_pv30', false);
+}
+export function setPvLong(on: boolean) {
+  kvSet('ln_pv30', on);
+  PV.long = on;
+}
+
 /* ---------- the ears' player: a tap on a review's ear plays its song (the 15 seconds its reviewer picked for Listen, or the whole
    30 if you've picked that in Listen), once through; a tap again stops it. Only one plays at a time, and it stops when Listen or
    the Log page's player starts ---------- */
@@ -130,8 +174,9 @@ export async function pvToggle(k: string, s: PSong, clip?: number | null) {
     await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'doNotMix' });
   } catch {}
   if (!player) player = createAudioPlayer(null, { updateInterval: 250 });
-  const st = !PV.long && s.type === 'Song' && clip != null ? clip : 0;
-  stopAt = PV.long ? 0 : st + 15;
+  const long = pvLong();
+  const st = !long && s.type === 'Song' && clip != null ? clip : 0;
+  stopAt = long ? 0 : st + 15;
   player.replace({ uri: p.url });
   PV.busy = null;
   PV.key = k;
