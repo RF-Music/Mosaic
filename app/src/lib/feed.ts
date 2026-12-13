@@ -20,7 +20,7 @@ export function artAt(url: string, size: number) {
 }
 
 // Profile pictures are stored as small JPEGs inside the profile (the site only shows ones in this form)
-function okPic(u: unknown): u is string {
+export function okPic(u: unknown): u is string {
   return typeof u === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u);
 }
 
@@ -30,7 +30,7 @@ function num(v: unknown): number | null {
 }
 
 // a side request that fails (or isn't allowed) just leaves that part empty
-async function rowsOf(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<any[]> {
+export async function rowsOf(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<any[]> {
   try {
     const r = await q;
     return !r.error && Array.isArray(r.data) ? r.data : [];
