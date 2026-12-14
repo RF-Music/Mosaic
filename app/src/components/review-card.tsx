@@ -95,8 +95,9 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
               ) : null}
             </View>
           </View>
+          {/* the review, in the middle of the space left under the title */}
           {r.text ? (
-            <View style={{ marginTop: 10 }}>
+            <View style={st.words}>
               <ReviewWords text={r.text} rename={r.rename} style={st.body} lines={7} />
             </View>
           ) : null}
@@ -144,44 +145,61 @@ function Cover({ r }: { r: Review }) {
   );
 }
 
-// the back of a cover: how everyone rated it, and the song's details as they arrive
+// the back of a cover, laid out to fill its square: how everyone rated it big at the top, then (for a song) its album with room for
+// two lines, then the rest in a two-by-two grid; the details fill in as they arrive
 function Back({ r }: { r: Review }) {
   const s = revSong(r);
   const o = useInfo(s) || {};
   const rs = songReviews(s),
     n = rs.length,
-    av = n ? (rs.reduce((a, x) => a + rnum(x.rating), 0) / n).toFixed(2) : '';
+    av = n ? rs.reduce((a, x) => a + rnum(x.rating), 0) / n : 0;
   const w = !!o.busy;
   const pd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(okDate(r.date));
-  const rows: [SymbolViewProps['name'], string, string, boolean][] =
+  const posted = pd ? +pd[3] + ' ' + MON[+pd[2] - 1] + ' ' + pd[1] : '';
+  const facts: [SymbolViewProps['name'], string, string, boolean][] =
     r.type === 'Album'
       ? [
-          ['star', 'Avg rating', av ? av + ` (${n})` : '', false],
           ['calendar', 'Released', fmtRel(o), w],
           ['clock', 'Length', fmtTotal(o.ms), w],
           ['music.note.list', 'Tracks', o.count ? String(o.count) : '', w],
+          ['pencil.line', 'Posted', posted, false],
         ]
       : [
-          ['star', 'Avg rating', av ? av + ` (${n})` : '', false],
-          ['square.stack', 'Album', o.album || '', w],
           ['calendar', 'Released', fmtRel(o), w],
           ['clock', 'Length', fmtLen(o.ms), w],
           ['metronome', 'BPM', o.bpm ? String(o.bpm) : '', w || !!o.bpmBusy],
+          ['pencil.line', 'Posted', posted, false],
         ];
-  if (pd) rows.push(['pencil.line', 'Posted', +pd[3] + ' ' + MON[+pd[2] - 1] + ' ' + pd[1], false]);
+  const cell = ([ic, k, val, wait]: (typeof facts)[number]) => (
+    <View key={k} style={st.cell}>
+      <View style={st.cellK}>
+        <SymbolView name={ic} size={9} weight="medium" tintColor="rgba(255,255,255,0.6)" />
+        <Text style={st.backK}>{k}</Text>
+      </View>
+      <Text style={[st.backV, !val && { opacity: 0.5 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+        {val || (wait ? '…' : '—')}
+      </Text>
+    </View>
+  );
   return (
     <View style={{ flex: 1, backgroundColor: '#141218' }}>
       {okArt(r.art) ? <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} blurRadius={20} /> : null}
       <View style={st.back}>
-        {rows.map(([ic, k, val, wait]) => (
-          <View key={k} style={st.backRow}>
-            <SymbolView name={ic} size={10} weight="medium" tintColor="rgba(255,255,255,0.7)" />
-            <Text style={st.backK}>{k}</Text>
-            <Text style={[st.backV, !val && { opacity: 0.5 }]} numberOfLines={1}>
-              {val || (wait ? '…' : '—')}
+        <Text style={st.backAvg} numberOfLines={1}>
+          {av ? av.toFixed(2) : '–'} <Text style={st.backSub}>{n === 1 ? 'from 1 rating' : `avg of ${n}`}</Text>
+        </Text>
+        {r.type !== 'Album' ? (
+          <View style={st.backAlb}>
+            <SymbolView name="square.stack" size={10} weight="medium" tintColor="rgba(255,255,255,0.6)" style={{ marginTop: 2 }} />
+            <Text style={[st.backAlbT, !o.album && { opacity: 0.5 }]} numberOfLines={2}>
+              {o.album || (w ? '…' : '—')}
             </Text>
           </View>
-        ))}
+        ) : null}
+        <View style={st.grid}>
+          <View style={st.gridRow}>{facts.slice(0, 2).map(cell)}</View>
+          <View style={st.gridRow}>{facts.slice(2, 4).map(cell)}</View>
+        </View>
       </View>
     </View>
   );
@@ -355,7 +373,8 @@ const st = StyleSheet.create({
   artist: { fontFamily: F.medium, fontSize: 14.5, lineHeight: 19, color: 'rgba(255,255,255,0.88)', flexShrink: 1 },
   albTag: { flexDirection: 'row', alignItems: 'center', gap: 3, borderWidth: 0.75, borderColor: 'rgba(255,255,255,0.45)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   albT: { fontFamily: F.semibold, fontSize: 10, color: '#fff' },
-  body: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: '#fff' },
+  body: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: '#fff', textAlign: 'center' },
+  words: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 2 },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 2 },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rateNum: { fontFamily: F.bold, fontSize: 16, color: '#fff' },
@@ -363,10 +382,17 @@ const st = StyleSheet.create({
   acts: { flexDirection: 'row', alignItems: 'center' },
   act: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, minHeight: 32 },
   count: { fontFamily: F.medium, fontSize: 12.5, color: '#fff' },
-  back: { flex: 1, padding: 8, justifyContent: 'center', gap: 4 },
-  backRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  backK: { fontFamily: F.medium, fontSize: 9.5, color: 'rgba(255,255,255,0.7)', width: 52 },
-  backV: { fontFamily: F.semibold, fontSize: 10.5, color: '#fff', flex: 1 },
+  back: { flex: 1, padding: 11, justifyContent: 'space-between' },
+  backAvg: { fontFamily: F.bold, fontSize: 21, lineHeight: 25, color: '#fff' },
+  backSub: { fontFamily: F.medium, fontSize: 9.5, color: 'rgba(255,255,255,0.65)' },
+  backAlb: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
+  backAlbT: { flex: 1, fontFamily: F.semibold, fontSize: 11.5, lineHeight: 14.5, color: '#fff' },
+  grid: { gap: 8 },
+  gridRow: { flexDirection: 'row', gap: 8 },
+  cell: { flex: 1 },
+  cellK: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  backK: { fontFamily: F.medium, fontSize: 9, color: 'rgba(255,255,255,0.6)' },
+  backV: { fontFamily: F.semibold, fontSize: 12, color: '#fff', marginTop: 2 },
   trk: { marginTop: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)' },
   trkH: { fontFamily: F.semibold, fontSize: 12, color: 'rgba(255,255,255,0.75)', marginBottom: 6 },
   trkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
