@@ -54,6 +54,9 @@ function rdPath(d: number[], W: number, H: number, L: number) {
   return s;
 }
 
+// room left on the right of the graph, so a dot (or the pointer) on 5 stars isn't cut in half by the edge
+const R = 7;
+
 export function starLab(v: number) {
   return (v % 1 ? v.toFixed(1) : String(v)) + '★';
 }
@@ -111,13 +114,17 @@ export function RatingCurve({
     }
     return i;
   };
-  const at = (x: number) => Math.min(50, Math.max(1, Math.round(((x - L) / Math.max(1, W - L)) * 50)));
+  // the 5 stars' end of the graph, short of the right edge
+  const X1 = W - R;
+  const xOf = (v: number) => L + (v / 5) * (X1 - L);
+  const at = (x: number) => Math.min(50, Math.max(1, Math.round(((x - L) / Math.max(1, X1 - L)) * 50)));
   const pan = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
+        // in Listen a swipe up that starts on the graph goes to the next song instead
+        onPanResponderTerminationRequest: () => !!lock,
         onPanResponderGrant: (e) => {
           if (lock) lockPager(true);
           setTouch(true);
@@ -139,8 +146,8 @@ export function RatingCurve({
     [W, pc, sel, onPick, lock],
   );
 
-  const line = W ? rdPath(d, W, H, L) : '';
-  const px = cur != null ? L + (cur / 50) * (W - L) : 0;
+  const line = W ? rdPath(d, X1, H, L) : '';
+  const px = cur != null ? xOf(cur / 10) : 0;
   const k = cur != null ? cnt(cur) : 0;
   const py = cur != null ? (k ? H - 2 - (k / ax.top) * (H - 9) : H - 2 - d[cur] * (H - 9)) : 0;
   const lab = cur != null ? (cur / 10).toFixed(1) + '★ · ' + (k ? pl(k, 'review') : 'none') : '';
@@ -154,7 +161,7 @@ export function RatingCurve({
               <Stop offset="0" stopColor="#ff63ad" stopOpacity={0.4} />
               <Stop offset="1" stopColor="#8b6cff" stopOpacity={0.02} />
             </LinearGradient>
-            <LinearGradient id="rdl" x1={L} y1="0" x2={W} y2="0" gradientUnits="userSpaceOnUse">
+            <LinearGradient id="rdl" x1={L} y1="0" x2={X1} y2="0" gradientUnits="userSpaceOnUse">
               <Stop offset="0" stopColor="#ff63ad" />
               <Stop offset="1" stopColor="#8b6cff" />
             </LinearGradient>
@@ -163,7 +170,7 @@ export function RatingCurve({
             const y = H - 2 - (v / ax.top) * (H - 9);
             return (
               <G key={v}>
-                {v ? <Line x1={L} x2={W} y1={y} y2={y} stroke={faint + '0.08)'} strokeWidth={1} /> : null}
+                {v ? <Line x1={L} x2={X1} y1={y} y2={y} stroke={faint + '0.08)'} strokeWidth={1} /> : null}
                 <Line x1={L - 3} x2={L} y1={y} y2={y} stroke={faint + '0.4)'} strokeWidth={1} />
                 <SvgText x={L - 6} y={y + 3} fontSize={8} fill={faint + '0.6)'} textAnchor="end">
                   {v}
@@ -172,16 +179,16 @@ export function RatingCurve({
             );
           })}
           <Line x1={L} x2={L} y1={2} y2={H - 2} stroke={faint + '0.35)'} strokeWidth={1} />
-          <Line x1={L} x2={W} y1={H - 2} y2={H - 2} stroke={faint + '0.35)'} strokeWidth={1} />
+          <Line x1={L} x2={X1} y1={H - 2} y2={H - 2} stroke={faint + '0.35)'} strokeWidth={1} />
           {[1, 2, 3, 4, 5].map((v) => {
-            const x = L + (v / 5) * (W - L);
+            const x = xOf(v);
             return <Line key={v} x1={x} x2={x} y1={H - 2} y2={H + 2} stroke={faint + '0.4)'} strokeWidth={1} />;
           })}
-          <Path d={line + ` L${W} ${H - 2} L${L} ${H - 2} Z`} fill="url(#rdg)" />
+          <Path d={line + ` L${X1} ${H - 2} L${L} ${H - 2} Z`} fill="url(#rdg)" />
           {avg > 0 ? (
             <>
-              <Line x1={L + (avg / 5) * (W - L)} x2={L + (avg / 5) * (W - L)} y1={H - 2} y2={2} stroke={faint + '0.45)'} strokeWidth={1} strokeDasharray="2,3" />
-              <SvgText x={L + (avg / 5) * (W - L) + (avg > 4.4 ? -4 : 4)} y={9} fontSize={8} fill={faint + '0.65)'} textAnchor={avg > 4.4 ? 'end' : 'start'}>
+              <Line x1={xOf(avg)} x2={xOf(avg)} y1={H - 2} y2={2} stroke={faint + '0.45)'} strokeWidth={1} strokeDasharray="2,3" />
+              <SvgText x={xOf(avg) + (avg > 4.4 ? -4 : 4)} y={9} fontSize={8} fill={faint + '0.65)'} textAnchor={avg > 4.4 ? 'end' : 'start'}>
                 avg
               </SvgText>
             </>
@@ -189,7 +196,7 @@ export function RatingCurve({
           <Path d={line} stroke="url(#rdl)" strokeWidth={2.2} fill="none" />
           {Object.keys(pc).map((i) => {
             const n = pc[+i];
-            return <Circle key={i} r={3 + Math.min(2.5, (n - 1) * 0.5)} cx={L + (+i / 50) * (W - L)} cy={H - 2 - (n / ax.top) * (H - 9)} fill={ink} />;
+            return <Circle key={i} r={3 + Math.min(2.5, (n - 1) * 0.5)} cx={xOf(+i / 10)} cy={H - 2 - (n / ax.top) * (H - 9)} fill={ink} />;
           })}
           {cur != null && (touch || sel != null) ? (
             <>
@@ -202,7 +209,7 @@ export function RatingCurve({
       {W ? (
         <View style={[st.labs, { left: 0, width: W }]}>
           {[1, 2, 3, 4, 5].map((v) => (
-            <Text key={v} style={[st.lab, { left: L + (v / 5) * (W - L) - 12, color: faint + '0.6)' }]}>
+            <Text key={v} style={[st.lab, { left: xOf(v) - 12, color: faint + '0.6)' }]}>
               {v}★
             </Text>
           ))}

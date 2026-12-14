@@ -46,8 +46,9 @@ import { artAt, numS, rnum } from '@/lib/util';
 // screen, its top and bottom edges carried on up and down, a touch brighter the higher the stars. Each plays its preview (the
 // 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it and their stars (in a
 // flat line) sit at the top, the song's name above the cover and the review under it. Just off the cover's top corners: the i on the
-// left, the only way to turn the cover over (a tap on it pauses), showing the rating graph and the details, and the ear on the
-// right, which drops your apps in a slim strip under it, never over like, comment and share. Those run up from the cover's
+// left, the only way to turn the cover over (a tap on it pauses), showing the rating graph and the details (you can still swipe on
+// to the next song, or across to another page, with it turned over), and the ear on the right, its arrow under it, which drops
+// your apps straight down, each in a bubble of its own, never over like, comment and share. Those run up from the cover's
 // bottom-right corner, listen later and tile up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its
 // filters), or your mosaic (with Your mosaic × top left to go back to Home's). Swipe off to another page and back and it's the
 // same song, carrying on where it was.
@@ -56,10 +57,8 @@ const BG = '#050507';
 const BEAD = 33;
 const GAP = 5;
 const STARS_W = 158;
-// the ear's apps: a slim strip under it, its gap from the ear (and from like, comment and share), its width and inner padding
+// the ear's apps: the gap between them and the ear (and between them and like, comment and share)
 const EAR_GAP = 6;
-const STRIP_W = 26;
-const STRIP_PAD = 4;
 const VIEW = { itemVisiblePercentThreshold: 60 };
 const CLIP = 15;
 
@@ -247,14 +246,15 @@ export function ListenPage({ active }: { active: boolean }) {
     if (moved) Animated.timing(hint, { toValue: 0, duration: 500, useNativeDriver: true }).start();
   }, [moved, hint]);
 
-  // the swipe between pages holds off while a cover is turned over or the ear's apps are out
+  // the swipe between pages holds off while the ear's apps are out. A turned-over cover doesn't hold anything off: its graph holds
+  // the swipes off itself, only while a finger is on it
   useEffect(() => {
-    const on = info != null || ear != null;
+    const on = ear != null;
     if (on) lockPager(true);
     return () => {
       if (on) lockPager(false);
     };
-  }, [info, ear]);
+  }, [ear]);
 
   const onViewable = useCallback(
     ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
@@ -345,6 +345,7 @@ export function ListenPage({ active }: { active: boolean }) {
               W={W}
               H={H}
               cw={cw}
+              bottom={bottom}
               active={index === cur}
               held={index === cur && held}
               progress={index === cur ? progress : null}
@@ -358,7 +359,7 @@ export function ListenPage({ active }: { active: boolean }) {
               onSheet={(kind, r) => setSheet({ kind, r })}
             />
           )}
-          extraData={`${cur}|${held}|${ear}|${info}|${Object.keys(notes).length}|${cw}|${S.mut}|${active}|${awake}|${!!sheet}`}
+          extraData={`${cur}|${held}|${ear}|${info}|${Object.keys(notes).length}|${cw}|${bottom}|${S.mut}|${active}|${awake}|${!!sheet}`}
           getItemLayout={(_, index) => ({ length: H, offset: H * index, index })}
           pagingEnabled
           decelerationRate="fast"
@@ -371,7 +372,6 @@ export function ListenPage({ active }: { active: boolean }) {
           removeClippedSubviews
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustContentInsets={false}
-          scrollEnabled={info == null}
         />
       )}
 
@@ -411,6 +411,8 @@ type SlideProps = {
   W: number;
   H: number;
   cw: number;
+  // how far up from the bottom of the screen the bar (with a little room over it) reaches
+  bottom: number;
   active: boolean;
   held: boolean;
   progress: Animated.Value | null;
@@ -424,12 +426,16 @@ type SlideProps = {
   onSheet: (kind: 'cm' | 'share', r: Review) => void;
 };
 
-const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progress, note, earOpen, infoOpen, playing, onTap, onEar, onInfo, onSheet }: SlideProps) {
+const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held, progress, note, earOpen, infoOpen, playing, onTap, onEar, onInfo, onSheet }: SlideProps) {
   useStore();
   const gl = glowOf(r.rating);
-  const gh = 3 * BEAD + 2 * GAP;
+  // like, comment and share (just share when the social side is off), up from the cover's bottom-right corner
+  const nAct = S.social ? 3 : 1;
+  const gh = nAct * BEAD + (nAct - 1) * GAP;
   // the room between the ear and like, comment and share, for the ear's apps
   const room = cw - gh - BEAD - 2 * EAR_GAP;
+  // the review sits a little way under Logged: as far as 24 down, if three lines of it still clear the bar at the bottom
+  const revTop = Math.max(10, Math.min(24, Math.floor((H - cw) / 2 - bottom - 125)));
   const song = revSong(r);
   const mine = myReview(song);
   const an = r.user === ANON;
@@ -489,7 +495,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progre
               radius={10}
               style={{ width: cw, height: cw }}
               front={<Image source={{ uri: artAt(r.art, 600) }} style={[s.cover, { width: cw, height: cw }]} contentFit="cover" transition={160} />}
-              back={<Back r={r} cw={cw} />}
+              back={<Back r={r} />}
             />
             {held && !infoOpen ? (
               <View style={s.paused} pointerEvents="none">
@@ -531,7 +537,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progre
         </View>
 
         {r.text ? (
-          <View style={{ width: Math.min(440, W - 40), marginTop: 10 }}>
+          <View style={{ width: Math.min(440, W - 40), marginTop: revTop }}>
             <ReviewWords text={'“' + r.text + '”'} rename={r.rename} style={s.quote} lines={3} />
           </View>
         ) : null}
@@ -543,12 +549,16 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progre
   );
 });
 
-// the back of Listen's cover: the same rating graph as a song's page, sized to the cover, then the details
-function Back({ r, cw }: { r: Review; cw: number }) {
+// the back of Listen's cover, with no room to spare: the average along the top, the details in clear type along the bottom (any
+// that turn out to be unknown are left off rather than shown as a dash), and the same rating graph as a song's page stretched to
+// fill everything between
+function Back({ r }: { r: Review }) {
   const s0 = revSong(r);
   const o = useInfo(s0) || {};
   const rs = songReviews(s0);
-  const rows: [string, string, boolean][] =
+  // the graph's height: whatever the average and the details leave
+  const [gh, setGh] = useState(0);
+  const all: [string, string, boolean][] =
     r.type === 'Album'
       ? [
           ['Released', fmtRel(o), !!o.busy],
@@ -561,23 +571,38 @@ function Back({ r, cw }: { r: Review; cw: number }) {
           ['Length', fmtLen(o.ms), !!o.busy],
           ['BPM', o.bpm ? String(o.bpm) : '', !!o.busy || !!o.bpmBusy],
         ];
+  // one still on its way shows …; one known to be missing is left off
+  const rows = all.filter(([, v, w]) => v || w);
   const avg = rs.length ? rs.reduce((a, x) => a + rnum(x.rating), 0) / rs.length : 0;
   return (
     <View style={{ flex: 1, backgroundColor: '#141218' }}>
       <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} blurRadius={24} />
-      <View style={{ flex: 1, padding: 12, justifyContent: 'center' }}>
+      <View style={s.backIn}>
         <Text style={s.backH}>
           {avg ? avg.toFixed(2) : '–'} <Text style={s.backS}>avg of {rs.length}</Text>
         </Text>
-        <RatingCurve rs={rs} height={Math.round(cw * 0.3)} ink="#fff" lock />
-        {rows.map(([k, v, w]) => (
-          <View key={k} style={{ flexDirection: 'row', gap: 6, marginTop: 3 }}>
-            <Text style={s.backK}>{k}</Text>
-            <Text style={[s.backV, !v && { opacity: 0.5 }]} numberOfLines={1}>
-              {v || (w ? '…' : '—')}
-            </Text>
+        <View style={s.backGraph} onLayout={(e) => setGh(Math.floor(e.nativeEvent.layout.height))}>
+          {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" lock /> : null}
+        </View>
+        {rows.length ? (
+          // the names in one column, as wide as the longest, and the details in the other, so each detail gets all the width left
+          <View style={s.backRows}>
+            <View>
+              {rows.map(([k]) => (
+                <Text key={k} style={s.backK}>
+                  {k}
+                </Text>
+              ))}
+            </View>
+            <View style={{ flex: 1 }}>
+              {rows.map(([k, v]) => (
+                <Text key={k} style={[s.backV, !v && { opacity: 0.5 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  {v || '…'}
+                </Text>
+              ))}
+            </View>
           </View>
-        ))}
+        ) : null}
       </View>
     </View>
   );
@@ -662,51 +687,67 @@ function Act({ icon, label, count, onPress, on, pink }: { icon: SymbolViewProps[
   );
 }
 
-// the ear: a tap drops your apps (or the big three, if you haven't picked any) in a slim strip straight down under it, sized to fit
-// in the room above like, comment and share so they stay put
+// the ear, with its little arrow under it: a tap drops your apps (or the big three, if you haven't picked any) straight down under
+// it, each in a glass bubble of its own, sized to fit the room above like, comment and share so they stay put
 function Ear({ r, open, room, playing, onPress }: { r: Review; open: boolean; room: number; playing: boolean; onPress: () => void }) {
   const ids = S.platOK && S.plats.length ? S.plats : BIG3;
   return (
     <View style={s.ear}>
+      {open ? <AppDrop ids={ids} r={r} room={room} /> : null}
       <Bead label={open ? 'Hide your apps' : 'Listen on your apps'} onPress={onPress} on={open}>
         <View style={s.earIn}>
-          <EarIcon size={21} state={playing ? 'playing' : 'idle'} />
-          <SymbolView name="chevron.down" size={7} weight="bold" tintColor="#fff" style={open ? { transform: [{ rotate: '180deg' }] } : undefined} />
+          <EarIcon size={19} state={playing ? 'playing' : 'idle'} />
+          <SymbolView name="chevron.down" size={8} weight="bold" tintColor="#fff" style={[s.earChev, open && s.earChevUp]} />
         </View>
       </Bead>
-      {open ? <AppStrip ids={ids} r={r} room={room} /> : null}
     </View>
   );
 }
-function AppStrip({ ids, r, room }: { ids: string[]; r: Review; room: number }) {
+// the apps in a column of separate bubbles: as big as the other buttons when they all fit, otherwise all shrunk by the same amount
+// (and the gaps closed up a little) so the last one still stops short of like, comment and share
+function AppDrop({ ids, r, room }: { ids: string[]; r: Review; room: number }) {
+  const n = Math.max(1, ids.length);
+  let gap = GAP;
+  let size = Math.floor((room - (n - 1) * gap) / n);
+  if (size < 24) {
+    gap = 3;
+    size = Math.floor((room - (n - 1) * gap) / n);
+  }
+  size = Math.max(18, Math.min(BEAD, size));
+  return (
+    <View style={[s.drop, { gap }]}>
+      {ids.map((id, i) => (
+        <AppBubble key={id} id={id} i={i} r={r} size={size} gap={gap} />
+      ))}
+    </View>
+  );
+}
+// one app's bubble, popping out just after the one above it (it only grows and drops into place, as fading glass in and out
+// draws it wrong)
+function AppBubble({ id, i, r, size, gap }: { id: string; i: number; r: Review; size: number; gap: number }) {
   const [t] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(t, { toValue: 1, duration: 340, easing: Easing.bezier(0.2, 0.7, 0.2, 1), useNativeDriver: true }).start();
-  }, [t]);
-  const step = Math.max(18, Math.min(26, Math.floor((room - 2 * STRIP_PAD) / Math.max(1, ids.length))));
-  const logo = Math.min(15, step - 7);
+    Animated.timing(t, { toValue: 1, duration: 300, delay: i * 55, easing: Easing.bezier(0.2, 0.7, 0.2, 1), useNativeDriver: true }).start();
+  }, [t, i]);
+  const p = PLATIDX[id];
+  const slop = Math.floor(gap / 2);
   return (
     <Animated.View
-      style={[
-        s.strip,
-        { height: ids.length * step + 2 * STRIP_PAD, opacity: t, transform: [{ scaleY: t.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }] },
-      ]}>
-      {ids.map((id, i) => {
-        const a = 0.25 + 0.12 * i;
-        const p = PLATIDX[id];
-        return (
-          <Animated.View key={id} style={{ height: step, opacity: t.interpolate({ inputRange: [a, Math.min(1, a + 0.4)], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
-            <Pressable
-              onPress={() => Linking.openURL(platUrl(id, r)).catch(() => {})}
-              accessibilityRole="link"
-              accessibilityLabel={`Listen on ${p ? p.name : id}`}
-              hitSlop={{ left: 8, right: 8 }}
-              style={s.appHit}>
-              <PlatLogo id={id} size={logo} color={p && (p.ink || p.dark) ? '#fff' : undefined} />
-            </Pressable>
-          </Animated.View>
-        );
-      })}
+      style={{
+        transform: [
+          { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) },
+          { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.01, 1] }) },
+        ],
+      }}>
+      <Pressable
+        onPress={() => Linking.openURL(platUrl(id, r)).catch(() => {})}
+        accessibilityRole="link"
+        accessibilityLabel={`Listen on ${p ? p.name : id}`}
+        hitSlop={{ left: 8, right: 8, top: slop, bottom: slop }}>
+        <Glass style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+          <PlatLogo id={id} size={Math.min(17, Math.round(size * 0.56))} color={p && (p.ink || p.dark) ? '#fff' : undefined} />
+        </Glass>
+      </Pressable>
     </Animated.View>
   );
 }
@@ -734,24 +775,15 @@ const s = StyleSheet.create({
   colLeft: { position: 'absolute', right: 10, bottom: 0, gap: GAP },
   infoAt: { position: 'absolute', right: 10, top: 0 },
   ear: { position: 'absolute', left: 10, top: 0, width: BEAD, alignItems: 'center', zIndex: 5 },
-  earIn: { flexDirection: 'row', alignItems: 'center', gap: 1 },
+  // the ear with its arrow tucked in under it, the pair sitting in the middle of the bead
+  earIn: { alignItems: 'center', marginTop: -1 },
+  earChev: { marginTop: -3 },
+  earChevUp: { transform: [{ rotate: '180deg' }] },
+  drop: { position: 'absolute', top: BEAD + EAR_GAP, left: 0, right: 0, alignItems: 'center' },
   bead: { width: BEAD, height: BEAD, borderRadius: BEAD / 2, alignItems: 'center', justifyContent: 'center' },
   flat: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 0.6, borderColor: 'rgba(255,255,255,0.22)' },
   badge: { position: 'absolute', top: -4, right: -6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: F.semibold, fontSize: 9.5, color: '#111' },
-  strip: {
-    position: 'absolute',
-    top: BEAD + EAR_GAP,
-    left: (BEAD - STRIP_W) / 2,
-    width: STRIP_W,
-    paddingVertical: STRIP_PAD,
-    borderRadius: STRIP_W / 2,
-    backgroundColor: 'rgba(12,11,15,0.38)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.28)',
-    transformOrigin: 'top',
-  },
-  appHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bar: { height: 3, marginTop: 14, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
   barFill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#fff', borderRadius: 2 },
   logged: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
@@ -765,10 +797,14 @@ const s = StyleSheet.create({
   len: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   lenText: { fontFamily: F.semibold, fontSize: 13, color: '#fff', fontVariant: ['tabular-nums'] },
   hint: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontFamily: F.regular, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
-  backH: { fontFamily: F.bold, fontSize: 18, color: '#fff', marginBottom: 4 },
+  backIn: { flex: 1, paddingHorizontal: 12, paddingTop: 9, paddingBottom: 11 },
+  backH: { fontFamily: F.bold, fontSize: 18, lineHeight: 22, color: '#fff' },
   backS: { fontFamily: F.regular, fontSize: 11, color: 'rgba(255,255,255,0.7)' },
-  backK: { fontFamily: F.medium, fontSize: 10.5, color: 'rgba(255,255,255,0.7)', width: 56 },
-  backV: { fontFamily: F.semibold, fontSize: 11, color: '#fff', flex: 1 },
+  backGraph: { flex: 1, marginTop: 4, marginBottom: 6 },
+  backRows: { flexDirection: 'row', gap: 12 },
+  // the details about as big as the average above them; names and details share a line height so they stay level
+  backK: { fontFamily: F.medium, fontSize: 16, lineHeight: 21, color: 'rgba(255,255,255,0.68)' },
+  backV: { fontFamily: F.semibold, fontSize: 16, lineHeight: 21, color: '#fff' },
   sheet: { backgroundColor: '#1b1a1f', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 14 },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   sheetH: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
