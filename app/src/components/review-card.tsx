@@ -36,7 +36,7 @@ import { artAt, hueGrad, numS, okArt, pl, rnum } from '@/lib/util';
 // A review card, as the home page draws it, everywhere reviews are listed: artwork on the left (tap it and it turns over to show the
 // song's details), the song and the review on the right, the ear at the top right (tap to hear it; your apps drop down) with your
 // pencil on your own, and along the bottom who logged it, the stars, and tile, like, comment, share and listen later. Behind it all,
-// a soft blur of the artwork. Words are white on every look, as on the website.
+// a soft blur of the artwork (light enough that its colours and shapes still show). Words are white on every look, as on the website.
 export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?: number; hl?: boolean }) {
   const [flip, setFlip] = useState(false);
   const [share, setShare] = useState(false);
@@ -49,11 +49,11 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
   return (
     <View style={[st.card, hl && st.hl]}>
       {okArt(r.art) ? (
-        <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, st.glow]} contentFit="cover" blurRadius={36} />
+        <Image source={{ uri: artAt(r.art, 200) }} style={[StyleSheet.absoluteFill, st.glow]} contentFit="cover" blurRadius={20} />
       ) : (
         <LinearGradient colors={g} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       )}
-      <LinearGradient colors={['rgba(12,11,15,0.30)', 'rgba(12,11,15,0.62)', 'rgba(12,11,15,0.86)']} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={['rgba(12,11,15,0.26)', 'rgba(12,11,15,0.56)', 'rgba(12,11,15,0.84)']} style={StyleSheet.absoluteFill} />
 
       {r.via ? <Text style={st.via}>↻ {r.via} reposted</Text> : null}
       <View style={st.top}>
@@ -116,7 +116,7 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
           </Pressable>
         )}
         <View style={st.rate}>
-          <StarBar value={r.rating} width={78} color="#fff" empty="rgba(255,255,255,0.22)" />
+          <StarBar value={r.rating} width={90} color="#fff" empty="rgba(255,255,255,0.22)" />
           <Text style={st.rateNum}>{rnum(r.rating).toFixed(1)}</Text>
         </View>
         {r.anon && !an ? <Text style={st.anonTag}>Anonymous</Text> : null}
@@ -218,7 +218,7 @@ function Tracks({ r }: { r: Review }) {
 }
 
 const GRID = (
-  <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.8} strokeLinejoin="round">
+  <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.8} strokeLinejoin="round">
     <Rect x={3.5} y={3.5} width={7} height={7} rx={1.6} />
     <Rect x={13.5} y={3.5} width={7} height={7} rx={1.6} />
     <Rect x={3.5} y={13.5} width={7} height={7} rx={1.6} />
@@ -226,7 +226,7 @@ const GRID = (
   </Svg>
 );
 const GRID_ON = (
-  <Svg width={18} height={18} viewBox="0 0 24 24" fill="#ff63ad" stroke="#ff63ad" strokeWidth={1.8} strokeLinejoin="round">
+  <Svg width={20} height={20} viewBox="0 0 24 24" fill="#ff63ad" stroke="#ff63ad" strokeWidth={1.8} strokeLinejoin="round">
     <Rect x={3.5} y={3.5} width={7} height={7} rx={1.6} />
     <Rect x={13.5} y={3.5} width={7} height={7} rx={1.6} />
     <Rect x={3.5} y={13.5} width={7} height={7} rx={1.6} />
@@ -249,7 +249,7 @@ function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: bo
       {S.social ? (
         <>
           <Act label="Like" n={likeN(r.id)} onPress={() => api.toggleLike(r.id)}>
-            <SymbolView name={lk ? 'heart.fill' : 'heart'} size={19} weight="light" tintColor={lk ? '#ff63ad' : '#fff'} />
+            <SymbolView name={lk ? 'heart.fill' : 'heart'} size={21} weight="light" tintColor={lk ? '#ff63ad' : '#fff'} />
           </Act>
           <Act
             label="Comments"
@@ -258,16 +258,16 @@ function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: bo
               S.cm[r.id] = !open;
               emit();
             }}>
-            <SymbolView name={open ? 'bubble.right.fill' : 'bubble.right'} size={18} weight="light" tintColor="#fff" />
+            <SymbolView name={open ? 'bubble.right.fill' : 'bubble.right'} size={20} weight="light" tintColor="#fff" />
           </Act>
         </>
       ) : null}
       <Act label="Share" n={shN(r.id)} onPress={onShare}>
-        <SymbolView name={share ? 'paperplane.fill' : 'paperplane'} size={18} weight="light" tintColor="#fff" />
+        <SymbolView name={share ? 'paperplane.fill' : 'paperplane'} size={20} weight="light" tintColor="#fff" />
       </Act>
       {S.laterOK && !logged(s) ? (
         <Act label={inLater(s) ? 'Remove from listen later' : 'Listen later'} onPress={() => api.toggleLater(s)}>
-          <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={17} weight="light" tintColor="#fff" />
+          <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={19} weight="light" tintColor="#fff" />
         </Act>
       ) : null}
     </View>
@@ -342,7 +342,7 @@ export function Comments({ r }: { r: Review }) {
 const st = StyleSheet.create({
   card: { borderRadius: 26, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: '#16151a', padding: 12 },
   hl: { borderColor: '#ff63ad', borderWidth: 1.5 },
-  glow: { transform: [{ scale: 1.35 }] },
+  glow: { transform: [{ scale: 1.2 }] },
   via: { fontFamily: F.medium, fontSize: 12, color: 'rgba(255,255,255,0.75)', marginBottom: 8 },
   top: { flexDirection: 'row', gap: 14 },
   artBox: { width: '45%', aspectRatio: 1 },
@@ -361,8 +361,8 @@ const st = StyleSheet.create({
   rateNum: { fontFamily: F.bold, fontSize: 16, color: '#fff' },
   anonTag: { fontFamily: F.semibold, fontSize: 10, color: '#fff', borderWidth: 0.75, borderColor: 'rgba(255,255,255,0.4)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 },
   acts: { flexDirection: 'row', alignItems: 'center' },
-  act: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, minHeight: 30 },
-  count: { fontFamily: F.medium, fontSize: 12, color: '#fff' },
+  act: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, minHeight: 32 },
+  count: { fontFamily: F.medium, fontSize: 12.5, color: '#fff' },
   back: { flex: 1, padding: 8, justifyContent: 'center', gap: 4 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   backK: { fontFamily: F.medium, fontSize: 9.5, color: 'rgba(255,255,255,0.7)', width: 52 },

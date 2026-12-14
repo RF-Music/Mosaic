@@ -23,7 +23,7 @@ import { kvInit } from '@/lib/kv';
 import { badge, usePushWiring } from '@/lib/push';
 import { S, useStore } from '@/lib/store';
 import { ThemeProvider, useTheme } from '@/lib/theme';
-import { P, UI, uiEmit, useUI } from '@/lib/ui';
+import { P, UI, uiEmit, untuck, useUI } from '@/lib/ui';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -81,7 +81,7 @@ function Shell() {
     UI.profileDeep = PROFILE_PAGES.test(pathname);
     UI.searchDeep = /^\/search/.test(pathname);
     UI.noBar = /^\/messages/.test(pathname) && UI.noBar;
-    if (UI.depth > 0) UI.hide.setValue(0);
+    untuck(true);
     uiEmit();
   }, [pathname]);
 

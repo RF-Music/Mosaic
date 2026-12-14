@@ -1,19 +1,18 @@
 import { useCallback, useRef } from 'react';
-import { Animated, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Animated, Easing, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
-import { UI } from './ui';
+import { UI, untuck } from './ui';
 
-// the top bar tucks itself away, up out of sight, as you scroll down a page and glides back the moment you scroll up; it also
-// comes back near the top of the page
-let hidden = false;
+// as you scroll down a page the top bar tucks itself away, up out of sight, and the bottom bar shrinks to a smaller, quieter
+// version of itself; both come back the moment you scroll up, and near the top of the page
 function set(h: boolean) {
-  if (hidden === h) return;
-  hidden = h;
+  if (UI.tucked === h) return;
+  UI.tucked = h;
   Animated.timing(UI.hide, { toValue: h ? 1 : 0, duration: 230, useNativeDriver: true }).start();
+  Animated.timing(UI.mini, { toValue: h ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
 }
 export function showTopBar() {
-  hidden = false;
-  UI.hide.setValue(0);
+  untuck(true);
 }
 
 export function useHideOnScroll(extra?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void) {

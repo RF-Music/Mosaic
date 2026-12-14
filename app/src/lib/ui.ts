@@ -30,12 +30,14 @@ export const UI = {
   signOutNow: null as null | (() => void),
   menu: false,
   bell: false,
-  search: false,
   // which part of the day page shows: the choice, Song of the Day or Word of the Day
   day: 'today' as 'today' | 'sotd' | 'wotd',
   dayKey: 0,
-  // the top bar tucks away as you scroll down a page (0 showing, 1 hidden)
+  // the top bar tucks away as you scroll down a page (0 showing, 1 hidden), and the bottom bar shrinks (0 full size, 1 small);
+  // tucked: whether they're tucked away right now
   hide: new Animated.Value(0),
+  mini: new Animated.Value(0),
+  tucked: false,
   // something on a page is being dragged sideways (a slider, a graph): the swipe between pages holds off
   locks: 0,
   // asks a page to scroll back to its top (Home, when you tap Home while on it; Profile likewise); tapping Search while on it puts
@@ -114,10 +116,18 @@ export function openDay(part: 'sotd' | 'wotd' | 'today') {
   goPage(P.day, true, true);
 }
 
+// both bars back as they were: the top bar showing straight away, the bottom bar back to full size (smoothly, with animate)
+export function untuck(animate = false) {
+  UI.tucked = false;
+  UI.hide.setValue(0);
+  if (animate) Animated.timing(UI.mini, { toValue: 0, duration: 200, useNativeDriver: false }).start();
+  else UI.mini.setValue(0);
+}
+
 function push(pathname: string, params?: Record<string, string>) {
   closePops();
   UI.depth++;
-  UI.hide.setValue(0);
+  untuck(true);
   uiEmit();
   router.push({ pathname, params } as never);
 }
