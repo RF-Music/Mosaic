@@ -21,7 +21,7 @@ import { Glass } from '@/components/glass';
 import { addRecent, clearRecents, recents } from '@/lib/recent';
 import { S, me, myReview, useStore, type SongRef } from '@/lib/store';
 import { F, LISTEN_THEME, useTheme, type Theme } from '@/lib/theme';
-import { UI, goPage, nav, uiEmit, useUI } from '@/lib/ui';
+import { P, UI, goPage, nav, uiEmit, useUI } from '@/lib/ui';
 import { dayNum, okArt, ukDay, upArt } from '@/lib/util';
 
 export const BAR_TABS = 50;
@@ -29,7 +29,7 @@ export const BAR_H = 6 + 36 + 6 + BAR_TABS + 6; // padding, search box, gap, tab
 
 type Sug = SongRef & { thumb: string };
 
-// The bottom bar, as in the home-screen app: the search box, then the four pages (Home, Listen, the day, your profile). The bar's
+// The bottom bar: the search box, then the five pages (Home, Listen, Search, the day, your profile). The bar's
 // glass bubble slides along under whichever is showing, following your finger as you swipe. Tap Profile while you're on your profile
 // and your menu rises out of the bar. A tap in the search box puts you straight in it (recent searches above), and the bar folds
 // down to just the box while you type.
@@ -38,7 +38,7 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
   useStore();
   useUI();
   const insets = useSafeAreaInsets();
-  const onListen = UI.page === 1 && UI.depth === 0;
+  const onListen = UI.page === P.listen && UI.depth === 0;
   const t: Theme = onListen ? LISTEN_THEME : ctx.t;
   const [w, setW] = useState(0);
   const [focus, setFocus] = useState(false);
@@ -128,9 +128,9 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
   if (hidden) return null;
   const a = me();
   const rl = focus && q.trim().length < 2 ? recents() : [];
-  const tabW = w / 4;
+  const tabW = w / 5;
   const day = dayNum(ukDay());
-  const hi = UI.depth > 0 ? (UI.profileDeep ? 3 : -1) : UI.page;
+  const hi = UI.depth > 0 ? (UI.profileDeep ? P.profile : UI.searchDeep ? P.search : -1) : UI.page;
 
   return (
     <>
@@ -266,20 +266,26 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
                   ]}
                 />
               ) : null}
-              <Tab t={t} i={0} hi={hi} label="Home">
+              <Tab t={t} i={P.home} hi={hi} label="Home">
                 <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
                   <Path d="M4 10.4 12 4l8 6.4" />
                   <Path d="M6 9v10.5h12V9" />
                   <Path d="M10.2 19.5v-5.2h3.6v5.2" />
                 </Svg>
               </Tab>
-              <Tab t={t} i={1} hi={hi} label="Listen">
+              <Tab t={t} i={P.listen} hi={hi} label="Listen">
                 <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
                   <Path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0" />
                   <Path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4" />
                 </Svg>
               </Tab>
-              <Tab t={t} i={2} hi={hi} label={day} a11y={`${day}: Song of the Day and Word of the Day`}>
+              <Tab t={t} i={P.search} hi={hi} label="Search">
+                <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+                  <Circle cx={10.8} cy={10.8} r={6.4} />
+                  <Path d="m20 20-4.7-4.7" />
+                </Svg>
+              </Tab>
+              <Tab t={t} i={P.day} hi={hi} label={day} a11y={`${day}: Song of the Day and Word of the Day`}>
                 <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
                   <Circle cx={12} cy={12} r={8.6} />
                   <Path d="M12 3.4a4.3 4.3 0 0 1 0 8.6a4.3 4.3 0 0 0 0 8.6" />
@@ -292,16 +298,16 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
                 accessibilityRole="button"
                 accessibilityLabel="Your profile (on your profile: your menu)"
                 onPress={() => {
-                  if (UI.depth === 0 && UI.page === 3) {
+                  if (UI.depth === 0 && UI.page === P.profile) {
                     UI.menu = !UI.menu;
                     UI.bell = false;
                     uiEmit();
-                  } else goPage(3);
+                  } else goPage(P.profile);
                 }}>
-                <Avatar a={a} size={23} style={{ borderWidth: hi === 3 ? 1.5 : 1, borderColor: hi === 3 ? t.ink : t.glbd }} />
+                <Avatar a={a} size={23} style={{ borderWidth: hi === P.profile ? 1.5 : 1, borderColor: hi === P.profile ? t.ink : t.glbd }} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                  <Text style={[s.tabT, { color: t.ink, opacity: hi === 3 ? 1 : 0.62 }]}>Profile</Text>
-                  {hi === 3 && UI.depth === 0 ? (
+                  <Text style={[s.tabT, { color: t.ink, opacity: hi === P.profile ? 1 : 0.62 }]}>Profile</Text>
+                  {hi === P.profile && UI.depth === 0 ? (
                     <SymbolView name={UI.menu ? 'chevron.down' : 'chevron.up'} size={8} weight="bold" tintColor={t.ink} />
                   ) : null}
                 </View>

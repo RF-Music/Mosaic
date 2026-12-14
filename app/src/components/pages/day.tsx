@@ -22,7 +22,7 @@ import { searchItunes, type Hit } from '@/lib/search';
 import { acct, cmN, emit, likeN, liked, myReview, revSong, S, standings, useStore, type Review, type SdSong, type SongRef } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { nav, openDay, UI, useUI } from '@/lib/ui';
+import { nav, openDay, P, UI, useUI } from '@/lib/ui';
 import { artAt, bigArt, dayAdd, dayName, dayNum, hue, leftText, nth, okArt, pl, reEsc, rnum, ukDay, weekdayName } from '@/lib/util';
 
 /* The day page, as on the website: a yin and yang to choose between today's Song of the Day and Word of the Day. Fred (the admin)
@@ -66,7 +66,7 @@ export function DayPage() {
   useStore();
   useUI();
   usePV();
-  const on = UI.page === 2 && UI.depth === 0;
+  const on = UI.page === P.day && UI.depth === 0;
   const part = UI.day === 'sotd' && S.sotdOK ? 'sotd' : UI.day === 'wotd' && S.wotdOK ? 'wotd' : 'today';
   // the Song of the Day's song stops when you leave it
   useEffect(() => {

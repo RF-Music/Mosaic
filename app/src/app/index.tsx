@@ -6,12 +6,13 @@ import { DayPage } from '@/components/pages/day';
 import { HomePage } from '@/components/pages/home';
 import { ListenPage } from '@/components/pages/listen';
 import { ProfilePage } from '@/components/pages/profile';
+import { SearchPage } from '@/components/pages/search';
 import { showTopBar } from '@/lib/scroll';
 import { S, useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
-import { UI, closePops, uiEmit, useUI } from '@/lib/ui';
+import { P, UI, closePops, uiEmit, useUI } from '@/lib/ui';
 
-// The home-screen app's four pages side by side: Home, Listen, the day (Song and Word of the Day) and your profile. Swipe left or
+// The app's five pages side by side: Home, Listen, Search, the day (Song and Word of the Day) and your profile. Swipe left or
 // right to move between them, the page following your finger, or tap one in the bottom bar.
 export default function Main() {
   const { t } = useTheme();
@@ -53,7 +54,10 @@ export default function Main() {
         <HomePage />
       </View>
       <View key="listen" style={{ flex: 1 }}>
-        <ListenPage active={UI.page === 1 && UI.depth === 0} />
+        <ListenPage active={UI.page === P.listen && UI.depth === 0} />
+      </View>
+      <View key="search" style={{ flex: 1 }}>
+        <SearchPage on={UI.page === P.search && UI.depth === 0} />
       </View>
       <View key="day" style={{ flex: 1 }}>
         <DayPage />

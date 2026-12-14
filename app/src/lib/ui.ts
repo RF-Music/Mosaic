@@ -4,11 +4,13 @@ import { Animated } from 'react-native';
 
 import type { SongRef } from './store';
 
-// The app's frame, as in the home-screen app: four pages side by side (Home, Listen, the day's Song and Word of the Day, and your
-// profile) that you swipe between or tap in the bottom bar; other pages (a song, someone's profile, settings...) slide in over them.
+// The app's frame: five pages side by side (Home, Listen, Search, the day's Song and Word of the Day, and your profile) that you
+// swipe between or tap in the bottom bar; other pages (a song, someone's profile, settings...) slide in over them.
 // This keeps track of which page is showing, the bar's bubble, the menus, and how to open each page.
 
-export const PAGES = ['home', 'listen', 'day', 'profile'] as const;
+export const PAGES = ['home', 'listen', 'search', 'day', 'profile'] as const;
+// where each page sits, in the pager and in the bottom bar
+export const P = { home: 0, listen: 1, search: 2, day: 3, profile: 4 } as const;
 
 type Pager = { setPage: (i: number) => void; setPageWithoutAnimation: (i: number) => void; setScrollEnabled: (on: boolean) => void };
 
@@ -17,10 +19,11 @@ export const UI = {
   // the page the bottom bar's bubble sits under, following your finger while you swipe
   pos: new Animated.Value(0),
   pager: null as Pager | null,
-  // over the four pages: how many pages deep you've gone (0: on the four), and whether that page is one of your profile's own
-  // (settings, Listen later...), so the bar lights up Profile
+  // over the five pages: how many pages deep you've gone (0: on the five), and whether that page is one of your profile's own
+  // (settings, Listen later...), so the bar lights up Profile, or a search's results, so it lights up Search
   depth: 0,
   profileDeep: false,
+  searchDeep: false,
   // the bottom bar steps aside (a chat with someone)
   noBar: false,
   // straight back to the sign-in page (after deleting your account)
@@ -35,9 +38,11 @@ export const UI = {
   hide: new Animated.Value(0),
   // something on a page is being dragged sideways (a slider, a graph): the swipe between pages holds off
   locks: 0,
-  // asks a page to scroll back to its top (Home, when you tap Home while on it; Profile likewise)
+  // asks a page to scroll back to its top (Home, when you tap Home while on it; Profile likewise); tapping Search while on it puts
+  // you in its box
   topKey: 0,
   profTop: 0,
+  findKey: 0,
   // what Listen plays next time it opens: Home's list (with its filters), or your mosaic's tiled reviews
   listenSrc: 'home' as 'home' | 'mosaic',
 };
@@ -73,7 +78,7 @@ export function lockPager(on: boolean) {
   UI.pager?.setScrollEnabled(UI.locks === 0);
 }
 
-// show one of the four pages: from a page over them, go back down to the four first
+// show one of the five pages: from a page over them, go back down to the five first
 export function goPage(i: number, animate = true, keepDay = false) {
   closePops();
   if (UI.depth > 0) {
@@ -84,9 +89,10 @@ export function goPage(i: number, animate = true, keepDay = false) {
     animate = false;
   }
   if (UI.page === i) {
-    if (i === 0) UI.topKey++;
-    if (i === 3) UI.profTop++;
-    if (i === 2 && UI.day !== 'today' && !keepDay) {
+    if (i === P.home) UI.topKey++;
+    if (i === P.search) UI.findKey++;
+    if (i === P.profile) UI.profTop++;
+    if (i === P.day && UI.day !== 'today' && !keepDay) {
       UI.day = 'today';
       UI.dayKey++;
     }
@@ -105,7 +111,7 @@ export function goPage(i: number, animate = true, keepDay = false) {
 export function openDay(part: 'sotd' | 'wotd' | 'today') {
   UI.day = part;
   UI.dayKey++;
-  goPage(2, true, true);
+  goPage(P.day, true, true);
 }
 
 function push(pathname: string, params?: Record<string, string>) {
@@ -148,7 +154,7 @@ export function songFromParams(p: Record<string, string | string[] | undefined>)
 
 export const nav = {
   song: (s: SongRef, extra?: Record<string, string>) => push('/song', { ...songParams(s), ...(extra || {}) }),
-  user: (name: string, me?: string | null) => (name === me ? goPage(3) : push('/user', { name })),
+  user: (name: string, me?: string | null) => (name === me ? goPage(P.profile) : push('/user', { name })),
   search: (q: string) => push('/search', { q }),
   // the Log page: a song or album to log, or one of your reviews to edit
   log: (p: { id?: number | string; song?: SongRef; from?: string }) =>

@@ -14,7 +14,7 @@ import { prevFor, pvStop } from '@/lib/preview';
 import { S, emit, inLater, loadLater, myReview, revOf, revSong, useStore, type SongRef } from '@/lib/store';
 import { F, POP, useTheme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { goPage, lockPager, songFromParams } from '@/lib/ui';
+import { P, goPage, lockPager, songFromParams } from '@/lib/ui';
 import { artAt, chained, clipWords, hueGrad, okArt, rnum, starPct, STAR_PATH, wordsOf } from '@/lib/util';
 import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 
@@ -79,7 +79,7 @@ export default function LogScreen() {
     if (wasL) api.toggleLater(s);
     else if (S.laterOK && !r) loadLater().then(emit);
     if (!r) toast(wasL ? 'Logged, and taken off your listen later.' : 'Logged.');
-    goPage(3);
+    goPage(P.profile);
   }
 
   function del() {

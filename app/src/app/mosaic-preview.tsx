@@ -8,7 +8,7 @@ import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
 import { S, mosOf, mosOpen, mosRevealDay, revOf, useStore, MOSN, type Review } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
-import { UI, goPage, nav } from '@/lib/ui';
+import { P, UI, goPage, nav } from '@/lib/ui';
 import { artAt, monthName, okArt } from '@/lib/util';
 
 // The eye beside your own mosaic: your mosaic as everyone will see it, then every tile listed to scroll through, with Listen for
@@ -33,7 +33,7 @@ export default function MosaicPreviewScreen() {
             small
             onPress={() => {
               UI.listenSrc = 'mosaic';
-              goPage(1);
+              goPage(P.listen);
             }}
           />
         ) : null}

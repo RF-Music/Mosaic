@@ -23,7 +23,7 @@ import { kvInit } from '@/lib/kv';
 import { badge, usePushWiring } from '@/lib/push';
 import { S, useStore } from '@/lib/store';
 import { ThemeProvider, useTheme } from '@/lib/theme';
-import { UI, uiEmit, useUI } from '@/lib/ui';
+import { P, UI, uiEmit, useUI } from '@/lib/ui';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -75,10 +75,11 @@ function Shell() {
       .finally(() => SplashScreen.hideAsync());
   }, []);
 
-  // which page is showing: one of the four, or one that slid in over them
+  // which page is showing: one of the five, or one that slid in over them
   useEffect(() => {
     UI.depth = pathname === '/' ? 0 : 1;
     UI.profileDeep = PROFILE_PAGES.test(pathname);
+    UI.searchDeep = /^\/search/.test(pathname);
     UI.noBar = /^\/messages/.test(pathname) && UI.noBar;
     if (UI.depth > 0) UI.hide.setValue(0);
     uiEmit();
@@ -126,7 +127,7 @@ function Shell() {
   useEffect(() => {
     if (inApp) badge();
   });
-  const onListen = UI.page === 1 && UI.depth === 0;
+  const onListen = UI.page === P.listen && UI.depth === 0;
   const nav = t.dark ? DarkTheme : DefaultTheme;
   return (
     <NavTheme value={{ ...nav, colors: { ...nav.colors, background: t.bg, card: t.bg, primary: t.pop, text: t.ink, border: t.line } }}>

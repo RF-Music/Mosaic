@@ -26,7 +26,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { Avatar, PlatLogo } from '@/components/bits';
+import { Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
 import { Flip } from '@/components/flip';
 import { RatingCurve } from '@/components/rating-curve';
@@ -36,7 +36,7 @@ import { ShareTray } from '@/components/share-tray';
 import * as api from '@/lib/api';
 import { fmtLen, fmtRel, useInfo } from '@/lib/info';
 import { glowOf, listenItems, logDwell, markSeen } from '@/lib/listen';
-import { BIG3, platUrl } from '@/lib/plat';
+import { BIG3, PLATIDX, platUrl } from '@/lib/plat';
 import { prefetchPrev, prevFor, pvLong, pvStop, setPvLong } from '@/lib/preview';
 import { ANON, S, acct, cmN, inLater, likeN, liked, logged, mosHasRev, myReview, revSong, shN, songReviews, tileN, useStore, type Review } from '@/lib/store';
 import { F } from '@/lib/theme';
@@ -45,17 +45,22 @@ import { UI, lockPager, nav, useUI } from '@/lib/ui';
 import { artAt, numS, rnum } from '@/lib/util';
 
 // Listen, as in the home-screen app: swipe up through tiles. Each cover fills the screen and glows while its preview plays (the
-// 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it and their stars sit at the
-// top, the song's name above the cover and the review under it; the ear just off the cover's top-right corner drops your apps in a
-// line under it; like, comment and share run down the cover's right, listen later and tile down its left; the i turns the cover over
-// to show the rating graph and the details; 15s / 30s is top right. The tiles come from Home (with its filters), or your mosaic.
+// 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it and their stars (in a
+// flat line) sit at the top, the song's name above the cover and the review under it. Just off the cover's top corners: the i on the
+// left, which turns the cover over to show the rating graph and the details, and the ear on the right, which drops your apps in a
+// slim strip under it, never over like, comment and share. Those run up from the cover's bottom-right corner, listen later and tile
+// up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its filters), or your mosaic.
 
 const MaskedView = MaskedViewBase as unknown as ComponentType<ViewProps & { maskElement: ReactElement }>;
 
 const BG = '#050507';
 const BEAD = 33;
 const GAP = 5;
-const STAR = 21;
+const STARS_W = 158;
+// the ear's apps: a slim strip under it, its gap from the ear (and from like, comment and share), its width and inner padding
+const EAR_GAP = 6;
+const STRIP_W = 26;
+const STRIP_PAD = 4;
 const VIEW = { itemVisiblePercentThreshold: 60 };
 const CLIP = 15;
 
@@ -398,7 +403,8 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
   useStore();
   const gl = glowOf(r.rating);
   const gh = 3 * BEAD + 2 * GAP;
-  const glh = 3 * BEAD + 2 * GAP;
+  // the room between the ear and like, comment and share, for the ear's apps
+  const room = cw - gh - BEAD - 2 * EAR_GAP;
   const song = revSong(r);
   const mine = myReview(song);
   const an = r.user === ANON;
@@ -417,7 +423,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
 
         <View style={s.rate} accessibilityLabel={`Rated ${r.rating.toFixed(1)} out of 5`}>
           <View style={s.rateSide} />
-          <ArcStars value={r.rating} />
+          <StarBar value={r.rating} width={STARS_W} color="#fff" empty="rgba(255,255,255,0.2)" />
           <View style={s.rateSide}>
             <Text style={s.rateNum}>{r.rating.toFixed(1)}</Text>
           </View>
@@ -433,15 +439,15 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
 
         <View style={[s.coverRow, { height: cw }]}>
           <View style={s.gutter}>
-            <View style={[s.colLeft, { top: cw - glh }]}>
+            <View style={s.infoAt}>
               <Bead label={infoOpen ? 'Hide the details' : 'Details'} on={infoOpen} onPress={() => onInfo(r.id)}>
                 <SymbolView name="info" size={15} weight="medium" tintColor="#fff" />
               </Bead>
+            </View>
+            <View style={s.colLeft}>
               {S.laterOK && !logged(song) ? (
                 <Act icon={inLater(song) ? 'bookmark.fill' : 'bookmark'} label={inLater(song) ? 'Remove from listen later' : 'Listen later'} onPress={() => api.toggleLater(song)} />
-              ) : (
-                <View style={{ width: BEAD, height: BEAD }} />
-              )}
+              ) : null}
               {S.user && S.mosOK ? (
                 <Act icon="square.grid.2x2" on={mosHasRev(r.id)} label={mosHasRev(r.id) ? 'Tiled: take this review out of your mosaic' : 'Tile this review'} count={tileN(r.id)} onPress={() => api.tileToggle(song, r.id)} />
               ) : null}
@@ -468,7 +474,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
           </View>
 
           <View style={s.gutter}>
-            <View style={[s.colRight, { top: cw - gh, opacity: earOpen ? 0 : 1 }]} pointerEvents={earOpen ? 'none' : 'auto'}>
+            <View style={s.colRight}>
               {S.social ? (
                 <>
                   <Act icon={liked(r.id) ? 'heart.fill' : 'heart'} pink={liked(r.id)} label="Like" count={likeN(r.id)} onPress={() => api.toggleLike(r.id)} />
@@ -477,7 +483,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
               ) : null}
               <Act icon="paperplane" label="Share" count={shN(r.id)} onPress={() => onSheet('share', r)} />
             </View>
-            <Ear r={r} open={earOpen} onPress={() => onEar(r.id)} />
+            <Ear r={r} open={earOpen} room={room} onPress={() => onEar(r.id)} />
           </View>
         </View>
 
@@ -649,27 +655,6 @@ function Glow({ art, cw, gl, breathe }: { art: string; cw: number; gl: number; b
   );
 }
 
-// five stars rising gently towards the middle one, filled to the exact rating
-function ArcStars({ value }: { value: number }) {
-  return (
-    <View style={s.stars}>
-      {[0, 1, 2, 1, 0].map((k, i) => {
-        const f = Math.max(0, Math.min(1, value - i));
-        return (
-          <View key={i} style={[s.star, { transform: [{ translateY: -3.2 * k }] }]}>
-            <SymbolView name="star.fill" size={STAR} tintColor="rgba(255,255,255,0.2)" />
-            {f > 0 ? (
-              <View style={[s.starFill, { width: STAR * f }]}>
-                <SymbolView name="star.fill" size={STAR} tintColor="#fff" />
-              </View>
-            ) : null}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 // a round button of glass (real iOS glass on iOS 26 and later): see-through, with a thin icon
 function Glass({ children, style, tint }: { children: ReactNode; style?: any; tint?: string }) {
   if (isLiquidGlassAvailable()) {
@@ -707,8 +692,9 @@ function Act({ icon, label, count, onPress, on, pink }: { icon: SymbolViewProps[
   );
 }
 
-// the ear: a tap drops your apps (or the big three, if you haven't picked any) in a line straight down under it
-function Ear({ r, open, onPress }: { r: Review; open: boolean; onPress: () => void }) {
+// the ear: a tap drops your apps (or the big three, if you haven't picked any) in a slim strip straight down under it, sized to fit
+// in the room above like, comment and share so they stay put
+function Ear({ r, open, room, onPress }: { r: Review; open: boolean; room: number; onPress: () => void }) {
   const ids = S.platOK && S.plats.length ? S.plats : BIG3;
   return (
     <View style={s.ear}>
@@ -718,21 +704,39 @@ function Ear({ r, open, onPress }: { r: Review; open: boolean; onPress: () => vo
           <SymbolView name="chevron.down" size={7} weight="bold" tintColor="#fff" style={open ? { transform: [{ rotate: '180deg' }] } : undefined} />
         </View>
       </Bead>
-      {open ? ids.map((id, i) => <AppBead key={id} id={id} i={i} r={r} />) : null}
+      {open ? <AppStrip ids={ids} r={r} room={room} /> : null}
     </View>
   );
 }
-function AppBead({ id, i, r }: { id: string; i: number; r: Review }) {
+function AppStrip({ ids, r, room }: { ids: string[]; r: Review; room: number }) {
   const [t] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    Animated.timing(t, { toValue: 1, duration: 450, delay: i * 45, easing: Easing.bezier(0.2, 0.7, 0.2, 1), useNativeDriver: true }).start();
-  }, [t, i]);
-  const y = 41 + i * 40;
+    Animated.timing(t, { toValue: 1, duration: 340, easing: Easing.bezier(0.2, 0.7, 0.2, 1), useNativeDriver: true }).start();
+  }, [t]);
+  const step = Math.max(18, Math.min(26, Math.floor((room - 2 * STRIP_PAD) / Math.max(1, ids.length))));
+  const logo = Math.min(15, step - 7);
   return (
-    <Animated.View style={[s.app, { opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, y] }) }, { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }] }]}>
-      <Pressable onPress={() => Linking.openURL(platUrl(id, r)).catch(() => {})} accessibilityRole="link" accessibilityLabel={`Listen on ${id}`} style={s.appHit}>
-        <PlatLogo id={id} size={15} color={id === 'tidal' ? '#fff' : undefined} />
-      </Pressable>
+    <Animated.View
+      style={[
+        s.strip,
+        { height: ids.length * step + 2 * STRIP_PAD, opacity: t, transform: [{ scaleY: t.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) }] },
+      ]}>
+      {ids.map((id, i) => {
+        const a = 0.25 + 0.12 * i;
+        const p = PLATIDX[id];
+        return (
+          <Animated.View key={id} style={{ height: step, opacity: t.interpolate({ inputRange: [a, Math.min(1, a + 0.4)], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
+            <Pressable
+              onPress={() => Linking.openURL(platUrl(id, r)).catch(() => {})}
+              accessibilityRole="link"
+              accessibilityLabel={`Listen on ${p ? p.name : id}`}
+              hitSlop={{ left: 8, right: 8 }}
+              style={s.appHit}>
+              <PlatLogo id={id} size={logo} color={p && (p.ink || p.dark) ? '#fff' : undefined} />
+            </Pressable>
+          </Animated.View>
+        );
+      })}
     </Animated.View>
   );
 }
@@ -747,9 +751,6 @@ const s = StyleSheet.create({
   rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: 10 },
   rateSide: { flex: 1, alignItems: 'flex-start' },
   rateNum: { fontFamily: F.bold, fontSize: 21, color: '#fff', marginLeft: 18 },
-  stars: { flexDirection: 'row', gap: 15, paddingTop: 7, alignItems: 'flex-end' },
-  star: { width: STAR, height: STAR },
-  starFill: { position: 'absolute', left: 0, top: 0, height: STAR, overflow: 'hidden' },
   title: { fontFamily: F.semibold, fontSize: 22, lineHeight: 27, color: '#fff', textAlign: 'center', marginTop: 12, paddingHorizontal: 24 },
   artist: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.75)', textAlign: 'center', marginTop: 3, marginBottom: 18, paddingHorizontal: 24 },
   coverRow: { flexDirection: 'row', alignSelf: 'stretch' },
@@ -757,15 +758,27 @@ const s = StyleSheet.create({
   cover: { borderRadius: 10 },
   paused: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   playDot: { padding: 20, borderRadius: 40, backgroundColor: 'rgba(0,0,0,0.5)' },
-  colRight: { position: 'absolute', left: 10, gap: GAP },
-  colLeft: { position: 'absolute', right: 10, gap: GAP },
+  colRight: { position: 'absolute', left: 10, bottom: 0, gap: GAP },
+  colLeft: { position: 'absolute', right: 10, bottom: 0, gap: GAP },
+  infoAt: { position: 'absolute', right: 10, top: 0 },
   ear: { position: 'absolute', left: 10, top: 0, width: BEAD, alignItems: 'center', zIndex: 5 },
   earIn: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   bead: { width: BEAD, height: BEAD, borderRadius: BEAD / 2, alignItems: 'center', justifyContent: 'center' },
   flat: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 0.6, borderColor: 'rgba(255,255,255,0.22)' },
   badge: { position: 'absolute', top: -4, right: -6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: F.semibold, fontSize: 9.5, color: '#111' },
-  app: { position: 'absolute', top: 0, left: (BEAD - 32) / 2, width: 32, height: 32, borderRadius: 16, backgroundColor: '#25242a', borderWidth: 1, borderColor: '#37353d' },
+  strip: {
+    position: 'absolute',
+    top: BEAD + EAR_GAP,
+    left: (BEAD - STRIP_W) / 2,
+    width: STRIP_W,
+    paddingVertical: STRIP_PAD,
+    borderRadius: STRIP_W / 2,
+    backgroundColor: 'rgba(12,11,15,0.38)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.28)',
+    transformOrigin: 'top',
+  },
   appHit: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bar: { height: 3, marginTop: 14, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
   barFill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#fff', borderRadius: 2 },
