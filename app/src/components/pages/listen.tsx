@@ -1,10 +1,9 @@
-import MaskedViewBase from '@react-native-masked-view/masked-view';
 import { setAudioModeAsync, useAudioPlayer, type AudioStatus } from 'expo-audio';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { memo, useCallback, useEffect, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -21,11 +20,11 @@ import {
   useWindowDimensions,
   type GestureResponderEvent,
   type ListViewToken,
-  type ViewProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { ArtGlow } from '@/components/art-blur';
 import { Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
 import { EarIcon } from '@/components/ear-icon';
@@ -51,9 +50,8 @@ import { artAt, numS, rnum } from '@/lib/util';
 // left, the only way to turn the cover over (a tap on it pauses), showing the rating graph and the details, and the ear on the
 // right, which drops your apps in a slim strip under it, never over like, comment and share. Those run up from the cover's
 // bottom-right corner, listen later and tile up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its
-// filters), or your mosaic.
-
-const MaskedView = MaskedViewBase as unknown as ComponentType<ViewProps & { maskElement: ReactElement }>;
+// filters), or your mosaic (with Your mosaic × top left to go back to Home's). Swipe off to another page and back and it's the
+// same song, carrying on where it was.
 
 const BG = '#050507';
 const BEAD = 33;
@@ -65,6 +63,9 @@ const STRIP_W = 26;
 const STRIP_PAD = 4;
 const VIEW = { itemVisiblePercentThreshold: 60 };
 const CLIP = 15;
+
+// Home's filters, which shape Listen's list
+const homeKey = () => [S.scope, S.type, S.q].join('|');
 
 type Note = { track: string; none: boolean };
 type Live = { id: number; has: boolean; st: number; end: number; seek: number | null; jump: number };
@@ -119,7 +120,6 @@ export function ListenPage({ active }: { active: boolean }) {
     return () => sub.remove();
   }, [live]);
 
-  // opening Listen: fill it afresh (a new order each time), from Home or from your mosaic
   const dwEnd = useCallback(() => {
     const d = live.dw;
     if (!d.r) return;
@@ -127,20 +127,38 @@ export function ListenPage({ active }: { active: boolean }) {
     logDwell(d.r, now - d.t - d.hid - (d.hs ? now - d.hs : 0));
     d.r = undefined;
   }, [live]);
-  useEffect(() => {
-    if (!active) {
-      dwEnd();
-      return;
-    }
-    pvStop();
-    const l = listenItems(UI.listenSrc);
-    UI.listenSrc = 'home';
+
+  // fill Listen afresh (a new order each time), from Home's list or your mosaic's tiles
+  const src = useRef<{ from: 'home' | 'mosaic'; key: string } | null>(null);
+  const [fromMos, setFromMos] = useState(false);
+  const fill = useCallback((from: 'home' | 'mosaic') => {
+    const l = listenItems(from);
+    src.current = { from, key: homeKey() };
+    setFromMos(from === 'mosaic');
     prefetchPrev(l.map((r) => ({ ...revSong(r), tracks: r.tracks })));
     setItems(l);
     setCur(0);
     setEar(null);
     setInfo(null);
     list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, []);
+
+  // opening Listen. Back from another page it's the same song, carrying on where it was, with nothing filled or loaded again. It's
+  // only filled afresh the first time, for your mosaic, after Home's filters change, or once you've got to the end
+  useEffect(() => {
+    if (!active) {
+      dwEnd();
+      // the cover turns back and the ear's apps tuck away, so the swipe between pages isn't held off while you're elsewhere
+      setEar(null);
+      setInfo(null);
+      return;
+    }
+    pvStop();
+    const want = UI.listenSrc;
+    UI.listenSrc = 'home';
+    const was = src.current;
+    const keep = want !== 'mosaic' && !!items?.length && !!was && (was.from === 'mosaic' || was.key === homeKey()) && cur < items.length - 1;
+    if (!keep) fill(want);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
@@ -183,6 +201,8 @@ export function ListenPage({ active }: { active: boolean }) {
   useEffect(() => {
     const r = items?.[cur];
     if (!r || !active) return;
+    // back on the slide that was already playing (after a look at another page): it just carries on
+    if (live.now.id === r.id && live.now.has) return;
     let gone = false;
     const L: Live = { id: r.id, has: false, st: 0, end: 0, seek: null, jump: 0 };
     live.now = L;
@@ -356,6 +376,16 @@ export function ListenPage({ active }: { active: boolean }) {
         />
       )}
 
+      {fromMos ? (
+        <View style={[s.srcWrap, { top: insets.top + 12 }]}>
+          <Pressable onPress={() => fill('home')} accessibilityRole="button" accessibilityLabel="Playing your mosaic. Back to everything" hitSlop={6}>
+            <Glass style={s.src}>
+              <Text style={s.lenText}>Your mosaic</Text>
+              <SymbolView name="xmark" size={9} weight="semibold" tintColor="#fff" />
+            </Glass>
+          </Pressable>
+        </View>
+      ) : null}
       {items?.length ? (
         <>
           <View style={[s.lenWrap, { top: insets.top + 12 }]}>
@@ -455,7 +485,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progre
           </View>
 
           <View style={{ width: cw, height: cw }}>
-            <Glow art={r.art} cw={cw} gl={gl} breathe={active && !held} />
+            <ArtGlow art={r.art} cw={cw} gl={gl} breathe={active && !held} />
             <Flip
               on={infoOpen}
               tap={false}
@@ -616,47 +646,6 @@ function Shade({ W, H }: { W: number; H: number }) {
   );
 }
 
-// the cover's glow: its own artwork, blurred and spread past every edge; wider and brighter the higher the stars, breathing while it plays
-function Glow({ art, cw, gl, breathe }: { art: string; cw: number; gl: number; breathe: boolean }) {
-  const [scale] = useState(() => new Animated.Value(1));
-  const pad = Math.round(cw * (0.26 + 0.12 * gl));
-  const size = cw + 2 * pad;
-  useEffect(() => {
-    if (!breathe) {
-      scale.stopAnimation();
-      Animated.timing(scale, { toValue: 1, duration: 300, useNativeDriver: true }).start();
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(scale, { toValue: 1.04, duration: 2500, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 1, duration: 2500, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [breathe, scale]);
-  return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -pad, top: -pad, width: size, height: size, transform: [{ scale }] }}>
-      <MaskedView
-        style={StyleSheet.absoluteFill}
-        maskElement={
-          <Svg width={size} height={size}>
-            <Defs>
-              <RadialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-                <Stop offset="0.45" stopColor="#000" stopOpacity={1} />
-                <Stop offset="1" stopColor="#000" stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Rect x="0" y="0" width={size} height={size} fill="url(#glow)" />
-          </Svg>
-        }>
-        <Image source={{ uri: artAt(art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.95 }]} contentFit="cover" blurRadius={28 * (1 + 0.35 * gl)} />
-      </MaskedView>
-    </Animated.View>
-  );
-}
-
 // a round button of glass (real iOS glass on iOS 26 and later): see-through, with a thin icon
 function Glass({ children, style, tint }: { children: ReactNode; style?: any; tint?: string }) {
   if (isLiquidGlassAvailable()) {
@@ -792,6 +781,8 @@ const s = StyleSheet.create({
   quote: { fontFamily: F.regular, fontSize: 16, lineHeight: 22, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
   small: { fontFamily: F.regular, fontSize: 12.5, color: 'rgba(255,255,255,0.6)', marginTop: 6, textAlign: 'center' },
   lenWrap: { position: 'absolute', right: 16 },
+  srcWrap: { position: 'absolute', left: 16 },
+  src: { height: 34, paddingHorizontal: 14, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 7 },
   len: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   lenText: { fontFamily: F.semibold, fontSize: 13, color: '#fff', fontVariant: ['tabular-nums'] },
   hint: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontFamily: F.regular, fontSize: 12, color: 'rgba(255,255,255,0.65)' },

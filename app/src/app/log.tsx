@@ -1,34 +1,52 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, PanResponder, Pressable, StyleSheet, Switch, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, AppState, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 
-import { Btn, H } from '@/components/bits';
-import { Page } from '@/components/page';
+import { ArtBlur, ArtGlow } from '@/components/art-blur';
+import { BackLink, Btn } from '@/components/bits';
+import { useChrome } from '@/components/page';
 import * as api from '@/lib/api';
 import { useInfo } from '@/lib/info';
+import { glowOf } from '@/lib/listen';
 import { prevFor, pvStop } from '@/lib/preview';
+import { useHideOnScroll } from '@/lib/scroll';
 import { S, emit, inLater, loadLater, myReview, revOf, revSong, useStore, type SongRef } from '@/lib/store';
-import { F, POP, useTheme } from '@/lib/theme';
+import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { P, goPage, lockPager, songFromParams } from '@/lib/ui';
 import { artAt, chained, clipWords, hueGrad, okArt, rnum, starPct, STAR_PATH, wordsOf } from '@/lib/util';
-import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 
-// The Log page, as on the website: once a song or album is picked, the page behind it is a blur of its artwork. The rating (press on
-// the stars and slide along them: it follows in tenths of a star; a plain tap gives a half or whole star), five words or fewer (or
-// rename?: what you think it should have been called, in glowing green), the part of a song that plays in Listen, an album's tracks
-// to rate, posting anonymously, and deleting a review you're editing.
+// The Log page, laid out like Listen: the artwork blurred right across the screen, the stars (press on them and slide along: they
+// follow in tenths of a star; a plain tap gives a half or whole star) and the name above a big cover, the part of a song that plays
+// in Listen right under it, then five words or fewer (or rename?: what you think it should have been called, in glowing green), an
+// album's tracks to rate, posting anonymously, and deleting a review you're editing. The cover glows wider the higher the stars, and
+// a tap on it plays the part you've picked.
+
+const CLIPW = 15;
+const STAR_W = 190;
+const STRIP_H = 34;
+const GREEN = '#7ee8a8';
+
+// a thin edge that shows on the blur in either look
+const edgeOf = (t: Theme) => (t.dark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)');
+
 export default function LogScreen() {
   const { t } = useTheme();
   useStore();
+  const c = useChrome();
+  const { width: W, height: SH } = useWindowDimensions();
+  const onScroll = useHideOnScroll();
   const p = useLocalSearchParams<Record<string, string>>();
   const r = p.id ? revOf(p.id) || null : null;
   const s: SongRef | null = useMemo(() => (r ? revSong(r) : songFromParams(p)), [r, p]);
   const alb = s?.type === 'Album';
+  const song = s?.type === 'Song';
   const [rating, setRating] = useState(r ? r.rating : 0);
   const [text, setText] = useState(r ? r.text : '');
   const [rename, setRename] = useState(!!r?.rename);
@@ -43,11 +61,20 @@ export default function LogScreen() {
   const [dupe, setDupe] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tip, setTip] = useState(false);
+  const [lines, setLines] = useState(1);
   const info = useInfo(alb ? s : null);
+  const cp = useClip(song ? s : null);
   const n = wordsOf(text);
 
   if (!s) return null;
   const art = okArt(s.art) ? s.art! : '';
+  // the cover: as big as fits on the screen along with everything else, as in Listen (never smaller than 200)
+  const rest = 32 + 38 + 10 + 27 * lines + 38 + (song ? 70 : 0) + 60 + 31 + 48 + (r ? 30 : 0) + 6;
+  const cw = Math.round(Math.max(200, Math.min(W - 80, 340, SH - c.top - c.bottom - rest)));
+  const L = Math.min(CLIPW, cp.dur);
+  const from = Math.min(clip ?? 0, Math.max(0, cp.dur - L));
+  const canPlay = song && !!cp.url;
+  const edge = edgeOf(t);
 
   async function save() {
     if (!s || busy) return;
@@ -70,6 +97,7 @@ export default function LogScreen() {
       : null;
     setBusy(true);
     pvStop();
+    cp.stop();
     const wasL = S.laterOK && inLater(s);
     const res = await api
       .saveReview({ title: s.title, artist: s.artist, type: s.type, art: s.art, tid: s.tid, rating, text: txt, rename: rename && !!txt, anon, tracks: tracks && tracks.length ? tracks : null, clip: s.type === 'Song' ? clip : null }, r)
@@ -102,137 +130,178 @@ export default function LogScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      {art ? (
-        <>
-          <Image source={{ uri: artAt(art, 100) }} style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.3 }] }]} blurRadius={50} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, opacity: t.dark ? 0.62 : 0.55 }]} />
-        </>
-      ) : null}
-      <Page style={{ backgroundColor: 'transparent' }}>
-        <H>{r ? 'Edit review' : 'Log'}</H>
-        <View style={st.sel}>
-          <View style={st.cover}>
-            <LinearGradient colors={hueGrad(s.title + s.artist)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-            {art ? <Image source={{ uri: artAt(art, 600) }} style={StyleSheet.absoluteFill} /> : null}
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[st.title, { color: t.ink }]} numberOfLines={3}>
-              {s.title}
-            </Text>
-            <Text style={[st.artist, { color: t.soft }]} numberOfLines={2}>
-              {s.artist}
-              {alb ? ' · Album' : ''}
-            </Text>
-          </View>
-        </View>
+      {art ? <ArtBlur art={art} t={t} /> : null}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 20 }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+        onScroll={onScroll}
+        scrollEventThrottle={32}>
+        <BackLink />
 
-        <Text style={[st.label, { color: t.ink }]}>Rating</Text>
-        <View style={st.rateRow}>
-          <Stars value={rating} onChange={setRating} />
-          <View style={st.step}>
-            <Pressable onPress={() => setRating((x) => rnum(x + 0.1))} hitSlop={6} accessibilityLabel="Raise rating by 0.1">
-              <SymbolView name="chevron.up" size={11} weight="semibold" tintColor={t.ink} />
-            </Pressable>
-            <Pressable onPress={() => setRating((x) => rnum(x - 0.1))} hitSlop={6} accessibilityLabel="Lower rating by 0.1">
-              <SymbolView name="chevron.down" size={11} weight="semibold" tintColor={t.ink} />
-            </Pressable>
-          </View>
-          <Text style={[st.rval, { color: t.ink }]}>{rating.toFixed(1)}</Text>
-        </View>
-
-        <View style={st.txh}>
-          <Text style={[st.label, { color: t.ink, marginTop: 0 }]}>{rename ? 'Your rename' : 'Your thoughts'}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Pressable onPress={() => setRename((x) => !x)} style={[st.rnb, rename && st.rnbOn]} accessibilityRole="button" accessibilityState={{ selected: rename }}>
-              <Text style={[st.rnbT, { color: rename ? '#7ee8a8' : t.ink }]}>{rename ? 'rename' : 'rename?'}</Text>
-            </Pressable>
-            <Pressable onPress={() => setTip((x) => !x)} hitSlop={8} style={st.q} accessibilityLabel="What does the green glow mean?">
-              <Text style={st.qt}>?</Text>
-            </Pressable>
-          </View>
-        </View>
-        {tip ? <Text style={[st.tip]}>Green glow indicates a rename idea. Tap rename to start one.</Text> : null}
-        <TextInput
-          value={text}
-          onChangeText={(v) => setText(clipWords(v, 5))}
-          placeholder={rename ? `What should this ${alb ? 'album' : 'song'} have been called?` : 'Five words or fewer'}
-          placeholderTextColor={t.faint}
-          maxLength={120}
-          multiline
-          keyboardAppearance={t.dark ? 'dark' : 'light'}
-          style={[st.tx, { color: rename ? '#7ee8a8' : t.ink, borderColor: t.dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)', backgroundColor: t.dark ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.5)' }]}
-        />
-        <Text style={[st.wc, { color: n > 5 ? t.bad : t.soft }]}>
-          {n} / 5 words{n > 5 && chained(text) ? ' · joined-up words count separately' : ''}
-        </Text>
-
-        {s.type === 'Song' ? <ClipPicker s={s} clip={clip} setClip={setClip} /> : null}
-
-        {alb && info?.tracks?.length ? (
-          <View style={{ marginTop: 20 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={[st.label, { color: t.ink, marginTop: 0 }]}>Rate the tracks</Text>
-              <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft }}>
-                {Object.values(rt).filter((v) => v > 0).length} of {info.tracks.length} rated
-              </Text>
+        {/* above the cover: the stars, then the name */}
+        <View style={st.above}>
+          <View style={st.rate}>
+            <View style={st.side} />
+            <Stars value={rating} onChange={setRating} size={STAR_W / 5} />
+            <View style={[st.side, st.sideR]}>
+              <Text style={[st.rval, { color: t.ink }]}>{rating.toFixed(1)}</Text>
+              <View style={st.step}>
+                <Pressable onPress={() => setRating((x) => rnum(x + 0.1))} hitSlop={7} accessibilityLabel="Raise rating by 0.1">
+                  <SymbolView name="chevron.up" size={10} weight="semibold" tintColor={t.ink} />
+                </Pressable>
+                <Pressable onPress={() => setRating((x) => rnum(x - 0.1))} hitSlop={7} accessibilityLabel="Lower rating by 0.1">
+                  <SymbolView name="chevron.down" size={10} weight="semibold" tintColor={t.ink} />
+                </Pressable>
+              </View>
             </View>
-            <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: t.soft, marginTop: 4 }}>
-              Optional. Rate as many songs as you like, in any order. Your rating above is for the album as a whole.
-            </Text>
-            {info.tracks.map((x, i) => {
-              const k = x.title.toLowerCase();
-              return (
-                <View key={i} style={st.trk}>
-                  <Text style={{ fontFamily: F.medium, fontSize: 12, color: t.soft, width: 20, textAlign: 'right' }}>{x.n || ''}</Text>
-                  <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 14, color: t.ink }} numberOfLines={1}>
-                    {x.title}
-                  </Text>
-                  <Stars value={rt[k] || 0} onChange={(v) => setRt((o) => ({ ...o, [k]: v }))} size={18} />
-                  {rt[k] ? (
-                    <Pressable onPress={() => setRt((o) => ({ ...o, [k]: 0 }))} hitSlop={6} accessibilityLabel={`Clear rating for ${x.title}`}>
-                      <Text style={{ color: t.soft, fontSize: 15 }}>×</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              );
-            })}
           </View>
-        ) : null}
-
-        {err || dupe ? (
-          <Text style={[st.err, { color: t.bad }]}>
-            {dupe ? (
-              <>
-                You’ve already reviewed this {alb ? 'album' : 'song'}.{' '}
-                <Text
-                  style={{ textDecorationLine: 'underline', fontFamily: F.semibold }}
-                  onPress={() => {
-                    const m = myReview(s, r?.id);
-                    if (m) router.setParams({ id: String(m.id) } as never);
-                    setDupe(false);
-                  }}>
-                  Edit that review
-                </Text>
-              </>
-            ) : (
-              err
-            )}
+          <Text style={[st.title, { color: t.ink }]} numberOfLines={2} onTextLayout={(e) => setLines(Math.min(2, Math.max(1, e.nativeEvent.lines.length)))}>
+            {s.title}
           </Text>
-        ) : null}
+          <Text style={[st.artist, { color: t.soft }]} numberOfLines={1}>
+            {s.artist}
+            {alb ? ' · Album' : ''}
+          </Text>
+        </View>
 
-        <View style={st.anonRow}>
-          <Switch value={anon} onValueChange={setAnon} trackColor={{ true: POP }} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: F.semibold, fontSize: 14, color: t.ink }}>Post anonymously</Text>
-            <Text style={{ fontFamily: F.regular, fontSize: 12, color: t.soft }}>Your name stays off it: no one else can see it’s yours</Text>
+        {/* the cover, in the middle (a touch above it): a tap plays the part that plays, round and round, and stops it */}
+        <View style={{ width: cw, height: cw, alignSelf: 'center' }}>
+          {art ? <ArtGlow art={art} cw={cw} gl={glowOf(rating)} breathe={cp.playing} /> : null}
+          <Pressable
+            disabled={!canPlay}
+            onPress={() => (cp.playing ? cp.stop() : cp.play(from))}
+            accessibilityRole="button"
+            accessibilityLabel={canPlay ? (cp.playing ? 'Stop' : 'Play the part that plays in Listen') : s.title}
+            style={[st.cover, { width: cw, height: cw }]}>
+            <LinearGradient colors={hueGrad(s.title + s.artist)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            {art ? <Image source={{ uri: artAt(art, 600) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={160} /> : null}
+            {canPlay && !cp.playing ? (
+              <View style={st.playAt} pointerEvents="none">
+                <View style={st.playDot}>
+                  <SymbolView name="play.fill" size={18} tintColor="#fff" />
+                </View>
+              </View>
+            ) : null}
+          </Pressable>
+        </View>
+
+        {/* under it: the part that plays, your words, then post */}
+        <View style={st.below}>
+          {song ? (
+            cp.url === '' ? (
+              <Text style={[st.none, { color: t.soft }]}>No preview for this one</Text>
+            ) : (
+              <ClipStrip s={s} w={cw} clip={clip} setClip={setClip} cp={cp} />
+            )
+          ) : null}
+
+          <TextInput
+            value={text}
+            onChangeText={(v) => setText(clipWords(v, 5))}
+            placeholder={rename ? `What should this ${alb ? 'album' : 'song'} have been called?` : 'Five words or fewer'}
+            placeholderTextColor={t.faint}
+            maxLength={120}
+            multiline
+            keyboardAppearance={t.dark ? 'dark' : 'light'}
+            accessibilityLabel={rename ? 'Your rename' : 'Your thoughts'}
+            style={[st.tx, { color: rename ? GREEN : t.ink, borderColor: edge, backgroundColor: t.dark ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.55)' }]}
+          />
+          <View style={st.under}>
+            <View style={st.row}>
+              <Pressable onPress={() => setRename((x) => !x)} style={[st.rnb, rename && st.rnbOn]} accessibilityRole="button" accessibilityState={{ selected: rename }}>
+                <Text style={[st.rnbT, { color: rename ? GREEN : t.ink }]}>{rename ? 'rename' : 'rename?'}</Text>
+              </Pressable>
+              <Pressable onPress={() => setTip((x) => !x)} hitSlop={8} style={st.q} accessibilityLabel="What does the green glow mean?">
+                <Text style={st.qt}>?</Text>
+              </Pressable>
+            </View>
+            <Text style={[st.wc, { color: n > 5 ? t.bad : t.soft }]}>{n} / 5 words</Text>
           </View>
+          {n > 5 && chained(text) ? <Text style={[st.note, { color: t.bad }]}>Joined-up words count separately</Text> : null}
+          {tip ? <Text style={[st.note, { color: t.dark ? GREEN : '#16894a' }]}>Green glow indicates a rename idea. Tap rename to start one.</Text> : null}
+
+          {alb && info?.tracks?.length ? (
+            <View style={{ marginTop: 20 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={[st.label, { color: t.ink }]}>Rate the tracks</Text>
+                <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft }}>
+                  {Object.values(rt).filter((v) => v > 0).length} of {info.tracks.length} rated
+                </Text>
+              </View>
+              <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: t.soft, marginTop: 4 }}>
+                Optional. Rate as many songs as you like, in any order. Your rating above is for the album as a whole.
+              </Text>
+              {info.tracks.map((x, i) => {
+                const k = x.title.toLowerCase();
+                return (
+                  <View key={i} style={st.trk}>
+                    <Text style={{ fontFamily: F.medium, fontSize: 12, color: t.soft, width: 20, textAlign: 'right' }}>{x.n || ''}</Text>
+                    <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 14, color: t.ink }} numberOfLines={1}>
+                      {x.title}
+                    </Text>
+                    <Stars value={rt[k] || 0} onChange={(v) => setRt((o) => ({ ...o, [k]: v }))} size={18} />
+                    {rt[k] ? (
+                      <Pressable onPress={() => setRt((o) => ({ ...o, [k]: 0 }))} hitSlop={6} accessibilityLabel={`Clear rating for ${x.title}`}>
+                        <Text style={{ color: t.soft, fontSize: 15 }}>×</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {err || dupe ? (
+            <Text style={[st.err, { color: t.bad }]}>
+              {dupe ? (
+                <>
+                  You’ve already reviewed this {alb ? 'album' : 'song'}.{' '}
+                  <Text
+                    style={{ textDecorationLine: 'underline', fontFamily: F.semibold }}
+                    onPress={() => {
+                      const m = myReview(s, r?.id);
+                      if (m) router.setParams({ id: String(m.id) } as never);
+                      setDupe(false);
+                    }}>
+                    Edit that review
+                  </Text>
+                </>
+              ) : (
+                err
+              )}
+            </Text>
+          ) : null}
+
+          <View style={st.acts}>
+            <Pressable
+              onPress={() => {
+                const v = !anon;
+                setAnon(v);
+                if (v) toast('Posting anonymously: your name stays off it, so no one else can see it’s yours.');
+              }}
+              hitSlop={6}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: anon }}
+              accessibilityLabel="Post anonymously"
+              accessibilityHint="Your name stays off it: no one else can see it’s yours"
+              style={({ pressed }) => [st.anon, { borderColor: anon ? t.pop : edge, backgroundColor: anon ? 'rgba(255,99,173,0.14)' : 'transparent', opacity: pressed ? 0.75 : 1 }]}>
+              <SymbolView name={anon ? 'eye.slash.fill' : 'eye.slash'} size={13} weight="regular" tintColor={anon ? t.pop : t.ink} />
+              <Text style={[st.anonT, { color: anon ? t.pop : t.ink }]}>Anonymous</Text>
+            </Pressable>
+            <View style={{ flex: 1 }} />
+            <Btn label="Cancel" kind="ghost" small onPress={() => (router.canGoBack() ? router.back() : goPage(0))} />
+            <Btn label={r ? 'Save changes' : 'Log'} small onPress={save} busy={busy} />
+          </View>
+          {r ? (
+            <Text onPress={del} suppressHighlighting accessibilityRole="button" style={[st.del, { color: t.bad }]}>
+              Delete review
+            </Text>
+          ) : null}
         </View>
-        <View style={st.btns}>
-          {r ? <Btn label="Delete review" kind="ghost" small onPress={del} style={{ marginRight: 'auto' }} /> : null}
-          <Btn label="Cancel" kind="ghost" onPress={() => (router.canGoBack() ? router.back() : goPage(0))} />
-          <Btn label={r ? 'Save changes' : 'Log'} onPress={save} busy={busy} />
-        </View>
-      </Page>
+      </ScrollView>
     </View>
   );
 }
@@ -240,99 +309,242 @@ export default function LogScreen() {
 // press on a row of stars and slide along it: the rating follows in tenths of a star (a plain tap gives a half or whole star)
 function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: number) => void; size?: number }) {
   const { t } = useTheme();
-  const W = (size * 100) / 20; // five stars, each a fifth of the row
+  const W = size * 5; // five stars, each a fifth of the row
   const Hh = (W * 15.56) / 100;
-  const box = useRef({ x: 0, w: W });
+  const box = useRef(W);
   const moved = useRef(false);
   const startX = useRef(0);
-  const from = (x: number) => {
-    // which star and how far into it, by area, in tenths
-    const u = Math.max(0, Math.min(100, (x / box.current.w) * 100));
-    const k = Math.floor(u / 20);
-    const inStar = (u - 20 * k - 3.44) / 13.12;
-    const f = Math.max(0, Math.min(1, inStar));
-    return Math.max(0.1, Math.min(5, Math.round((k + f) * 10) / 10));
-  };
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: (e) => {
-          lockPager(true);
-          moved.current = false;
-          startX.current = e.nativeEvent.locationX;
-        },
-        onPanResponderMove: (e, g) => {
-          if (Math.abs(g.dx) > 4) moved.current = true;
-          if (moved.current) onChange(from(startX.current + g.dx));
-        },
-        onPanResponderRelease: () => {
-          lockPager(false);
-          if (!moved.current) {
-            // a tap: the left half of a star gives a half star, the right half the whole star
-            const u = (startX.current / box.current.w) * 5;
-            const i = Math.min(5, Math.floor(u) + 1);
-            onChange(u - (i - 1) < 0.5 ? i - 0.5 : i);
-          }
-        },
-        onPanResponderTerminate: () => lockPager(false),
-      }),
-    [onChange],
-  );
-  const id = useRef('st' + Math.random().toString(36).slice(2)).current;
+  // the latest onChange, so the slide keeps going through every re-render it causes
+  const cb = useRef(onChange);
+  cb.current = onChange;
+  const pan = useMemo(() => {
+    const from = (x: number) => {
+      // which star and how far into it, by area, in tenths
+      const u = Math.max(0, Math.min(100, (x / box.current) * 100));
+      const k = Math.floor(u / 20);
+      const inStar = (u - 20 * k - 3.44) / 13.12;
+      const f = Math.max(0, Math.min(1, inStar));
+      return Math.max(0.1, Math.min(5, Math.round((k + f) * 10) / 10));
+    };
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => {
+        lockPager(true);
+        moved.current = false;
+        startX.current = e.nativeEvent.locationX;
+      },
+      onPanResponderMove: (_, g) => {
+        if (Math.abs(g.dx) > 4) moved.current = true;
+        if (moved.current) cb.current(from(startX.current + g.dx));
+      },
+      onPanResponderRelease: () => {
+        lockPager(false);
+        if (!moved.current) {
+          // a tap: the left half of a star gives a half star, the right half the whole star
+          const u = (startX.current / box.current) * 5;
+          const i = Math.min(5, Math.floor(u) + 1);
+          cb.current(u - (i - 1) < 0.5 ? i - 0.5 : i);
+        }
+      },
+      onPanResponderTerminate: () => lockPager(false),
+    });
+  }, []);
+  const [id] = useState(() => 'st' + Math.random().toString(36).slice(2));
   return (
-    <View onLayout={(e: LayoutChangeEvent) => (box.current = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })} {...pan.panHandlers} style={{ width: W, height: Hh + 8, justifyContent: 'center' }} accessibilityRole="adjustable" accessibilityLabel={`Rating ${value.toFixed(1)} out of 5`}>
-      <Svg width={W} height={Hh} viewBox="0 0 100 15.56">
-        <Defs>
-          <ClipPath id={id}>
-            <Rect x="0" y="0" width={starPct(value)} height="15.56" />
-          </ClipPath>
-        </Defs>
-        <Path d={STAR_PATH} fill={t.dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.16)'} />
-        <Path d={STAR_PATH} fill={t.ink} clipPath={`url(#${id})`} />
-      </Svg>
+    <View onLayout={(e) => (box.current = e.nativeEvent.layout.width)} {...pan.panHandlers} style={{ width: W, height: Hh + 8, justifyContent: 'center' }} accessibilityRole="adjustable" accessibilityLabel={`Rating ${value.toFixed(1)} out of 5`}>
+      <View pointerEvents="none">
+        <Svg width={W} height={Hh} viewBox="0 0 100 15.56">
+          <Defs>
+            <ClipPath id={id}>
+              <Rect x="0" y="0" width={starPct(value)} height="15.56" />
+            </ClipPath>
+          </Defs>
+          <Path d={STAR_PATH} fill={t.dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.16)'} />
+          <Path d={STAR_PATH} fill={t.ink} clipPath={`url(#${id})`} />
+        </Svg>
+      </View>
     </View>
   );
 }
 
-/* ---------- "The part that plays": Apple's preview is 30 seconds, so you slide a 15-second window along it; that part loops while
-   you choose, and Listen plays it. The bars are a pattern made from the song, not its real sound ---------- */
-const CLIPW = 15;
-function ClipPicker({ s, clip, setClip }: { s: SongRef; clip: number | null; setClip: (v: number | null) => void }) {
-  const { t } = useTheme();
+/* ---------- the Log page's player for the part that plays: Apple's 30-second preview, looping round the chosen 15 seconds while
+   it plays, with a playhead to follow. It stops when you leave the page or the app ---------- */
+type Clip = { url: string | null; playing: boolean; dur: number; ph: Animated.Value; play: (from: number) => void; stop: () => void };
+
+function useClip(s: SongRef | null): Clip {
+  const k = s ? s.type + '|' + (s.tid || s.title + '|' + s.artist) : '';
+  const sRef = useRef(s);
+  sRef.current = s;
+  // null: still looking it up; '': there's no preview
   const [url, setUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [dur, setDur] = useState(30);
-  const [st0, setSt] = useState(clip ?? 0);
-  const [w, setW] = useState(0);
+  const [ph] = useState(() => new Animated.Value(0));
   const pl = useRef<AudioPlayer | null>(null);
-  const stRef = useRef(st0);
-  stRef.current = st0;
-  const drag = useRef<{ off: number; x0: number } | null>(null);
+  const at = useRef(0);
+  const tok = useRef(0);
+
   useEffect(() => {
+    const s0 = sRef.current;
+    if (!k || !s0) return;
     let live = true;
-    prevFor(s).then((p) => live && setUrl(p.url || ''));
+    prevFor(s0).then((x) => live && setUrl(x.url || ''));
     return () => {
       live = false;
+      tok.current++;
       try {
         pl.current?.remove();
       } catch {}
       pl.current = null;
+      setUrl(null);
+      setPlaying(false);
     };
-  }, [s]);
-  // the chosen part loops round while it plays
+  }, [k]);
+
+  const stop = useCallback(() => {
+    tok.current++;
+    try {
+      pl.current?.pause();
+    } catch {}
+    setPlaying(false);
+  }, []);
+
+  const play = useCallback(
+    async (from: number) => {
+      if (!url) return;
+      pvStop();
+      const my = ++tok.current;
+      at.current = from;
+      ph.setValue(0);
+      setPlaying(true);
+      try {
+        await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'doNotMix' });
+      } catch {}
+      if (tok.current !== my) return;
+      if (!pl.current) pl.current = createAudioPlayer({ uri: url }, { updateInterval: 200 });
+      const a = pl.current;
+      const go = () => {
+        if (tok.current !== my) return;
+        const on = () => {
+          if (tok.current === my) a.play();
+        };
+        a.seekTo(from).then(on, on);
+      };
+      if (a.isLoaded) go();
+      else {
+        let n = 0;
+        const iv = setInterval(() => {
+          if (tok.current !== my || a.isLoaded || ++n > 50) {
+            clearInterval(iv);
+            go();
+          }
+        }, 100);
+      }
+    },
+    [url, ph],
+  );
+
+  // the chosen part loops round while it plays; the playhead follows along
   useEffect(() => {
     if (!playing) return;
     const iv = setInterval(() => {
       const a = pl.current;
-      if (!a) return;
-      if (a.duration > 1 && Math.abs(a.duration - dur) > 0.5) setDur(a.duration);
-      if (a.currentTime >= stRef.current + CLIPW - 0.05 || a.currentTime < stRef.current - 0.4) a.seekTo(stRef.current).catch(() => {});
-    }, 120);
+      if (!a || !a.isLoaded) return;
+      const d = a.duration > 1 ? a.duration : 30;
+      setDur((x) => (Math.abs(x - d) > 0.5 ? d : x));
+      const L = Math.min(CLIPW, d);
+      const st0 = at.current;
+      const tm = a.currentTime;
+      if (tm >= st0 + L - 0.05 || tm < st0 - 0.4 || (!a.playing && tm >= d - 0.25)) {
+        const my = tok.current;
+        ph.setValue(0);
+        a.seekTo(st0).then(
+          () => {
+            if (tok.current === my) a.play();
+          },
+          () => {},
+        );
+        return;
+      }
+      Animated.timing(ph, { toValue: Math.max(0, Math.min(1, (tm - st0) / L)), duration: 150, easing: Easing.linear, useNativeDriver: true }).start();
+    }, 150);
     return () => clearInterval(iv);
-  }, [playing, dur]);
+  }, [playing, ph]);
+
+  // off to another app: it stops
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (x) => {
+      if (x !== 'active') stop();
+    });
+    return () => sub.remove();
+  }, [stop]);
+
+  return { url, playing, dur, ph, play, stop };
+}
+
+/* ---------- "The part that plays", right under the cover: the pink window is the 15 seconds Listen plays, out of Apple's 30. Drag
+   it along (it moves with your finger from wherever you press, a tick for each second) or tap where you want it; let go and it
+   plays from there. The bars are a pattern made from the song, not its real sound ---------- */
+function ClipStrip({ s, w, clip, setClip, cp }: { s: SongRef; w: number; clip: number | null; setClip: (v: number) => void; cp: Clip }) {
+  const { t } = useTheme();
+  const ready = !!cp.url;
+  const dur = cp.dur;
+  const L = Math.min(CLIPW, dur);
+  const max = Math.max(0, dur - L);
+  const st0 = Math.min(clip ?? 0, max);
+  const [drag, setDrag] = useState<number | null>(null);
+  const at = drag ?? st0;
+  const g = useRef({ w, dur, L, st: st0, x0: 0, from: 0, v: 0, moved: false, sec: 0 });
+  Object.assign(g.current, { w, dur, L, st: st0 });
+  const fns = useRef({ setClip, play: cp.play });
+  fns.current = { setClip, play: cp.play };
+
+  const pan = useMemo(() => {
+    const fit = (v: number) => Math.min(Math.max(0, v), Math.max(0, g.current.dur - g.current.L));
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => {
+        lockPager(true);
+        const q = g.current;
+        q.x0 = e.nativeEvent.locationX;
+        q.from = q.st;
+        q.v = q.st;
+        q.moved = false;
+        q.sec = Math.round(q.st);
+      },
+      onPanResponderMove: (_, gs) => {
+        const q = g.current;
+        if (!q.moved && Math.abs(gs.dx) < 4) return;
+        q.moved = true;
+        q.v = fit(q.from + (gs.dx / Math.max(1, q.w)) * q.dur);
+        setDrag(q.v);
+        const sec = Math.round(q.v);
+        if (sec !== q.sec) {
+          q.sec = sec;
+          Haptics.selectionAsync().catch(() => {});
+        }
+      },
+      onPanResponderRelease: () => {
+        lockPager(false);
+        const q = g.current;
+        // a tap puts the middle of the window where you tapped
+        const v = Math.round((q.moved ? q.v : fit((q.x0 / Math.max(1, q.w)) * q.dur - q.L / 2)) * 10) / 10;
+        setDrag(null);
+        fns.current.setClip(v);
+        fns.current.play(v);
+      },
+      onPanResponderTerminate: () => {
+        lockPager(false);
+        setDrag(null);
+      },
+    });
+  }, []);
+
+  const N = Math.max(24, Math.round(w / 5.5));
   const bars = useMemo(() => {
     let h = 0;
     const k = String(s.tid || s.title + s.artist);
@@ -344,133 +556,93 @@ function ClipPicker({ s, clip, setClip }: { s: SongRef; clip: number | null; set
       x ^= x << 5;
       return ((x >>> 0) % 1000) / 1000;
     };
-    return Array.from({ length: 56 }, (_, i) => Math.round(28 + 72 * Math.abs(Math.sin(i * 0.42 + rnd() * 2.4)) * (0.5 + 0.5 * rnd())));
-  }, [s]);
-  if (url === null) return null;
-  if (!url) return null;
-  const L = Math.min(CLIPW, dur);
-  const fit = (v: number) => Math.min(Math.max(0, v), Math.max(0, dur - L));
-  const go = async (keep: boolean, at?: number) => {
-    pvStop();
-    const v = fit(at ?? st0);
-    if (keep) setClip(Math.round(v * 10) / 10);
-    try {
-      await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'doNotMix' });
-    } catch {}
-    if (!pl.current) {
-      pl.current = createAudioPlayer({ uri: url }, { updateInterval: 200 });
-    }
-    const a = pl.current;
-    const start = () => {
-      a.seekTo(v).then(
-        () => a.play(),
-        () => a.play(),
-      );
-      setPlaying(true);
-    };
-    if (a.isLoaded) start();
-    else {
-      let n = 0;
-      const iv = setInterval(() => {
-        if (a.isLoaded || ++n > 40) {
-          clearInterval(iv);
-          start();
-        }
-      }, 100);
-    }
-  };
-  const stop = () => {
-    try {
-      pl.current?.pause();
-    } catch {}
-    setPlaying(false);
-  };
-  const fmt = (x: number) => {
-    const v = Math.max(0, Math.round(x));
-    return Math.floor(v / 60) + ':' + (v % 60 < 10 ? '0' : '') + (v % 60);
-  };
-  const pan = PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderTerminationRequest: () => false,
-    onPanResponderGrant: (e) => {
-      lockPager(true);
-      const x = (e.nativeEvent.locationX / Math.max(1, w)) * dur;
-      const off = x >= st0 && x <= st0 + L ? x - st0 : L / 2;
-      drag.current = { off, x0: e.nativeEvent.locationX };
-      setSt(fit(x - off));
-    },
-    onPanResponderMove: (_, g) => {
-      if (!drag.current) return;
-      const x = ((drag.current.x0 + g.dx) / Math.max(1, w)) * dur;
-      setSt(fit(x - drag.current.off));
-    },
-    onPanResponderRelease: (_, g) => {
-      lockPager(false);
-      if (!drag.current) return;
-      const x = ((drag.current.x0 + g.dx) / Math.max(1, w)) * dur;
-      const v = fit(x - drag.current.off);
-      drag.current = null;
-      setSt(v);
-      go(true, v);
-    },
-    onPanResponderTerminate: () => {
-      lockPager(false);
-      drag.current = null;
-    },
-  });
+    return Array.from({ length: N }, (_, i) => Math.round(26 + 74 * Math.abs(Math.sin(i * 0.42 + rnd() * 2.4)) * (0.5 + 0.5 * rnd())));
+  }, [s.tid, s.title, s.artist, N]);
+
+  const px = (v: number) => (v / Math.max(1, dur)) * w;
+  const a0 = px(at),
+    a1 = px(at + L);
+  const faint = t.dark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.22)';
   return (
-    <View style={{ marginTop: 20 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text style={[st.label, { color: t.ink, marginTop: 0 }]}>The part that plays</Text>
-        <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft }}>
-          {fmt(st0)} – {fmt(st0 + L)}
-        </Text>
-      </View>
-      <View style={st.clipRow}>
-        <Pressable onPress={() => (playing ? stop() : go(false))} style={[st.play, { backgroundColor: t.accent }]} accessibilityLabel={playing ? 'Pause' : 'Play'}>
-          <SymbolView name={playing ? 'pause.fill' : 'play.fill'} size={14} tintColor={t.accentInk} />
-        </Pressable>
-        <View style={{ flex: 1, height: 44 }} onLayout={(e) => setW(e.nativeEvent.layout.width)} {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`From ${fmt(st0)}`}>
-          <View style={st.bars}>
-            {bars.map((h, i) => {
-              const c = ((i + 0.5) / bars.length) * dur;
-              const on = c >= st0 && c <= st0 + L;
-              return <View key={i} style={{ flex: 1, height: `${h}%`, marginHorizontal: 0.5, borderRadius: 1, backgroundColor: on ? t.pop : t.dark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.2)' }} />;
-            })}
-          </View>
-          {w ? <View pointerEvents="none" style={[st.win, { left: (st0 / dur) * w, width: (L / dur) * w, borderColor: t.pop }]} /> : null}
+    <View style={{ width: w, alignSelf: 'center', marginTop: 14, opacity: ready ? 1 : 0.45 }}>
+      <View
+        style={{ height: STRIP_H, justifyContent: 'center' }}
+        {...(ready ? pan.panHandlers : {})}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="The part that plays in Listen"
+        accessibilityValue={{ text: `${fmt(at)} to ${fmt(at + L)}` }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => setClip(Math.min(max, Math.max(0, st0 + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}>
+        <View pointerEvents="none" style={st.bars}>
+          {bars.map((h, i) => {
+            const bx = 1 + (i * (w - 2)) / Math.max(1, N - 1);
+            const on = ready && bx >= a0 && bx <= a1;
+            return <View key={i} style={[st.bar, { height: `${h}%`, backgroundColor: on ? t.pop : faint }]} />;
+          })}
         </View>
+        {ready ? (
+          <View pointerEvents="none" style={[st.win, { left: a0 - 4, width: a1 - a0 + 8, borderColor: t.pop }]}>
+            {cp.playing && drag == null ? (
+              <Animated.View style={[st.head, { backgroundColor: t.ink, transform: [{ translateX: cp.ph.interpolate({ inputRange: [0, 1], outputRange: [4, a1 - a0 + 4] }) }] }]} />
+            ) : null}
+          </View>
+        ) : null}
       </View>
-      <Text style={{ fontFamily: F.regular, fontSize: 12, color: t.soft, marginTop: 6 }}>Drag to pick the 15 seconds that play in Listen</Text>
+      <Text style={[st.when, { color: t.soft }]}>{clip == null && drag == null ? 'Slide to pick the 15 seconds that play in Listen' : `${fmt(at)} – ${fmt(at + L)} plays in Listen`}</Text>
     </View>
   );
 }
 
+function fmt(x: number) {
+  const v = Math.max(0, Math.round(x));
+  return Math.floor(v / 60) + ':' + (v % 60 < 10 ? '0' : '') + (v % 60);
+}
+
 const st = StyleSheet.create({
-  sel: { flexDirection: 'row', gap: 14, alignItems: 'center', marginTop: 16 },
-  cover: { width: 110, height: 110, borderRadius: 8, overflow: 'hidden' },
-  title: { fontFamily: F.bold, fontSize: 19, lineHeight: 24 },
-  artist: { fontFamily: F.medium, fontSize: 14, marginTop: 4 },
-  label: { fontFamily: F.semibold, fontSize: 14, marginTop: 22 },
-  rateRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
-  step: { gap: 6 },
-  rval: { fontFamily: F.bold, fontSize: 20 },
-  txh: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22 },
-  rnb: { borderWidth: 1, borderColor: 'rgba(98,255,158,0.45)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  above: { flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' },
+  below: { flexGrow: 1.3 },
+  rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+  side: { flex: 1 },
+  sideR: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12 },
+  rval: { fontFamily: F.bold, fontSize: 21, fontVariant: ['tabular-nums'] },
+  step: { gap: 5 },
+  title: { fontFamily: F.semibold, fontSize: 22, lineHeight: 27, textAlign: 'center', marginTop: 10, paddingHorizontal: 4 },
+  artist: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, textAlign: 'center', marginTop: 2, marginBottom: 16, paddingHorizontal: 4 },
+  cover: { borderRadius: 10, overflow: 'hidden' },
+  playAt: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  playDot: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    paddingLeft: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.38)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.4)',
+  },
+  none: { fontFamily: F.regular, fontSize: 12.5, textAlign: 'center', marginTop: 14 },
+  bars: { position: 'absolute', left: 0, right: 0, top: 4, bottom: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  bar: { width: 2, borderRadius: 1 },
+  win: { position: 'absolute', top: 0, bottom: 0, borderWidth: 1.5, borderRadius: 9, backgroundColor: 'rgba(255,99,173,0.1)' },
+  head: { position: 'absolute', left: 0, top: 6, bottom: 6, width: 1.5, borderRadius: 1 },
+  when: { fontFamily: F.regular, fontSize: 12.5, marginTop: 6, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  tx: { minHeight: 46, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, marginTop: 14, fontFamily: F.regular, fontSize: 16, textAlign: 'center', textAlignVertical: 'center' },
+  under: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rnb: { borderWidth: 1, borderColor: 'rgba(98,255,158,0.45)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   rnbOn: { backgroundColor: 'rgba(98,255,158,0.12)', borderColor: 'rgba(98,255,158,0.8)' },
   rnbT: { fontFamily: F.semibold, fontSize: 12 },
   q: { width: 18, height: 18, borderRadius: 9, borderWidth: 0.75, borderColor: 'rgba(98,255,158,0.55)', alignItems: 'center', justifyContent: 'center' },
   qt: { fontFamily: F.medium, fontSize: 10.5, color: '#7dffb0' },
-  tip: { fontFamily: F.medium, fontSize: 12, color: '#16894a', marginTop: 6 },
-  tx: { minHeight: 70, borderRadius: 14, borderWidth: 1, padding: 12, marginTop: 8, fontFamily: F.regular, fontSize: 16, textAlignVertical: 'top' },
-  wc: { fontFamily: F.regular, fontSize: 12.5, marginTop: 6 },
-  clipRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
-  play: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  bars: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  win: { position: 'absolute', top: 0, bottom: 0, borderWidth: 1.5, borderRadius: 6 },
+  wc: { fontFamily: F.regular, fontSize: 12.5 },
+  note: { fontFamily: F.medium, fontSize: 12, marginTop: 6 },
+  label: { fontFamily: F.semibold, fontSize: 14 },
   trk: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  err: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, marginTop: 16 },
-  anonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22 },
-  btns: { flexDirection: 'row', gap: 10, justifyContent: 'flex-end', marginTop: 20, alignItems: 'center' },
+  err: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, marginTop: 14, textAlign: 'center' },
+  acts: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
+  anon: { height: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  anonT: { fontFamily: F.semibold, fontSize: 12.5 },
+  del: { fontFamily: F.semibold, fontSize: 13, textAlign: 'center', marginTop: 14, textDecorationLine: 'underline' },
 });

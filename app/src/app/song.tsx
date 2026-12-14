@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
+import { ArtBlur } from '@/components/art-blur';
 import { BackLink, Empty, PlatLogo, StarBar } from '@/components/bits';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
@@ -22,8 +23,8 @@ import { F, useTheme } from '@/lib/theme';
 import { goPage, nav, songFromParams } from '@/lib/ui';
 import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
 
-// A song's (or album's) page, as in the home-screen app: the artwork big across the top, with the ear (tap it to hear the song) and
-// the G (genres) down its right side. Tap the artwork and it turns over to show the details. Under it, Logged or Not logged with the
+// A song's (or album's) page, as in the home-screen app: its artwork blurred right across the screen behind it, as in Listen, and
+// big across the top, with the ear (tap it to hear the song) and the G (genres) down its right side. Tap the artwork and it turns over to show the details. Under it, Logged or Not logged with the
 // pencil (or the +) right beside it, then the name and who it's by, then the rating and its graph, where you listen, an album's
 // tracks, and every review of it.
 export default function SongScreen() {
@@ -80,176 +81,180 @@ export default function SongScreen() {
       ];
 
   const tileOn = S.user && S.mosOK ? mosHas(s) : false;
+  // edges and the card, see-through so the blur shows
+  const edge = art ? (t.dark ? 'rgba(255,255,255,0.24)' : 'rgba(0,0,0,0.18)') : t.line;
   return (
-    <ScrollView
-      ref={sc}
-      style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 14 }}
-      onScroll={onScroll}
-      scrollEventThrottle={32}
-      keyboardShouldPersistTaps="handled">
-      <BackLink />
-      <View style={st.hero}>
-        <View>
-          {art ? <Image source={{ uri: artAt(art, 100) }} style={[st.glow, { width: A, height: A }]} blurRadius={40} /> : null}
-          <Flip
-            on={flip}
-            onChange={setFlip}
-            radius={10}
-            style={{ width: A, height: A }}
-            front={
-              <View style={{ flex: 1 }}>
-                <LinearGradient colors={g} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { padding: 14, justifyContent: 'flex-end' }]}>
-                  <Text style={{ fontFamily: F.semibold, fontSize: 20, color: '#fff' }}>{s.title.slice(0, 40)}</Text>
-                </LinearGradient>
-                {art ? <Image source={{ uri: artAt(art, 600) }} style={StyleSheet.absoluteFill} transition={160} /> : null}
-              </View>
-            }
-            back={
-              <View style={{ flex: 1, backgroundColor: '#141218' }}>
-                {art ? <Image source={{ uri: artAt(art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.32 }]} blurRadius={24} /> : null}
-                <View style={st.facts}>
-                  {facts.map(([k, val, w]) => (
-                    <View key={k} style={st.fact}>
-                      <Text style={st.factK}>{k}</Text>
-                      {k === 'Album' && val && o.albumId ? (
-                        <Text
-                          style={[st.factV, { textDecorationLine: 'underline' }]}
-                          numberOfLines={2}
-                          onPress={() => nav.song({ title: val, artist: o.albumArtist || s.artist, type: 'Album', tid: o.albumId, art: s.art })}>
-                          {val}
-                        </Text>
-                      ) : (
-                        <Text style={[st.factV, !val && { opacity: 0.5 }]} numberOfLines={2}>
-                          {val || (w ? '…' : '—')}
-                        </Text>
-                      )}
-                    </View>
-                  ))}
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {art ? <ArtBlur art={art} t={t} /> : null}
+      <ScrollView
+        ref={sc}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 14 }}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        keyboardShouldPersistTaps="handled">
+        <BackLink />
+        <View style={st.hero}>
+          <View>
+            <Flip
+              on={flip}
+              onChange={setFlip}
+              radius={10}
+              style={{ width: A, height: A }}
+              front={
+                <View style={{ flex: 1 }}>
+                  <LinearGradient colors={g} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { padding: 14, justifyContent: 'flex-end' }]}>
+                    <Text style={{ fontFamily: F.semibold, fontSize: 20, color: '#fff' }}>{s.title.slice(0, 40)}</Text>
+                  </LinearGradient>
+                  {art ? <Image source={{ uri: artAt(art, 600) }} style={StyleSheet.absoluteFill} transition={160} /> : null}
                 </View>
-              </View>
-            }
-          />
+              }
+              back={
+                <View style={{ flex: 1, backgroundColor: '#141218' }}>
+                  {art ? <Image source={{ uri: artAt(art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.32 }]} blurRadius={24} /> : null}
+                  <View style={st.facts}>
+                    {facts.map(([k, val, w]) => (
+                      <View key={k} style={st.fact}>
+                        <Text style={st.factK}>{k}</Text>
+                        {k === 'Album' && val && o.albumId ? (
+                          <Text
+                            style={[st.factV, { textDecorationLine: 'underline' }]}
+                            numberOfLines={2}
+                            onPress={() => nav.song({ title: val, artist: o.albumArtist || s.artist, type: 'Album', tid: o.albumId, art: s.art })}>
+                            {val}
+                          </Text>
+                        ) : (
+                          <Text style={[st.factV, !val && { opacity: 0.5 }]} numberOfLines={2}>
+                            {val || (w ? '…' : '—')}
+                          </Text>
+                        )}
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              }
+            />
+          </View>
+          <View style={st.col}>
+            <Ear k={'song:' + gk} song={s} size={24} color={t.ink} />
+            <Pressable onPress={() => setG((x) => !x)} hitSlop={8} accessibilityLabel={`Genres: what people call this ${what}`} style={[st.gBtn, { borderColor: gOpen ? t.pop : edge }]}>
+              <Text style={{ fontFamily: F.bold, fontSize: 15, color: gOpen ? t.pop : t.ink }}>G</Text>
+            </Pressable>
+          </View>
         </View>
-        <View style={st.col}>
-          <Ear k={'song:' + gk} song={s} size={24} color={t.ink} />
-          <Pressable onPress={() => setG((x) => !x)} hitSlop={8} accessibilityLabel={`Genres: what people call this ${what}`} style={[st.gBtn, { borderColor: gOpen ? t.pop : t.line }]}>
-            <Text style={{ fontFamily: F.bold, fontSize: 15, color: gOpen ? t.pop : t.ink }}>G</Text>
+
+        {/* Logged or Not logged, with the pencil (or the +) beside it, Listen later and the Tile button */}
+        <View style={st.badge}>
+          <View style={[st.dot, { backgroundColor: mine ? t.pop : t.dark ? '#55545c' : '#b9b8b0' }]} />
+          <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{mine ? 'Logged' : 'Not logged'}</Text>
+          <Pressable
+            onPress={() => (mine ? nav.log({ id: mine.id }) : nav.log({ song: s }))}
+            hitSlop={8}
+            accessibilityLabel={mine ? 'Edit your review' : `Log this ${what}`}
+            style={[st.skb, { borderColor: edge }]}>
+            <SymbolView name={mine ? 'pencil' : 'plus'} size={14} weight="light" tintColor={t.ink} />
           </Pressable>
+          {S.laterOK && !logged(s) ? (
+            <Pressable onPress={() => api.toggleLater(s)} style={[st.later, { borderColor: edge }]} accessibilityRole="button">
+              <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={13} weight="light" tintColor={t.ink} />
+              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Listen later'}</Text>
+            </Pressable>
+          ) : null}
+          {S.user && S.mosOK ? (
+            <Pressable onPress={() => api.tileToggle(s)} hitSlop={8} style={[st.skb, { borderColor: tileOn ? t.pop : edge }]} accessibilityLabel={tileOn ? 'Take it out of your mosaic' : 'Tile it into your mosaic'}>
+              <Svg width={16} height={16} viewBox="0 0 24 24" fill={tileOn ? t.pop : 'none'} stroke={tileOn ? t.pop : t.ink} strokeWidth={1.8} strokeLinejoin="round">
+                <Rect x={3.5} y={3.5} width={7} height={7} rx={1.6} />
+                <Rect x={13.5} y={3.5} width={7} height={7} rx={1.6} />
+                <Rect x={3.5} y={13.5} width={7} height={7} rx={1.6} />
+                <Rect x={13.5} y={13.5} width={7} height={7} rx={1.6} />
+              </Svg>
+            </Pressable>
+          ) : null}
         </View>
-      </View>
 
-      {/* Logged or Not logged, with the pencil (or the +) beside it, Listen later and the Tile button */}
-      <View style={st.badge}>
-        <View style={[st.dot, { backgroundColor: mine ? t.pop : t.dark ? '#55545c' : '#b9b8b0' }]} />
-        <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{mine ? 'Logged' : 'Not logged'}</Text>
-        <Pressable
-          onPress={() => (mine ? nav.log({ id: mine.id }) : nav.log({ song: s }))}
-          hitSlop={8}
-          accessibilityLabel={mine ? 'Edit your review' : `Log this ${what}`}
-          style={[st.skb, { borderColor: t.line }]}>
-          <SymbolView name={mine ? 'pencil' : 'plus'} size={14} weight="light" tintColor={t.ink} />
-        </Pressable>
-        {S.laterOK && !logged(s) ? (
-          <Pressable onPress={() => api.toggleLater(s)} style={[st.later, { borderColor: t.line }]} accessibilityRole="button">
-            <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={13} weight="light" tintColor={t.ink} />
-            <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Listen later'}</Text>
-          </Pressable>
-        ) : null}
-        {S.user && S.mosOK ? (
-          <Pressable onPress={() => api.tileToggle(s)} hitSlop={8} style={[st.skb, { borderColor: tileOn ? t.pop : t.line }]} accessibilityLabel={tileOn ? 'Take it out of your mosaic' : 'Tile it into your mosaic'}>
-            <Svg width={16} height={16} viewBox="0 0 24 24" fill={tileOn ? t.pop : 'none'} stroke={tileOn ? t.pop : t.ink} strokeWidth={1.8} strokeLinejoin="round">
-              <Rect x={3.5} y={3.5} width={7} height={7} rx={1.6} />
-              <Rect x={13.5} y={3.5} width={7} height={7} rx={1.6} />
-              <Rect x={3.5} y={13.5} width={7} height={7} rx={1.6} />
-              <Rect x={13.5} y={13.5} width={7} height={7} rx={1.6} />
-            </Svg>
-          </Pressable>
-        ) : null}
-      </View>
+        <Text style={[st.h1, { color: t.ink }]}>{s.title}</Text>
+        <Text
+          style={[st.artist, { color: t.soft }]}
+          onPress={() => {
+            S.q = s.artist;
+            emit();
+            goPage(0);
+          }}
+          accessibilityHint="See Mosaic reviews by this artist">
+          {s.artist}
+        </Text>
 
-      <Text style={[st.h1, { color: t.ink }]}>{s.title}</Text>
-      <Text
-        style={[st.artist, { color: t.soft }]}
-        onPress={() => {
-          S.q = s.artist;
-          emit();
-          goPage(0);
-        }}
-        accessibilityHint="See Mosaic reviews by this artist">
-        {s.artist}
-      </Text>
-
-      {gOpen ? (
-        <View style={{ marginTop: 14 }}>
-          <GenreCloud k={gk} t={t} hl={(p.gs || '').split('|').filter(Boolean)} />
-        </View>
-      ) : null}
-
-      <View style={[st.info, { backgroundColor: t.surface, borderColor: t.line }]}>
-        {n ? (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={[st.avg, { color: t.ink }]}>{avg.toFixed(2)}</Text>
-              <StarBar value={avg} width={120} />
-            </View>
-            <Text style={[st.meta, { color: t.soft }]}>Average of {pl(n, 'review')} on Mosaic</Text>
-            <View style={{ marginTop: 12 }}>
-              <RatingCurve rs={rs} ink={t.dark ? '#fff' : '#000'} sel={sdist} onPick={setSdist} />
-            </View>
-          </>
-        ) : (
-          <>
-            <Text style={[st.avg, { color: t.ink, fontSize: 20 }]}>No ratings yet</Text>
-            <Text style={[st.meta, { color: t.soft }]}>Be the first to log this {what}.</Text>
-          </>
-        )}
-        {S.platOK ? (
-          <View style={st.listen}>
-            {S.plats.length ? (
-              <>
-                <Text style={[st.meta, { color: t.soft, marginTop: 0 }]}>Listen on</Text>
-                {S.plats.map((id) => (
-                  <Pressable key={id} onPress={() => Linking.openURL(platUrl(id, s)).catch(() => {})} hitSlop={6} accessibilityLabel={'Listen on ' + id}>
-                    <PlatLogo id={id} size={24} />
-                  </Pressable>
-                ))}
-              </>
-            ) : (
-              <Text onPress={nav.editProfile} style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink, textDecorationLine: 'underline' }}>
-                Choose where you listen
-              </Text>
-            )}
+        {gOpen ? (
+          <View style={{ marginTop: 14 }}>
+            <GenreCloud k={gk} t={t} hl={(p.gs || '').split('|').filter(Boolean)} />
           </View>
         ) : null}
-        {alb && o.tracks && o.tracks.length ? <AlbumTracks s={s} /> : null}
-      </View>
 
-      <View style={st.revH} onLayout={(e) => setListY(e.nativeEvent.layout.y)}>
-        <Text style={[st.h2, { color: t.ink }]}>
-          Reviews{n ? <Text style={{ color: t.soft, fontSize: 15 }}> {n}</Text> : null}
-        </Text>
-      </View>
-      {sdist != null ? (
-        <Text style={[st.meta, { color: t.soft, marginBottom: 10 }]}>
-          Showing the {pl(shown.length, 'review')} rated {starLab(sdist)}{' '}
-          <Text onPress={() => setSdist(null)} style={{ fontFamily: F.semibold, color: t.ink, textDecorationLine: 'underline' }}>
-            Show all
-          </Text>
-        </Text>
-      ) : null}
-      {n ? (
-        <View style={{ gap: 14 }}>
-          {shown.map((r) => (
-            <View key={r.id} onLayout={(e) => (ys[String(r.id)] == null ? setYs((x) => ({ ...x, [String(r.id)]: e.nativeEvent.layout.y })) : null)}>
-              <ReviewCard r={r} v={v} hl={hl === String(r.id)} />
+        <View style={[st.info, art ? { backgroundColor: t.dark ? 'rgba(0,0,0,0.26)' : 'rgba(255,255,255,0.5)', borderColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' } : { backgroundColor: t.surface, borderColor: t.line }]}>
+          {n ? (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Text style={[st.avg, { color: t.ink }]}>{avg.toFixed(2)}</Text>
+                <StarBar value={avg} width={120} />
+              </View>
+              <Text style={[st.meta, { color: t.soft }]}>Average of {pl(n, 'review')} on Mosaic</Text>
+              <View style={{ marginTop: 12 }}>
+                <RatingCurve rs={rs} ink={t.dark ? '#fff' : '#000'} sel={sdist} onPick={setSdist} />
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={[st.avg, { color: t.ink, fontSize: 20 }]}>No ratings yet</Text>
+              <Text style={[st.meta, { color: t.soft }]}>Be the first to log this {what}.</Text>
+            </>
+          )}
+          {S.platOK ? (
+            <View style={st.listen}>
+              {S.plats.length ? (
+                <>
+                  <Text style={[st.meta, { color: t.soft, marginTop: 0 }]}>Listen on</Text>
+                  {S.plats.map((id) => (
+                    <Pressable key={id} onPress={() => Linking.openURL(platUrl(id, s)).catch(() => {})} hitSlop={6} accessibilityLabel={'Listen on ' + id}>
+                      <PlatLogo id={id} size={24} />
+                    </Pressable>
+                  ))}
+                </>
+              ) : (
+                <Text onPress={nav.editProfile} style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink, textDecorationLine: 'underline' }}>
+                  Choose where you listen
+                </Text>
+              )}
             </View>
-          ))}
+          ) : null}
+          {alb && o.tracks && o.tracks.length ? <AlbumTracks s={s} /> : null}
         </View>
-      ) : (
-        <Empty>Nobody has logged this {what} yet.</Empty>
-      )}
-    </ScrollView>
+
+        <View style={st.revH} onLayout={(e) => setListY(e.nativeEvent.layout.y)}>
+          <Text style={[st.h2, { color: t.ink }]}>
+            Reviews{n ? <Text style={{ color: t.soft, fontSize: 15 }}> {n}</Text> : null}
+          </Text>
+        </View>
+        {sdist != null ? (
+          <Text style={[st.meta, { color: t.soft, marginBottom: 10 }]}>
+            Showing the {pl(shown.length, 'review')} rated {starLab(sdist)}{' '}
+            <Text onPress={() => setSdist(null)} style={{ fontFamily: F.semibold, color: t.ink, textDecorationLine: 'underline' }}>
+              Show all
+            </Text>
+          </Text>
+        ) : null}
+        {n ? (
+          <View style={{ gap: 14 }}>
+            {shown.map((r) => (
+              <View key={r.id} onLayout={(e) => (ys[String(r.id)] == null ? setYs((x) => ({ ...x, [String(r.id)]: e.nativeEvent.layout.y })) : null)}>
+                <ReviewCard r={r} v={v} hl={hl === String(r.id)} />
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Empty>Nobody has logged this {what} yet.</Empty>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -293,7 +298,6 @@ function AlbumTracks({ s }: { s: SongRef }) {
 
 const st = StyleSheet.create({
   hero: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  glow: { position: 'absolute', left: 0, top: 0, transform: [{ scale: 1.25 }], opacity: 0.75, borderRadius: 40 },
   col: { gap: 16, alignItems: 'center', paddingTop: 4, width: 40 },
   gBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   facts: { flex: 1, padding: 18, justifyContent: 'center', gap: 10 },
