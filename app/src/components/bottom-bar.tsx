@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Animated, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Keyboard, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -12,16 +12,22 @@ import { P, UI, goPage, nav, uiEmit, untuck, useUI } from '@/lib/ui';
 import { dayNum, ukDay } from '@/lib/util';
 
 export const BAR_TABS = 50;
-// the tabs' height once the bar has shrunk
+// the tabs' height once the bar has shrunk, and how far in from each side it then draws
 const BAR_MINI = 36;
+const MINI_IN = 48;
 export const BAR_H = 6 + BAR_TABS + 6; // padding, tabs, padding
 
-// how the bar shrinks as you scroll down a page (UI.mini: 0 full size, 1 small): a little smaller all over, its words fading out
-// and tucking away under the icons, the icons a touch smaller and fainter
-function useMini() {
+// how the bar shrinks as you scroll down a page (UI.mini: 0 full size, 1 small). The bar itself really gets narrower and shorter
+// (its blur is never scaled, which drew it wrong); the words fade out and tuck away under the icons, the icons a touch smaller and
+// fainter; the bubble keeps to its tab all the way
+function useMini(W: number) {
   const m = UI.mini;
+  const full = (W - 20 - 12) / 5,
+    small = (W - 20 - 2 * MINI_IN - 8) / 5;
   return {
-    scale: m.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] }),
+    inset: m.interpolate({ inputRange: [0, 1], outputRange: [0, MINI_IN] }),
+    pad: m.interpolate({ inputRange: [0, 1], outputRange: [6, 4] }),
+    tabW: m.interpolate({ inputRange: [0, 1], outputRange: [full, small] }),
     row: m.interpolate({ inputRange: [0, 1], outputRange: [BAR_TABS, BAR_MINI] }),
     icon: m.interpolate({ inputRange: [0, 1], outputRange: [1, 0.9] }),
     dim: m.interpolate({ inputRange: [0, 1], outputRange: [1, 0.75] }),
@@ -41,11 +47,11 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
   useStore();
   useUI();
   const insets = useSafeAreaInsets();
+  const { width: W } = useWindowDimensions();
   const onListen = UI.page === P.listen && UI.depth === 0;
   const t: Theme = onListen ? LISTEN_THEME : ctx.t;
-  const [w, setW] = useState(0);
   const [away] = useState(() => new Animated.Value(0));
-  const mini = useMini();
+  const mini = useMini(W);
   const bottom = Math.max(8, insets.bottom - 10);
 
   useEffect(() => {
@@ -59,7 +65,6 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
 
   if (hidden) return null;
   const a = me();
-  const tabW = w / 5;
   const day = dayNum(ukDay());
   const hi = UI.depth > 0 ? (UI.profileDeep ? P.profile : UI.searchDeep ? P.search : -1) : UI.page;
   const ink = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: t.ink, strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -81,18 +86,18 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
         {/* your menu, rising out of the bar */}
         {UI.menu ? <Menu t={t} onSignOut={onSignOut} /> : null}
 
-        <Animated.View style={{ transform: [{ scale: mini.scale }], transformOrigin: 'bottom' }}>
-          <Glass theme={t} radius={26} style={s.bar}>
-            <Animated.View style={[s.tabs, { height: mini.row }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-              {w && hi >= 0 ? (
+        <Animated.View style={{ marginHorizontal: mini.inset }}>
+          <Glass theme={t} radius={26} frost>
+            <Animated.View style={[s.tabs, { height: mini.row, margin: mini.pad }]}>
+              {hi >= 0 ? (
                 <Animated.View
                   style={[
                     s.bubble,
                     {
-                      width: tabW,
+                      width: mini.tabW,
                       backgroundColor: t.glf,
                       borderColor: t.glbd,
-                      transform: [{ translateX: UI.depth > 0 ? hi * tabW : Animated.multiply(UI.pos, tabW) }],
+                      transform: [{ translateX: UI.depth > 0 ? Animated.multiply(mini.tabW, hi) : Animated.multiply(UI.pos, mini.tabW) }],
                     },
                   ]}
                 />
@@ -216,7 +221,6 @@ function MItem({ t, label, onPress, children }: { t: Theme; label: string; onPre
 
 const s = StyleSheet.create({
   wrap: { position: 'absolute', left: 10, right: 10, zIndex: 700 },
-  bar: { padding: 6 },
   tabs: { flexDirection: 'row' },
   bubble: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },

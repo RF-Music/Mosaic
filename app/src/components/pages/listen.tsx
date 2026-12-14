@@ -301,7 +301,6 @@ export function ListenPage({ active }: { active: boolean }) {
     if (w.end && (t < w.st || t >= w.end)) player.seekTo(w.st).catch(() => {});
   }, [items, cur, player, live]);
 
-  const top = insets.top + 50;
   const bottom = Math.max(8, insets.bottom - 10) + BAR_H + 8;
 
   return (
@@ -326,8 +325,6 @@ export function ListenPage({ active }: { active: boolean }) {
               W={W}
               H={H}
               cw={cw}
-              top={top}
-              bottom={bottom}
               active={index === cur}
               held={index === cur && held}
               progress={index === cur ? progress : null}
@@ -383,8 +380,6 @@ type SlideProps = {
   W: number;
   H: number;
   cw: number;
-  top: number;
-  bottom: number;
   active: boolean;
   held: boolean;
   progress: Animated.Value | null;
@@ -397,7 +392,7 @@ type SlideProps = {
   onSheet: (kind: 'cm' | 'share', r: Review) => void;
 };
 
-const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active, held, progress, note, earOpen, infoOpen, onTap, onEar, onInfo, onSheet }: SlideProps) {
+const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progress, note, earOpen, infoOpen, onTap, onEar, onInfo, onSheet }: SlideProps) {
   useStore();
   const gl = glowOf(r.rating);
   const gh = 3 * BEAD + 2 * GAP;
@@ -411,7 +406,10 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
       <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.62 + 0.2 * gl, transform: [{ scale: 1.12 }] }]} contentFit="cover" blurRadius={40} />
       <Shade W={W} H={H} />
 
-      <View style={[s.inner, { paddingTop: top, paddingBottom: bottom }]}>
+      {/* the cover sits in the very middle of the screen: who logged it, the stars and the name stack up from its top edge, and
+          the rest hangs down from its bottom edge */}
+      <View style={s.inner}>
+        <View style={s.above}>
         <Pressable style={s.by} onPress={() => !an && nav.user(r.user, S.user)} disabled={an}>
           <Avatar a={an ? null : acct(r.user)} size={22} />
           <Text style={s.byName} numberOfLines={1}>
@@ -434,6 +432,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
           {r.artist}
           {r.type === 'Album' ? ' · Album' : ''}
         </Text>
+        </View>
 
         <View style={[s.coverRow, { height: cw }]}>
           <View style={s.gutter}>
@@ -485,6 +484,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
           </View>
         </View>
 
+        <View style={s.below}>
         <View style={[s.bar, { width: cw }]}>
           {progress ? <Animated.View style={[s.barFill, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-cw, 0] }) }] }]} /> : null}
         </View>
@@ -507,6 +507,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
         ) : null}
         {note?.track ? <Text style={s.small}>Playing “{note.track}”</Text> : null}
         {note?.none ? <Text style={s.small}>No preview for this one</Text> : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -743,7 +744,9 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: BG },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30, gap: 14 },
   noteText: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.72)', textAlign: 'center' },
-  inner: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  inner: { flex: 1 },
+  above: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  below: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
   by: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '80%' },
   byName: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
   rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: 10 },

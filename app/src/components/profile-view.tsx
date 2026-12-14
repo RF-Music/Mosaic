@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, FlatList, Keyboard, Modal, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, BackLink, Btn, Empty } from '@/components/bits';
@@ -42,7 +42,7 @@ function useGenresNominated(name: string) {
 
 // Someone's profile (or your own), as on the website: the picture (tap to see it bigger) with the name and when they joined; their
 // followers and following (tap for the lists) and, on someone else's, the Follow button; their reviews, likes and genres nominated;
-// your pencil to edit yours; the month's mosaic; then their reviews, with a box to search them.
+// your pencil to edit yours; the month's mosaic; then their reviews, with a magnifying glass to search them.
 export function ProfileView({ name, own }: { name: string; own: boolean }) {
   const { t } = useTheme();
   const v = useStore();
@@ -92,55 +92,7 @@ export function ProfileView({ name, own }: { name: string; own: boolean }) {
           {!own ? <BackLink /> : null}
           <ProfileBox name={name} own={own} />
           {all.length ? (
-            <View style={{ marginTop: 16, marginBottom: 12, gap: 10 }}>
-              <View style={[st.search, { borderColor: t.dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.14)' }]}>
-                <SymbolView name="magnifyingglass" size={14} weight="medium" tintColor={t.soft} />
-                <TextInput
-                  value={pq}
-                  onChangeText={setPq}
-                  placeholder={`Search ${own ? 'your' : name + '’s'} reviews`}
-                  placeholderTextColor={t.faint}
-                  style={[st.searchIn, { color: t.ink }]}
-                  keyboardAppearance={t.dark ? 'dark' : 'light'}
-                  autoCorrect={false}
-                  returnKeyType="search"
-                />
-                {pq ? (
-                  <Text style={{ fontFamily: F.regular, fontSize: 12, color: t.soft }}>
-                    {items.length ? `${items.length} of ${pl(all.length, 'review')}` : 'No matches'}
-                  </Text>
-                ) : null}
-                {pq ? (
-                  <Pressable onPress={() => setPq('')} hitSlop={8} accessibilityLabel="Clear the search">
-                    <SymbolView name="xmark.circle.fill" size={15} tintColor={t.faint} />
-                  </Pressable>
-                ) : null}
-              </View>
-              {own ? (
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Pick
-                    title="Type"
-                    opts={[
-                      ['All', 'All'],
-                      ['Album', 'Album'],
-                      ['Song', 'Song'],
-                    ]}
-                    cur={type}
-                    set={(x) => setType(x as 'All' | Kind)}
-                  />
-                  <Pick
-                    title="Sort"
-                    opts={[
-                      ['new', 'Newest'],
-                      ['top', 'Highest rated'],
-                      ['hot', 'Most interacted'],
-                    ]}
-                    cur={sort}
-                    set={(x) => setSort(x as 'new' | 'top' | 'hot')}
-                  />
-                </View>
-              ) : null}
-            </View>
+            <RevTools own={own} name={name} pq={pq} setPq={setPq} found={items.length} total={all.length} type={type} setType={setType} sort={sort} setSort={setSort} />
           ) : (
             <View style={{ height: 14 }} />
           )}
@@ -152,6 +104,123 @@ export function ProfileView({ name, own }: { name: string; own: boolean }) {
         </Empty>
       }
     />
+  );
+}
+
+// Over someone's reviews, one row: on your own profile the type (All) on the left and the order (Newest) on the right, and between
+// them, in the middle, a magnifying glass. Tap it and it opens out into a search box across the whole row, over the two, with the
+// keyboard up; × folds it back, and so does leaving the box empty.
+const FIND = 36;
+function RevTools({
+  own,
+  name,
+  pq,
+  setPq,
+  found,
+  total,
+  type,
+  setType,
+  sort,
+  setSort,
+}: {
+  own: boolean;
+  name: string;
+  pq: string;
+  setPq: (q: string) => void;
+  found: number;
+  total: number;
+  type: 'All' | Kind;
+  setType: (k: 'All' | Kind) => void;
+  sort: 'new' | 'top' | 'hot';
+  setSort: (s: 'new' | 'top' | 'hot') => void;
+}) {
+  const { t } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [rowW, setRowW] = useState(0);
+  const [ex] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(ex, { toValue: open ? 1 : 0, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [open, ex]);
+  const close = () => {
+    setPq('');
+    setOpen(false);
+    Keyboard.dismiss();
+  };
+  const whose = own ? 'your' : name + '’s';
+  const line = t.dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.15)';
+  const fade = ex.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' });
+  return (
+    <View style={st.tools} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
+      {own ? (
+        <Animated.View style={[st.toolsSide, { opacity: fade }]} pointerEvents={open ? 'none' : 'auto'}>
+          <Pick
+            title="Type"
+            opts={[
+              ['All', 'All'],
+              ['Album', 'Album'],
+              ['Song', 'Song'],
+            ]}
+            cur={type}
+            set={(x) => setType(x as 'All' | Kind)}
+          />
+          <Pick
+            title="Sort"
+            opts={[
+              ['new', 'Newest'],
+              ['top', 'Highest rated'],
+              ['hot', 'Most interacted'],
+            ]}
+            cur={sort}
+            set={(x) => setSort(x as 'new' | 'top' | 'hot')}
+          />
+        </Animated.View>
+      ) : null}
+      {rowW ? (
+        <Animated.View
+          style={[
+            st.find,
+            {
+              width: ex.interpolate({ inputRange: [0, 1], outputRange: [FIND, Math.max(FIND, rowW)] }),
+              left: ex.interpolate({ inputRange: [0, 1], outputRange: [Math.max(0, (rowW - FIND) / 2), 0] }),
+              borderColor: open ? 'rgba(255,99,173,0.7)' : line,
+              backgroundColor: t.bg,
+              paddingHorizontal: open ? 12 : 0,
+            },
+          ]}>
+          {open ? (
+            <>
+              <SymbolView name="magnifyingglass" size={14} weight="medium" tintColor={t.soft} />
+              <TextInput
+                autoFocus
+                value={pq}
+                onChangeText={setPq}
+                placeholder={`Search ${whose} reviews`}
+                placeholderTextColor={t.faint}
+                style={[st.searchIn, { color: t.ink }]}
+                keyboardAppearance={t.dark ? 'dark' : 'light'}
+                autoCorrect={false}
+                returnKeyType="search"
+                onBlur={() => {
+                  if (!pq.trim()) setOpen(false);
+                }}
+              />
+              {pq ? (
+                <Text style={{ fontFamily: F.regular, fontSize: 12, color: t.soft }} numberOfLines={1}>
+                  {found ? `${found} of ${pl(total, 'review')}` : 'No matches'}
+                </Text>
+              ) : null}
+              <Pressable onPress={close} hitSlop={8} accessibilityLabel="Close the search">
+                <SymbolView name="xmark.circle.fill" size={15} tintColor={t.faint} />
+              </Pressable>
+            </>
+          ) : (
+            <Pressable onPress={() => setOpen(true)} style={st.findBtn} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Search ${whose} reviews`}>
+              <SymbolView name="magnifyingglass" size={15} weight="medium" tintColor={t.ink} />
+            </Pressable>
+          )}
+        </Animated.View>
+      ) : null}
+    </View>
   );
 }
 
@@ -333,7 +402,10 @@ const st = StyleSheet.create({
   pen: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   cols: { flexDirection: 'row', gap: 12, marginTop: 16 },
   lock: { borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, borderRadius: 19, borderWidth: 1, paddingHorizontal: 12 },
+  tools: { height: FIND, marginTop: 16, marginBottom: 12, justifyContent: 'center' },
+  toolsSide: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  find: { position: 'absolute', top: 0, height: FIND, borderRadius: FIND / 2, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
+  findBtn: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   searchIn: { flex: 1, fontFamily: F.regular, fontSize: 15, height: '100%' },
   zoom: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center' },
   sheetBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
