@@ -47,9 +47,10 @@ import { artAt, numS, rnum } from '@/lib/util';
 // Listen, as in the home-screen app: swipe up through tiles. Each cover fills the screen and glows while its preview plays (the
 // 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it and their stars (in a
 // flat line) sit at the top, the song's name above the cover and the review under it. Just off the cover's top corners: the i on the
-// left, which turns the cover over to show the rating graph and the details, and the ear on the right, which drops your apps in a
-// slim strip under it, never over like, comment and share. Those run up from the cover's bottom-right corner, listen later and tile
-// up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its filters), or your mosaic.
+// left, the only way to turn the cover over (a tap on it pauses), showing the rating graph and the details, and the ear on the
+// right, which drops your apps in a slim strip under it, never over like, comment and share. Those run up from the cover's
+// bottom-right corner, listen later and tile up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its
+// filters), or your mosaic.
 
 const MaskedView = MaskedViewBase as unknown as ComponentType<ViewProps & { maskElement: ReactElement }>;
 
@@ -249,7 +250,7 @@ export function ListenPage({ active }: { active: boolean }) {
     [live],
   );
 
-  // a tap on the slide pauses or plays it (and puts away the apps or the details); a double tap likes, with a heart where you tapped
+  // a tap on the slide pauses or plays it (or puts away the apps); a double tap likes, with a heart where you tapped
   const tap = useRef({ t: 0, tm: null as ReturnType<typeof setTimeout> | null });
   const [heart, setHeart] = useState<{ x: number; y: number; k: number } | null>(null);
   const onTap = useCallback(
@@ -274,14 +275,11 @@ export function ListenPage({ active }: { active: boolean }) {
           setEar(null);
           return;
         }
-        if (info != null) {
-          setInfo(null);
-          return;
-        }
+        // the cover only turns with the i, never with a tap; a tap still pauses or plays
         if (live.now.has) setHeld((h) => !h);
       }, 280);
     },
-    [cur, ear, info, live, items],
+    [cur, ear, live, items],
   );
 
   const flipLength = useCallback(() => {
@@ -458,11 +456,11 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, top, bottom, active,
             <Glow art={r.art} cw={cw} gl={gl} breathe={active && !held} />
             <Flip
               on={infoOpen}
-              onChange={() => onInfo(r.id)}
+              tap={false}
               radius={10}
               style={{ width: cw, height: cw }}
               front={<Image source={{ uri: artAt(r.art, 600) }} style={[s.cover, { width: cw, height: cw }]} contentFit="cover" transition={160} />}
-              back={infoOpen ? <Back r={r} cw={cw} /> : <View style={{ flex: 1, backgroundColor: '#141218' }} />}
+              back={<Back r={r} cw={cw} />}
             />
             {held && !infoOpen ? (
               <View style={s.paused} pointerEvents="none">

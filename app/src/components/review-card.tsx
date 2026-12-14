@@ -62,7 +62,7 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
           onChange={setFlip}
           style={st.artBox}
           front={<Cover r={r} />}
-          back={flip ? <Back r={r} /> : <View style={{ flex: 1, backgroundColor: '#141218' }} />}
+          back={<Back r={r} />}
         />
         <View style={st.info}>
           <View style={st.head}>

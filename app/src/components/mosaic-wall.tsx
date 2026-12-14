@@ -255,7 +255,8 @@ const Tile = memo(function Tile({
   const br = flip.interpolate({ inputRange: [0, 1], outputRange: [-180 * sg + 'deg', '0deg'] });
   const rk = ax === 'X' ? 'rotateX' : 'rotateY';
   return (
-    <Animated.View style={[{ position: 'absolute', left: q.x + 1, top: q.y + 1, width: q.w - 2, height: q.h - 2 }, outer]}>
+    // its own layer (never merged into the wall), so a tile turning over can't cut into the tiles and shade around it
+    <Animated.View collapsable={false} style={[{ position: 'absolute', left: q.x + 1, top: q.y + 1, width: q.w - 2, height: q.h - 2 }, outer]}>
       <Animated.View style={[face, back ? { transform: [{ perspective: 600 }, { [rk]: fr } as any] } : null]}>
         {front ? <Image source={{ uri: artAt(front, px) }} style={StyleSheet.absoluteFill} transition={400} /> : null}
       </Animated.View>

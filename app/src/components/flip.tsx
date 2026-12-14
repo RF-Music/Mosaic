@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { kvGet, kvSet } from '@/lib/kv';
@@ -27,13 +27,17 @@ export function flipDir(): Dir {
 }
 // a turn about the chosen axis (a diagonal is the X axis tilted 45 degrees either way)
 function turnTf(d: Dir, a: Animated.AnimatedInterpolation<string>): any[] {
-  if (d.ax === 'X') return [{ perspective: 800 }, { rotateX: a }];
-  if (d.ax === 'Y') return [{ perspective: 800 }, { rotateY: a }];
+  if (d.ax === 'X') return [{ perspective: 1000 }, { rotateX: a }];
+  if (d.ax === 'Y') return [{ perspective: 1000 }, { rotateY: a }];
   const z = d.ax === 'D1' ? 45 : -45;
-  return [{ perspective: 800 }, { rotateZ: z + 'deg' }, { rotateX: a }, { rotateZ: -z + 'deg' }];
+  return [{ perspective: 1000 }, { rotateZ: z + 'deg' }, { rotateX: a }, { rotateZ: -z + 'deg' }];
 }
 
-// a cover that turns over to show what's on its back; tap either side to turn it
+// A cover that turns over to show what's on its back. Tap either side to turn it, unless tap is off (Listen turns its covers with
+// its i button alone). The turn happens inside a layer of its own (collapsable off keeps that layer from being merged into the card
+// around it, which let the half tipping away from you slip behind the card's background and get cut off). At rest neither side is
+// tilted at all and the hidden side is simply invisible, so nothing is left at an angle to slice through the card; the back is only
+// drawn while it's showing or turning, and stays drawn until it has turned away.
 export function Flip({
   on,
   onChange,
@@ -41,42 +45,58 @@ export function Flip({
   back,
   style,
   radius = 6,
+  tap = true,
 }: {
   on: boolean;
-  onChange: (on: boolean) => void;
+  onChange?: (on: boolean) => void;
   front: ReactNode;
   back: ReactNode;
   style?: StyleProp<ViewStyle>;
   radius?: number;
+  tap?: boolean;
 }) {
   const [p] = useState(() => new Animated.Value(on ? 1 : 0));
-  const [dir, setDir] = useState<Dir>(DIRS[0]);
-  const first = useRef(true);
+  // which way it turns (a new way each time it's turned, kept if it's turned back mid-turn), and whether it's turning
+  const [st, setSt] = useState<{ on: boolean; dir: Dir; moving: boolean }>({ on, dir: DIRS[0], moving: false });
+  if (st.on !== on) setSt({ on, dir: st.moving ? st.dir : flipDir(), moving: true });
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    Animated.timing(p, { toValue: on ? 1 : 0, duration: 560, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }).start();
+    if (!st.moving) return;
+    const a = Animated.timing(p, { toValue: on ? 1 : 0, duration: 560, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true });
+    a.start(({ finished }) => {
+      if (finished) setSt((x) => (x.on === on && x.moving ? { ...x, moving: false } : x));
+    });
+    return () => a.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, p]);
-  const turn = (v: boolean) => {
-    setDir(flipDir());
-    onChange(v);
-  };
+
+  const { dir, moving } = st;
   const fr = p.interpolate({ inputRange: [0, 1], outputRange: ['0deg', 180 * dir.sg + 'deg'] });
   const br = p.interpolate({ inputRange: [0, 1], outputRange: [-180 * dir.sg + 'deg', '0deg'] });
   const face = { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, backfaceVisibility: 'hidden' as const, borderRadius: radius, overflow: 'hidden' as const };
+  const frontSt = moving ? { transform: turnTf(dir, fr) } : on ? { opacity: 0 } : null;
+  const backSt = moving ? { transform: turnTf(dir, br) } : on ? null : { opacity: 0 };
+  const showBack = on || moving;
   return (
-    <View style={style}>
-      <Animated.View style={[face, { transform: turnTf(dir, fr) }]} pointerEvents={on ? 'none' : 'auto'}>
-        <Pressable style={{ flex: 1 }} onPress={() => turn(true)} accessibilityRole="button" accessibilityLabel="Show the details">
-          {front}
-        </Pressable>
+    <View style={style} collapsable={false}>
+      <Animated.View style={[face, frontSt]} pointerEvents={on ? 'none' : 'auto'}>
+        {tap ? (
+          <Pressable style={{ flex: 1 }} onPress={() => onChange?.(true)} accessibilityRole="button" accessibilityLabel="Show the details">
+            {front}
+          </Pressable>
+        ) : (
+          front
+        )}
       </Animated.View>
-      <Animated.View style={[face, { transform: turnTf(dir, br) }]} pointerEvents={on ? 'auto' : 'none'}>
-        <Pressable style={{ flex: 1 }} onPress={() => turn(false)} accessibilityRole="button" accessibilityLabel="Hide the details">
-          {back}
-        </Pressable>
+      <Animated.View style={[face, backSt]} pointerEvents={on ? 'auto' : 'none'}>
+        {showBack ? (
+          tap ? (
+            <Pressable style={{ flex: 1 }} onPress={() => onChange?.(false)} accessibilityRole="button" accessibilityLabel="Hide the details">
+              {back}
+            </Pressable>
+          ) : (
+            back
+          )
+        ) : null}
       </Animated.View>
     </View>
   );
