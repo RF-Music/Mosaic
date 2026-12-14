@@ -1,7 +1,6 @@
 import { setAudioModeAsync, useAudioPlayer, type AudioStatus } from 'expo-audio';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -22,9 +21,8 @@ import {
   type ListViewToken,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { ArtGlow } from '@/components/art-blur';
+import { ArtBlur } from '@/components/art-blur';
 import { Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
 import { EarIcon } from '@/components/ear-icon';
@@ -39,12 +37,13 @@ import { glowOf, listenItems, logDwell, markSeen } from '@/lib/listen';
 import { BIG3, PLATIDX, platUrl } from '@/lib/plat';
 import { prefetchPrev, prevFor, pvLong, pvStop, setPvLong } from '@/lib/preview';
 import { ANON, S, acct, cmN, inLater, likeN, liked, logged, mosHasRev, myReview, revSong, shN, songReviews, tileN, useStore, type Review } from '@/lib/store';
-import { F } from '@/lib/theme';
+import { F, LISTEN_THEME } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { UI, lockPager, nav, useUI } from '@/lib/ui';
 import { artAt, numS, rnum } from '@/lib/util';
 
-// Listen, as in the home-screen app: swipe up through tiles. Each cover fills the screen and glows while its preview plays (the
+// Listen, as in the home-screen app: swipe up through tiles. Behind each cover is the same artwork, blurred and as wide as the
+// screen, its top and bottom edges carried on up and down, a touch brighter the higher the stars. Each plays its preview (the
 // 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it and their stars (in a
 // flat line) sit at the top, the song's name above the cover and the review under it. Just off the cover's top corners: the i on the
 // left, the only way to turn the cover over (a tap on it pauses), showing the rating graph and the details, and the ear on the
@@ -436,8 +435,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progre
   const an = r.user === ANON;
   return (
     <Pressable onPress={(e) => onTap(i, e)} style={{ width: W, height: H, overflow: 'hidden', backgroundColor: BG }} accessibilityLabel={`${r.title} by ${r.artist}`} accessibilityHint={held ? 'Plays the preview' : 'Pauses the preview'}>
-      <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.62 + 0.2 * gl, transform: [{ scale: 1.12 }] }]} contentFit="cover" blurRadius={40} />
-      <Shade W={W} H={H} />
+      <ArtBlur art={r.art} t={LISTEN_THEME} w={W} h={H} cy={H / 2} dim={0.5 - 0.12 * gl} />
 
       {/* the cover sits in the very middle of the screen: who logged it, the stars and the name stack up from its top edge, and
           the rest hangs down from its bottom edge */}
@@ -485,7 +483,6 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progre
           </View>
 
           <View style={{ width: cw, height: cw }}>
-            <ArtGlow art={r.art} cw={cw} gl={gl} breathe={active && !held} />
             <Flip
               on={infoOpen}
               tap={false}
@@ -628,24 +625,6 @@ function Heart({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
   );
 }
 
-// darker towards the edges and the bottom, so the words and the cover stand out from the blur
-function Shade({ W, H }: { W: number; H: number }) {
-  return (
-    <>
-      <Svg width={W} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Defs>
-          <RadialGradient id="shade" cx="0.5" cy="0.42" r="0.78" fx="0.5" fy="0.42">
-            <Stop offset="0" stopColor={BG} stopOpacity={0.1} />
-            <Stop offset="1" stopColor={BG} stopOpacity={0.72} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width={W} height={H} fill="url(#shade)" />
-      </Svg>
-      <LinearGradient colors={['rgba(5,5,7,0.15)', 'rgba(5,5,7,0.5)']} style={StyleSheet.absoluteFill} pointerEvents="none" />
-    </>
-  );
-}
-
 // a round button of glass (real iOS glass on iOS 26 and later): see-through, with a thin icon
 function Glass({ children, style, tint }: { children: ReactNode; style?: any; tint?: string }) {
   if (isLiquidGlassAvailable()) {
@@ -778,7 +757,7 @@ const s = StyleSheet.create({
   logged: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   loggedT: { fontFamily: F.semibold, fontSize: 12, color: 'rgba(255,255,255,0.85)' },
-  quote: { fontFamily: F.regular, fontSize: 16, lineHeight: 22, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
+  quote: { fontFamily: F.regular, fontSize: 22, lineHeight: 27, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
   small: { fontFamily: F.regular, fontSize: 12.5, color: 'rgba(255,255,255,0.6)', marginTop: 6, textAlign: 'center' },
   lenWrap: { position: 'absolute', right: 16 },
   srcWrap: { position: 'absolute', left: 16 },

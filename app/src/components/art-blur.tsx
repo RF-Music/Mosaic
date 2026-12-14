@@ -1,14 +1,12 @@
-import MaskedViewBase from '@react-native-masked-view/masked-view';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useEffect, useState, type ComponentType, type ReactElement } from 'react';
-import { Animated, Easing, StyleSheet, View, useWindowDimensions, type ViewProps } from 'react-native';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { memo } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import type { Theme } from '@/lib/theme';
 import { artAt } from '@/lib/util';
 
-const MaskedView = MaskedViewBase as unknown as ComponentType<ViewProps & { maskElement: ReactElement }>;
+// how blurred the artwork behind a song is (on Apple's 100-pixel artwork): soft, but still plainly the artwork
+const BLUR = 14;
 
 // a look's background colour, see-through
 function see(hex: string, a: number) {
@@ -16,67 +14,42 @@ function see(hex: string, a: number) {
   return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : `rgba(0,0,0,${a})`;
 }
 
-// The page behind a song, as in Listen: its artwork blurred right across the screen, staying put while the page scrolls over it,
-// darker towards the edges and the bottom so the words stand out. In the light look it's a soft wash of the artwork's colours
-// instead, so dark words still read.
-export const ArtBlur = memo(function ArtBlur({ art, t }: { art: string; t: Theme }) {
-  const { width: W, height: H } = useWindowDimensions();
+// The page behind a song, in Listen, the Log page and a song's page: its artwork blurred and enlarged to the width of the screen
+// (a square, so as tall as it is wide), sitting right behind the cover (cy: the cover's middle) so it reads as the cover spreading
+// out. Above and below the square, its top and bottom edges carry straight on up and down to the edges of the screen, each column
+// the colour it was at the edge. A flat shade over all of it keeps the words readable (dim: how dark, in the dark looks); in the
+// light look it's a pale wash instead.
+export const ArtBlur = memo(function ArtBlur({ art, t, w, h, cy, dim = 0.5 }: { art: string; t: Theme; w?: number; h?: number; cy?: number; dim?: number }) {
+  const win = useWindowDimensions();
+  const W = w ?? win.width;
+  const H = h ?? win.height;
+  const top = Math.round((cy ?? H * 0.45) - W / 2);
+  const uri = artAt(art, 100);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, overflow: 'hidden' }]}>
-      <Image source={{ uri: artAt(art, 100) }} style={[StyleSheet.absoluteFill, { opacity: t.dark ? 0.72 : 0.85, transform: [{ scale: 1.12 }] }]} contentFit="cover" blurRadius={40} />
-      {t.dark ? null : <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, opacity: 0.45 }]} />}
-      <Svg width={W} height={H} style={StyleSheet.absoluteFill}>
-        <Defs>
-          <RadialGradient id="artshade" cx="0.5" cy="0.42" r="0.78" fx="0.5" fy="0.42">
-            <Stop offset="0" stopColor={t.bg} stopOpacity={0.1} />
-            <Stop offset="1" stopColor={t.bg} stopOpacity={t.dark ? 0.72 : 0.6} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width={W} height={H} fill="url(#artshade)" />
-      </Svg>
-      <LinearGradient colors={[see(t.bg, 0.15), see(t.bg, t.dark ? 0.5 : 0.4)]} style={StyleSheet.absoluteFill} />
+      <Pull uri={uri} w={W} at={top} h={top} up />
+      <Image source={{ uri }} style={{ position: 'absolute', left: 0, top, width: W, height: W }} contentFit="cover" blurRadius={BLUR} />
+      <Pull uri={uri} w={W} at={top + W} h={H - top - W} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: see(t.bg, t.dark ? dim : 0.5) }]} />
     </View>
   );
 });
 
-// a cover's glow: its own artwork, blurred and spread past every edge; wider and brighter the higher the stars (gl, 0 to 1),
-// breathing while it plays
-export const ArtGlow = memo(function ArtGlow({ art, cw, gl, breathe }: { art: string; cw: number; gl: number; breathe: boolean }) {
-  const [scale] = useState(() => new Animated.Value(1));
-  const pad = Math.round(cw * (0.26 + 0.12 * gl));
-  const size = cw + 2 * pad;
-  useEffect(() => {
-    if (!breathe) {
-      scale.stopAnimation();
-      Animated.timing(scale, { toValue: 1, duration: 300, useNativeDriver: true }).start();
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(scale, { toValue: 1.04, duration: 2500, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(scale, { toValue: 1, duration: 2500, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [breathe, scale]);
+// one edge of the blurred square pulled out across the space beyond it (up: the top edge, upwards): a one-point sliver along the
+// edge, stretched to fill the space
+function Pull({ uri, w, at, h, up }: { uri: string; w: number; at: number; h: number; up?: boolean }) {
+  if (h < 0.5) return null;
   return (
-    <Animated.View pointerEvents="none" style={{ position: 'absolute', left: -pad, top: -pad, width: size, height: size, transform: [{ scale }] }}>
-      <MaskedView
-        style={StyleSheet.absoluteFill}
-        maskElement={
-          <Svg width={size} height={size}>
-            <Defs>
-              <RadialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-                <Stop offset="0.45" stopColor="#000" stopOpacity={1} />
-                <Stop offset="1" stopColor="#000" stopOpacity={0} />
-              </RadialGradient>
-            </Defs>
-            <Rect x="0" y="0" width={size} height={size} fill="url(#glow)" />
-          </Svg>
-        }>
-        <Image source={{ uri: artAt(art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.95 }]} contentFit="cover" blurRadius={28 * (1 + 0.35 * gl)} />
-      </MaskedView>
-    </Animated.View>
+    <View style={{ position: 'absolute', left: 0, width: w, top: up ? at - h : at, height: h, overflow: 'hidden' }}>
+      <View style={[st.sliver, { width: w, transform: [{ scaleY: h }] }, up ? st.fromBottom : st.fromTop]}>
+        <Image source={{ uri }} style={{ position: 'absolute', left: 0, width: w, height: w, top: up ? -1 : 2 - w }} contentFit="cover" blurRadius={BLUR} />
+      </View>
+    </View>
   );
+}
+
+const st = StyleSheet.create({
+  sliver: { position: 'absolute', left: 0, height: 1, overflow: 'hidden' },
+  fromBottom: { bottom: 0, transformOrigin: 'bottom' },
+  fromTop: { top: 0, transformOrigin: 'top' },
 });

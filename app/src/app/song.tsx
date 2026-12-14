@@ -23,8 +23,8 @@ import { F, useTheme } from '@/lib/theme';
 import { goPage, nav, songFromParams } from '@/lib/ui';
 import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
 
-// A song's (or album's) page, as in the home-screen app: its artwork blurred right across the screen behind it, as in Listen, and
-// big across the top, with the ear (tap it to hear the song) and the G (genres) down its right side. Tap the artwork and it turns over to show the details. Under it, Logged or Not logged with the
+// A song's (or album's) page, as in the home-screen app: behind it the artwork, blurred and as wide as the screen, spreading out from
+// the cover as in Listen; the cover big across the top, with the ear (tap it to hear the song) and the G (genres) down its right side. Tap the artwork and it turns over to show the details. Under it, Logged or Not logged with the
 // pencil (or the +) right beside it, then the name and who it's by, then the rating and its graph, where you listen, an album's
 // tracks, and every review of it.
 export default function SongScreen() {
@@ -41,6 +41,8 @@ export default function SongScreen() {
   const [sdist, setSdist] = useState<number | null>(null);
   const [ys, setYs] = useState<Record<string, number>>({});
   const [listY, setListY] = useState(0);
+  // the middle of the cover, so the blur behind it spreads out from it
+  const [mid, setMid] = useState<number | null>(null);
   const o = useInfo(s) || {};
   const alb = s.type === 'Album',
     what = alb ? 'album' : 'song';
@@ -85,7 +87,7 @@ export default function SongScreen() {
   const edge = art ? (t.dark ? 'rgba(255,255,255,0.24)' : 'rgba(0,0,0,0.18)') : t.line;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      {art ? <ArtBlur art={art} t={t} /> : null}
+      {art ? <ArtBlur art={art} t={t} cy={mid ?? undefined} /> : null}
       <ScrollView
         ref={sc}
         style={{ flex: 1 }}
@@ -94,7 +96,7 @@ export default function SongScreen() {
         scrollEventThrottle={32}
         keyboardShouldPersistTaps="handled">
         <BackLink />
-        <View style={st.hero}>
+        <View style={st.hero} onLayout={(e) => setMid(Math.round(e.nativeEvent.layout.y + A / 2))}>
           <View>
             <Flip
               on={flip}

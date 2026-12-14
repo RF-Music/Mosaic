@@ -8,12 +8,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, AppState, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 
-import { ArtBlur, ArtGlow } from '@/components/art-blur';
+import { ArtBlur } from '@/components/art-blur';
 import { BackLink, Btn } from '@/components/bits';
 import { useChrome } from '@/components/page';
 import * as api from '@/lib/api';
 import { useInfo } from '@/lib/info';
-import { glowOf } from '@/lib/listen';
 import { prevFor, pvStop } from '@/lib/preview';
 import { useHideOnScroll } from '@/lib/scroll';
 import { S, emit, inLater, loadLater, myReview, revOf, revSong, useStore, type SongRef } from '@/lib/store';
@@ -22,11 +21,11 @@ import { toast } from '@/lib/toast';
 import { P, goPage, lockPager, songFromParams } from '@/lib/ui';
 import { artAt, chained, clipWords, hueGrad, okArt, rnum, starPct, STAR_PATH, wordsOf } from '@/lib/util';
 
-// The Log page, laid out like Listen: the artwork blurred right across the screen, the stars (press on them and slide along: they
-// follow in tenths of a star; a plain tap gives a half or whole star) and the name above a big cover, the part of a song that plays
-// in Listen right under it, then five words or fewer (or rename?: what you think it should have been called, in glowing green), an
-// album's tracks to rate, posting anonymously, and deleting a review you're editing. The cover glows wider the higher the stars, and
-// a tap on it plays the part you've picked.
+// The Log page, laid out like Listen: behind it the artwork, blurred and as wide as the screen, spreading out from the cover; the
+// stars (press on them and slide along: they follow in tenths of a star; a plain tap gives a half or whole star) and the name above
+// a big cover, the part of a song that plays in Listen right under it, then five words or fewer (as big as the name, as in Listen;
+// or rename?: what you think it should have been called, in glowing green), an album's tracks to rate, posting anonymously, and
+// deleting a review you're editing. A tap on the cover plays the part you've picked.
 
 const CLIPW = 15;
 const STAR_W = 190;
@@ -62,6 +61,8 @@ export default function LogScreen() {
   const [busy, setBusy] = useState(false);
   const [tip, setTip] = useState(false);
   const [lines, setLines] = useState(1);
+  // the middle of the cover, so the blur behind it spreads out from it
+  const [mid, setMid] = useState<number | null>(null);
   const info = useInfo(alb ? s : null);
   const cp = useClip(song ? s : null);
   const n = wordsOf(text);
@@ -69,7 +70,7 @@ export default function LogScreen() {
   if (!s) return null;
   const art = okArt(s.art) ? s.art! : '';
   // the cover: as big as fits on the screen along with everything else, as in Listen (never smaller than 200)
-  const rest = 32 + 38 + 10 + 27 * lines + 38 + (song ? 70 : 0) + 60 + 31 + 48 + (r ? 30 : 0) + 6;
+  const rest = 32 + 38 + 10 + 27 * lines + 38 + (song ? 70 : 0) + 67 + 31 + 48 + (r ? 30 : 0) + 6;
   const cw = Math.round(Math.max(200, Math.min(W - 80, 340, SH - c.top - c.bottom - rest)));
   const L = Math.min(CLIPW, cp.dur);
   const from = Math.min(clip ?? 0, Math.max(0, cp.dur - L));
@@ -130,7 +131,7 @@ export default function LogScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      {art ? <ArtBlur art={art} t={t} /> : null}
+      {art ? <ArtBlur art={art} t={t} cy={mid ?? undefined} /> : null}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1, paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 20 }}
@@ -168,8 +169,7 @@ export default function LogScreen() {
         </View>
 
         {/* the cover, in the middle (a touch above it): a tap plays the part that plays, round and round, and stops it */}
-        <View style={{ width: cw, height: cw, alignSelf: 'center' }}>
-          {art ? <ArtGlow art={art} cw={cw} gl={glowOf(rating)} breathe={cp.playing} /> : null}
+        <View style={{ width: cw, height: cw, alignSelf: 'center' }} onLayout={(e) => setMid(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2))}>
           <Pressable
             disabled={!canPlay}
             onPress={() => (cp.playing ? cp.stop() : cp.play(from))}
@@ -628,7 +628,7 @@ const st = StyleSheet.create({
   win: { position: 'absolute', top: 0, bottom: 0, borderWidth: 1.5, borderRadius: 9, backgroundColor: 'rgba(255,99,173,0.1)' },
   head: { position: 'absolute', left: 0, top: 6, bottom: 6, width: 1.5, borderRadius: 1 },
   when: { fontFamily: F.regular, fontSize: 12.5, marginTop: 6, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  tx: { minHeight: 46, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, marginTop: 14, fontFamily: F.regular, fontSize: 16, textAlign: 'center', textAlignVertical: 'center' },
+  tx: { minHeight: 51, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, marginTop: 14, fontFamily: F.regular, fontSize: 22, lineHeight: 27, textAlign: 'center', textAlignVertical: 'center' },
   under: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rnb: { borderWidth: 1, borderColor: 'rgba(98,255,158,0.45)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
