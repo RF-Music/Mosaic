@@ -39,10 +39,13 @@ export default function Main() {
       initialPage={UI.page}
       overdrag={false}
       keyboardDismissMode="on-drag"
-      onPageScroll={(e) => UI.pos.setValue(e.nativeEvent.position + e.nativeEvent.offset)}
+      onPageScroll={(e) => {
+        if (Date.now() < UI.jumpUntil) return;
+        UI.pos.setValue(e.nativeEvent.position + e.nativeEvent.offset);
+      }}
       onPageSelected={(e) => {
         const p = e.nativeEvent.position;
-        UI.pos.setValue(p);
+        if (Date.now() >= UI.jumpUntil) UI.pos.setValue(p);
         if (UI.page !== p) {
           UI.page = p;
           closePops();

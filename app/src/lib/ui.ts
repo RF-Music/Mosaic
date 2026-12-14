@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
-import { Animated } from 'react-native';
+import { Animated, Easing } from 'react-native';
 
 import type { SongRef } from './store';
 
@@ -45,6 +45,8 @@ export const UI = {
   topKey: 0,
   profTop: 0,
   findKey: 0,
+  // until when a jump between pages far apart is under way (the pager's own reports wait, so the bar's bubble can glide)
+  jumpUntil: 0,
   // what Listen plays next time it opens: Home's list (with its filters), or your mosaic's tiled reviews
   listenSrc: 'home' as 'home' | 'mosaic',
 };
@@ -80,7 +82,9 @@ export function lockPager(on: boolean) {
   UI.pager?.setScrollEnabled(UI.locks === 0);
 }
 
-// show one of the five pages: from a page over them, go back down to the five first
+// show one of the five pages: from a page over them, go back down to the five first. A page next door slides in; one further away
+// (Home to your profile, say) is shown straight away, without sliding through and drawing every page between, while the bar's
+// bubble glides across to it
 export function goPage(i: number, animate = true, keepDay = false) {
   closePops();
   if (UI.depth > 0) {
@@ -101,9 +105,14 @@ export function goPage(i: number, animate = true, keepDay = false) {
     uiEmit();
     return;
   }
+  const far = Math.abs(i - UI.page) > 1;
   UI.page = i;
-  if (animate) UI.pager?.setPage(i);
-  else {
+  if (animate && !far) UI.pager?.setPage(i);
+  else if (animate) {
+    UI.jumpUntil = Date.now() + 320;
+    UI.pager?.setPageWithoutAnimation(i);
+    Animated.timing(UI.pos, { toValue: i, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  } else {
     UI.pager?.setPageWithoutAnimation(i);
     UI.pos.setValue(i);
   }

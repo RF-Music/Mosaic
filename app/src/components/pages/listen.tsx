@@ -28,6 +28,7 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
+import { EarIcon } from '@/components/ear-icon';
 import { Flip } from '@/components/flip';
 import { RatingCurve } from '@/components/rating-curve';
 import { ReviewWords } from '@/components/rename';
@@ -331,13 +332,14 @@ export function ListenPage({ active }: { active: boolean }) {
               note={notes[item.id]}
               earOpen={ear === item.id}
               infoOpen={info === item.id}
+              playing={active && awake && !sheet && index === cur && !held && !!notes[item.id] && !notes[item.id].none}
               onTap={onTap}
               onEar={(id) => setEar((e) => (e === id ? null : id))}
               onInfo={(id) => setInfo((x) => (x === id ? null : id))}
               onSheet={(kind, r) => setSheet({ kind, r })}
             />
           )}
-          extraData={`${cur}|${held}|${ear}|${info}|${Object.keys(notes).length}|${cw}|${S.mut}`}
+          extraData={`${cur}|${held}|${ear}|${info}|${Object.keys(notes).length}|${cw}|${S.mut}|${active}|${awake}|${!!sheet}`}
           getItemLayout={(_, index) => ({ length: H, offset: H * index, index })}
           pagingEnabled
           decelerationRate="fast"
@@ -386,13 +388,14 @@ type SlideProps = {
   note?: Note;
   earOpen: boolean;
   infoOpen: boolean;
+  playing: boolean;
   onTap: (i: number, e: GestureResponderEvent) => void;
   onEar: (id: number) => void;
   onInfo: (id: number) => void;
   onSheet: (kind: 'cm' | 'share', r: Review) => void;
 };
 
-const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progress, note, earOpen, infoOpen, onTap, onEar, onInfo, onSheet }: SlideProps) {
+const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progress, note, earOpen, infoOpen, playing, onTap, onEar, onInfo, onSheet }: SlideProps) {
   useStore();
   const gl = glowOf(r.rating);
   const gh = 3 * BEAD + 2 * GAP;
@@ -480,7 +483,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, active, held, progre
               ) : null}
               <Act icon="paperplane" label="Share" count={shN(r.id)} onPress={() => onSheet('share', r)} />
             </View>
-            <Ear r={r} open={earOpen} room={room} onPress={() => onEar(r.id)} />
+            <Ear r={r} open={earOpen} room={room} playing={playing} onPress={() => onEar(r.id)} />
           </View>
         </View>
 
@@ -693,13 +696,13 @@ function Act({ icon, label, count, onPress, on, pink }: { icon: SymbolViewProps[
 
 // the ear: a tap drops your apps (or the big three, if you haven't picked any) in a slim strip straight down under it, sized to fit
 // in the room above like, comment and share so they stay put
-function Ear({ r, open, room, onPress }: { r: Review; open: boolean; room: number; onPress: () => void }) {
+function Ear({ r, open, room, playing, onPress }: { r: Review; open: boolean; room: number; playing: boolean; onPress: () => void }) {
   const ids = S.platOK && S.plats.length ? S.plats : BIG3;
   return (
     <View style={s.ear}>
       <Bead label={open ? 'Hide your apps' : 'Listen on your apps'} onPress={onPress} on={open}>
         <View style={s.earIn}>
-          <SymbolView name="ear" size={17} weight="regular" tintColor="#fff" />
+          <EarIcon size={21} state={playing ? 'playing' : 'idle'} />
           <SymbolView name="chevron.down" size={7} weight="bold" tintColor="#fff" style={open ? { transform: [{ rotate: '180deg' }] } : undefined} />
         </View>
       </Bead>

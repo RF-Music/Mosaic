@@ -1,14 +1,14 @@
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { PlatLogo } from '@/components/bits';
+import { EarIcon } from '@/components/ear-icon';
 import { platUrl } from '@/lib/plat';
 import { PV, pvToggle, usePV } from '@/lib/preview';
 import { S, type SongRef } from '@/lib/store';
 
-// A song's ear, as on the home-screen app: a tap plays its preview (a tap again stops it), and your listening apps drop down
-// under it, each opening the song there
+// A song's ear (Mosaic's ear: its waves pulse while it loads, and pink while it plays): a tap plays its preview (a tap again stops
+// it), and your listening apps drop down under it, each opening the song there
 export function Ear({
   k,
   song,
@@ -49,11 +49,7 @@ export function Ear({
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={playing ? 'Stop the preview' : 'Play a preview'}>
-        {busy ? (
-          <ActivityIndicator size="small" color={color} style={{ width: size + 2, height: size + 2 }} />
-        ) : (
-          <SymbolView name={playing ? 'ear.badge.waveform' : 'ear'} size={size} weight="light" tintColor={playing ? '#ff63ad' : color} />
-        )}
+        <EarIcon size={Math.round(size * 1.2)} color={color} state={busy ? 'busy' : playing ? 'playing' : 'idle'} />
       </Pressable>
       {open && ids.length ? (
         <View style={s.drop}>
