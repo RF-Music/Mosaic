@@ -5,6 +5,10 @@ import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 // The little tile beside Logged / Not logged, as on the website: pink once you've logged it, flat grey (a bit glum) until then.
 // It keeps turning over: a quick snap every 1.5 seconds, round each way in turn (right, down, left, up). It holds still when the
 // phone's Reduce Motion is on.
+// It turns inside a layer of its own (collapsable off keeps that layer from being merged into the row and the page around it, as with
+// the covers' Flip and the mosaic wall's tiles). Merged in, the tilted tile sat right alongside the blurred artwork behind the page,
+// and iOS sorted the whole page against it: everything on one side of the line the tile turns about went behind the artwork, so the
+// blur bled over the cover and the words with every turn.
 
 const SNAP = 420;
 const REST = 1080;
@@ -33,15 +37,14 @@ export function LoggedMark({ on, size = 11, light = false }: { on: boolean; size
   const deg = (v: Animated.Value) => v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
   const r = Math.max(2, Math.round(size * 0.27));
   return (
-    <Animated.View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size, borderRadius: r, overflow: 'hidden', transform: [{ perspective: 36 }, { rotateX: deg(rx) }, { rotateY: deg(ry) }] }}>
-      {on ? (
-        <View style={{ flex: 1, backgroundColor: '#ff63ad' }} />
-      ) : (
-        <LinearGradient colors={light ? ['#b9b9c0', '#9a9aa2'] : ['#6a6a72', '#45454c']} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={{ flex: 1 }} />
-      )}
-    </Animated.View>
+    <View collapsable={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size }}>
+      <Animated.View style={{ width: size, height: size, borderRadius: r, overflow: 'hidden', transform: [{ perspective: 36 }, { rotateX: deg(rx) }, { rotateY: deg(ry) }] }}>
+        {on ? (
+          <View style={{ flex: 1, backgroundColor: '#ff63ad' }} />
+        ) : (
+          <LinearGradient colors={light ? ['#b9b9c0', '#9a9aa2'] : ['#6a6a72', '#45454c']} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={{ flex: 1 }} />
+        )}
+      </Animated.View>
+    </View>
   );
 }
