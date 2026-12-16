@@ -1,11 +1,29 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, AppState, Easing, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import {
+  Alert,
+  Animated,
+  AppState,
+  Easing,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  PanResponder,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 
 import { ArtBlur } from '@/components/art-blur';
@@ -18,14 +36,15 @@ import { useHideOnScroll } from '@/lib/scroll';
 import { S, emit, inLater, loadLater, myReview, revOf, revSong, useStore, type SongRef } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { P, goPage, lockPager, songFromParams } from '@/lib/ui';
+import { P, goPage, songFromParams, useHoldStill, useStill } from '@/lib/ui';
 import { artAt, chained, clipWords, hueGrad, okArt, rnum, starPct, STAR_PATH, wordsOf } from '@/lib/util';
 
 // The Log page, laid out like Listen: behind it the artwork, blurred and as wide as the screen, spreading out from the cover; the
 // stars (press on them and slide along: they follow in tenths of a star; a plain tap gives a half or whole star) and the name above
 // a big cover, the part of a song that plays in Listen right under it, then five words or fewer (as big as the name, as in Listen;
 // or rename?: what you think it should have been called, in glowing green), an album's tracks to rate, posting anonymously, and
-// deleting a review you're editing. A tap on the cover plays the part you've picked.
+// deleting a review you're editing. A tap on the cover plays the part you've picked. Sliding along the stars or the part that plays
+// holds the page still. A tap on the words box brings up the writer, docked on top of the keyboard, so the page never has to move.
 
 const CLIPW = 15;
 const STAR_W = 190;
@@ -61,6 +80,10 @@ export default function LogScreen() {
   const [busy, setBusy] = useState(false);
   const [tip, setTip] = useState(false);
   const [lines, setLines] = useState(1);
+  // writing your words (the writer is up, over the keyboard)
+  const [writing, setWriting] = useState(false);
+  // a finger sliding along the stars or the part that plays holds the page still
+  const still = useStill();
   // the middle of the cover, so the blur behind it spreads out from it
   const [mid, setMid] = useState<number | null>(null);
   const info = useInfo(alb ? s : null);
@@ -76,6 +99,8 @@ export default function LogScreen() {
   const from = Math.min(clip ?? 0, Math.max(0, cp.dur - L));
   const canPlay = song && !!cp.url;
   const edge = edgeOf(t);
+  // what the words box says while it's empty
+  const hint = rename ? `What should this ${alb ? 'album' : 'song'} have been called?` : 'Five words or fewer';
 
   async function save() {
     if (!s || busy) return;
@@ -135,9 +160,8 @@ export default function LogScreen() {
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1, paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 20 }}
+        scrollEnabled={!still}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        automaticallyAdjustKeyboardInsets
         onScroll={onScroll}
         scrollEventThrottle={32}>
         <BackLink />
@@ -198,17 +222,18 @@ export default function LogScreen() {
             )
           ) : null}
 
-          <TextInput
-            value={text}
-            onChangeText={(v) => setText(clipWords(v, 5))}
-            placeholder={rename ? `What should this ${alb ? 'album' : 'song'} have been called?` : 'Five words or fewer'}
-            placeholderTextColor={t.faint}
-            maxLength={120}
-            multiline
-            keyboardAppearance={t.dark ? 'dark' : 'light'}
-            accessibilityLabel={rename ? 'Your rename' : 'Your thoughts'}
-            style={[st.tx, { color: rename ? GREEN : t.ink, borderColor: edge, backgroundColor: t.dark ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.55)' }]}
-          />
+          {/* your words, as they'll show: a tap brings up the writer */}
+          <Pressable
+            onPress={() => setWriting(true)}
+            accessibilityRole="button"
+            accessibilityLabel={text ? `${rename ? 'Your rename' : 'Your words'}: ${text}` : rename ? hint : 'Write five words or fewer'}
+            accessibilityHint="Opens the keyboard to write"
+            style={({ pressed }) => [st.tx, { borderColor: edge, backgroundColor: t.dark ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.55)', opacity: pressed ? 0.75 : 1 }]}>
+            <Text style={[st.txT, { color: text ? (rename ? GREEN : t.ink) : t.faint }]}>{text || hint}</Text>
+          </Pressable>
+          {writing ? (
+            <Writer s={s} art={art} text={text} setText={setText} rename={rename} onRename={() => setRename((x) => !x)} hint={hint} onClose={() => setWriting(false)} />
+          ) : null}
           <View style={st.under}>
             <View style={st.row}>
               <Pressable onPress={() => setRename((x) => !x)} style={[st.rnb, rename && st.rnbOn]} accessibilityRole="button" accessibilityState={{ selected: rename }}>
@@ -306,6 +331,95 @@ export default function LogScreen() {
   );
 }
 
+/* ---------- the writer: a tap on the words box brings it up, docked right on top of the keyboard, while the page stays just where it
+   was, softly blurred behind. Along the top, the song it's for and Done; your words big in the middle, as Listen shows them; rename?
+   and the count under them. Return, Done or a tap on the page puts it away ---------- */
+function Writer({
+  s,
+  art,
+  text,
+  setText,
+  rename,
+  onRename,
+  hint,
+  onClose,
+}: {
+  s: SongRef;
+  art: string;
+  text: string;
+  setText: (v: string) => void;
+  rename: boolean;
+  onRename: () => void;
+  hint: string;
+  onClose: () => void;
+}) {
+  const { t } = useTheme();
+  const inp = useRef<ComponentRef<typeof TextInput>>(null);
+  const [tip, setTip] = useState(false);
+  const n = wordsOf(text);
+  const edge = edgeOf(t);
+  const done = () => {
+    Keyboard.dismiss();
+    onClose();
+  };
+  return (
+    <Modal visible transparent animationType="fade" onShow={() => inp.current?.focus()} onRequestClose={done}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={done} accessibilityRole="button" accessibilityLabel="Done">
+        <BlurView intensity={30} tint={t.dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: t.dark ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.22)' }]} />
+      </Pressable>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={st.wWrap} pointerEvents="box-none">
+        <View style={[st.wCard, { borderColor: edge, backgroundColor: t.dark ? 'rgba(24,23,29,0.94)' : 'rgba(255,255,255,0.96)' }]}>
+          <View style={st.wHead}>
+            {art ? <Image source={{ uri: artAt(art, 100) }} style={st.wArt} contentFit="cover" /> : null}
+            <View style={{ flex: 1 }}>
+              <Text style={[st.wTitle, { color: t.ink }]} numberOfLines={1}>
+                {s.title}
+              </Text>
+              <Text style={[st.wArtist, { color: t.soft }]} numberOfLines={1}>
+                {s.artist}
+              </Text>
+            </View>
+            <Pressable onPress={done} hitSlop={8} accessibilityRole="button" style={({ pressed }) => [st.wDone, { borderColor: edge, opacity: pressed ? 0.6 : 1 }]}>
+              <Text style={[st.wDoneT, { color: t.ink }]}>Done</Text>
+            </Pressable>
+          </View>
+          <TextInput
+            ref={inp}
+            value={text}
+            onChangeText={(v) => setText(clipWords(v, 5))}
+            placeholder={hint}
+            placeholderTextColor={t.faint}
+            maxLength={120}
+            multiline
+            submitBehavior="blurAndSubmit"
+            returnKeyType="done"
+            onSubmitEditing={done}
+            keyboardAppearance={t.dark ? 'dark' : 'light'}
+            selectionColor={rename ? GREEN : t.pop}
+            accessibilityLabel={rename ? 'Your rename' : 'Your thoughts'}
+            style={[st.wIn, { color: rename ? GREEN : t.ink }]}
+          />
+          <View style={[st.wLine, { backgroundColor: edge }]} />
+          <View style={[st.under, { marginTop: 10 }]}>
+            <View style={st.row}>
+              <Pressable onPress={onRename} style={[st.rnb, rename && st.rnbOn]} accessibilityRole="button" accessibilityState={{ selected: rename }}>
+                <Text style={[st.rnbT, { color: rename ? GREEN : t.ink }]}>{rename ? 'rename' : 'rename?'}</Text>
+              </Pressable>
+              <Pressable onPress={() => setTip((x) => !x)} hitSlop={8} style={st.q} accessibilityLabel="What does the green glow mean?">
+                <Text style={st.qt}>?</Text>
+              </Pressable>
+            </View>
+            <Text style={[st.wc, { color: n > 5 ? t.bad : t.soft }]}>{n} / 5 words</Text>
+          </View>
+          {n > 5 && chained(text) ? <Text style={[st.note, { color: t.bad }]}>Joined-up words count separately</Text> : null}
+          {tip ? <Text style={[st.note, { color: t.dark ? GREEN : '#16894a' }]}>Green glow indicates a rename idea. Tap rename to start one.</Text> : null}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
 // press on a row of stars and slide along it: the rating follows in tenths of a star (a plain tap gives a half or whole star)
 function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: number) => void; size?: number }) {
   const { t } = useTheme();
@@ -317,6 +431,8 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
   // the latest onChange, so the slide keeps going through every re-render it causes
   const cb = useRef(onChange);
   cb.current = onChange;
+  // the page holds still while a finger slides along the stars
+  const hold = useHoldStill();
   const pan = useMemo(() => {
     const from = (x: number) => {
       // which star and how far into it, by area, in tenths
@@ -331,7 +447,7 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
-        lockPager(true);
+        hold(true);
         moved.current = false;
         startX.current = e.nativeEvent.locationX;
       },
@@ -340,7 +456,7 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
         if (moved.current) cb.current(from(startX.current + g.dx));
       },
       onPanResponderRelease: () => {
-        lockPager(false);
+        hold(false);
         if (!moved.current) {
           // a tap: the left half of a star gives a half star, the right half the whole star
           const u = (startX.current / box.current) * 5;
@@ -348,9 +464,9 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
           cb.current(u - (i - 1) < 0.5 ? i - 0.5 : i);
         }
       },
-      onPanResponderTerminate: () => lockPager(false),
+      onPanResponderTerminate: () => hold(false),
     });
-  }, []);
+  }, [hold]);
   const [id] = useState(() => 'st' + Math.random().toString(36).slice(2));
   return (
     <View onLayout={(e) => (box.current = e.nativeEvent.layout.width)} {...pan.panHandlers} style={{ width: W, height: Hh + 8, justifyContent: 'center' }} accessibilityRole="adjustable" accessibilityLabel={`Rating ${value.toFixed(1)} out of 5`}>
@@ -500,6 +616,8 @@ function ClipStrip({ s, w, clip, setClip, cp }: { s: SongRef; w: number; clip: n
   Object.assign(g.current, { w, dur, L, st: st0 });
   const fns = useRef({ setClip, play: cp.play });
   fns.current = { setClip, play: cp.play };
+  // the page holds still while a finger slides the window along: no scrolling up or down
+  const hold = useHoldStill();
 
   const pan = useMemo(() => {
     const fit = (v: number) => Math.min(Math.max(0, v), Math.max(0, g.current.dur - g.current.L));
@@ -508,7 +626,7 @@ function ClipStrip({ s, w, clip, setClip, cp }: { s: SongRef; w: number; clip: n
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
-        lockPager(true);
+        hold(true);
         const q = g.current;
         q.x0 = e.nativeEvent.locationX;
         q.from = q.st;
@@ -529,7 +647,7 @@ function ClipStrip({ s, w, clip, setClip, cp }: { s: SongRef; w: number; clip: n
         }
       },
       onPanResponderRelease: () => {
-        lockPager(false);
+        hold(false);
         const q = g.current;
         // a tap puts the middle of the window where you tapped
         const v = Math.round((q.moved ? q.v : fit((q.x0 / Math.max(1, q.w)) * q.dur - q.L / 2)) * 10) / 10;
@@ -538,11 +656,11 @@ function ClipStrip({ s, w, clip, setClip, cp }: { s: SongRef; w: number; clip: n
         fns.current.play(v);
       },
       onPanResponderTerminate: () => {
-        lockPager(false);
+        hold(false);
         setDrag(null);
       },
     });
-  }, []);
+  }, [hold]);
 
   const N = Math.max(24, Math.round(w / 5.5));
   const bars = useMemo(() => {
@@ -628,7 +746,19 @@ const st = StyleSheet.create({
   win: { position: 'absolute', top: 0, bottom: 0, borderWidth: 1.5, borderRadius: 9, backgroundColor: 'rgba(255,99,173,0.1)' },
   head: { position: 'absolute', left: 0, top: 6, bottom: 6, width: 1.5, borderRadius: 1 },
   when: { fontFamily: F.regular, fontSize: 12.5, marginTop: 6, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  tx: { minHeight: 51, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, marginTop: 14, fontFamily: F.regular, fontSize: 22, lineHeight: 27, textAlign: 'center', textAlignVertical: 'center' },
+  tx: { minHeight: 51, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 14, paddingTop: 11, paddingBottom: 11, marginTop: 14, justifyContent: 'center' },
+  txT: { fontFamily: F.regular, fontSize: 22, lineHeight: 27, textAlign: 'center' },
+  // the writer, docked on the keyboard
+  wWrap: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 10, paddingBottom: 8 },
+  wCard: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth * 2, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12 },
+  wHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  wArt: { width: 34, height: 34, borderRadius: 7 },
+  wTitle: { fontFamily: F.semibold, fontSize: 14 },
+  wArtist: { fontFamily: F.regular, fontSize: 12, marginTop: 1 },
+  wDone: { height: 28, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, justifyContent: 'center' },
+  wDoneT: { fontFamily: F.semibold, fontSize: 12.5 },
+  wIn: { minHeight: 62, paddingTop: 18, paddingBottom: 14, paddingHorizontal: 4, fontFamily: F.regular, fontSize: 22, lineHeight: 27, textAlign: 'center' },
+  wLine: { height: StyleSheet.hairlineWidth },
   under: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rnb: { borderWidth: 1, borderColor: 'rgba(98,255,158,0.45)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },

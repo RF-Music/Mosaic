@@ -12,6 +12,7 @@ import { CoverBack, type Fact } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
 import { GenreCloud } from '@/components/genre-cloud';
+import { LoggedMark } from '@/components/logged-mark';
 import { useChrome } from '@/components/page';
 import { RatingCurve, starLab } from '@/components/rating-curve';
 import { ReviewCard } from '@/components/review-card';
@@ -148,7 +149,7 @@ export default function SongScreen() {
 
         {/* Logged or Not logged, with the pencil (or the +) beside it, Listen later and the Tile button */}
         <View style={st.badge}>
-          <View style={[st.dot, { backgroundColor: mine ? t.pop : t.dark ? '#55545c' : '#b9b8b0' }]} />
+          <LoggedMark on={!!mine} size={11} light={!t.dark} />
           <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{mine ? 'Logged' : 'Not logged'}</Text>
           <Pressable
             onPress={() => (mine ? nav.log({ id: mine.id }) : nav.log({ song: s }))}
@@ -304,7 +305,6 @@ const st = StyleSheet.create({
   col: { gap: 16, alignItems: 'center', paddingTop: 4, width: 40 },
   gBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, flexWrap: 'wrap' },
-  dot: { width: 9, height: 9, borderRadius: 5 },
   skb: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   later: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1 },
   h1: { fontFamily: F.bold, fontSize: 26, lineHeight: 31, marginTop: 14 },

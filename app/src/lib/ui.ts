@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Animated, Easing } from 'react-native';
 
 import type { SongRef } from './store';
@@ -91,6 +91,25 @@ export function holdStill(on: boolean) {
   still = Math.max(0, still + (on ? 1 : -1));
   lockPager(on);
   if (was !== still > 0) stillSubs.forEach((f) => f());
+}
+// for anything a finger slides along (a rating graph, the stars, the part that plays): hold(true) as the finger lands and
+// hold(false) as it lets go, and the page holds still in between; it lets go by itself if the thing goes away mid-slide
+export function useHoldStill() {
+  const on = useRef(false);
+  useEffect(
+    () => () => {
+      if (on.current) {
+        on.current = false;
+        holdStill(false);
+      }
+    },
+    [],
+  );
+  return useCallback((v: boolean) => {
+    if (on.current === v) return;
+    on.current = v;
+    holdStill(v);
+  }, []);
 }
 // for a page that scrolls: whether to hold still right now
 export function useStill() {

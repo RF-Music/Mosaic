@@ -27,6 +27,7 @@ import { Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
 import { EarIcon } from '@/components/ear-icon';
 import { Flip } from '@/components/flip';
+import { LoggedMark } from '@/components/logged-mark';
 import { MapLink } from '@/components/map-link';
 import { RatingCurve } from '@/components/rating-curve';
 import { ReviewWords } from '@/components/rename';
@@ -439,14 +440,14 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
   const gh = nAct * BEAD + (nAct - 1) * GAP;
   // the room between the ear and like, comment and share, for the ear's apps
   const room = cw - gh - BEAD - 2 * EAR_GAP;
-  // the review sits a little way under Logged: as far as 24 down, if three lines of it still clear the bar at the bottom
-  const revTop = Math.max(10, Math.min(24, Math.floor((H - cw) / 2 - bottom - 125)));
+  // the review sits a way under Logged: as far as 40 down, if three lines of it still clear the bar at the bottom
+  const revTop = Math.max(10, Math.min(40, Math.floor((H - cw) / 2 - bottom - 125)));
   const song = revSong(r);
   const mine = myReview(song);
   const an = r.user === ANON;
   return (
     <Pressable onPress={(e) => onTap(i, e)} style={{ width: W, height: H, overflow: 'hidden', backgroundColor: BG }} accessibilityLabel={`${r.title} by ${r.artist}`} accessibilityHint={held ? 'Plays the preview' : 'Pauses the preview'}>
-      <ArtBlur art={r.art} t={LISTEN_THEME} w={W} h={H} cy={H / 2} dim={0.5 - 0.12 * gl} />
+      <ArtBlur art={r.art} t={LISTEN_THEME} w={W} h={H} cy={H / 2} dim={0.46 - 0.12 * gl} />
 
       {/* the cover sits in the very middle of the screen: who logged it, the stars and the name stack up from its top edge, and
           the rest hangs down from its bottom edge */}
@@ -532,7 +533,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
 
         {/* Logged or Not logged, with the pencil to edit your review */}
         <View style={s.logged}>
-          <View style={[s.dot, { backgroundColor: mine ? '#ff63ad' : '#55545c' }]} />
+          <LoggedMark on={!!mine} size={10} />
           <Text style={s.loggedT}>{mine ? 'Logged' : 'Not logged'}</Text>
           {mine ? (
             <Pressable onPress={() => nav.log({ id: mine.id })} hitSlop={8} accessibilityLabel="Edit your review">
@@ -543,7 +544,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
 
         {r.text ? (
           <View style={{ width: Math.min(440, W - 40), marginTop: revTop }}>
-            <ReviewWords text={'“' + r.text + '”'} rename={r.rename} style={s.quote} lines={3} />
+            <ReviewWords text={r.text} rename={r.rename} style={s.quote} lines={3} />
           </View>
         ) : null}
         {note?.track ? <Text style={s.small}>Playing “{note.track}”</Text> : null}
@@ -796,7 +797,6 @@ const s = StyleSheet.create({
   bar: { height: 3, marginTop: 14, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
   barFill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#fff', borderRadius: 2 },
   logged: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
   loggedT: { fontFamily: F.semibold, fontSize: 12, color: 'rgba(255,255,255,0.85)' },
   quote: { fontFamily: F.regular, fontSize: 22, lineHeight: 27, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
   small: { fontFamily: F.regular, fontSize: 12.5, color: 'rgba(255,255,255,0.6)', marginTop: 6, textAlign: 'center' },

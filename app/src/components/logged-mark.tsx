@@ -1,0 +1,47 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
+
+// The little tile beside Logged / Not logged, as on the website: pink once you've logged it, flat grey (a bit glum) until then.
+// It keeps turning over: a quick snap every 1.5 seconds, round each way in turn (right, down, left, up). It holds still when the
+// phone's Reduce Motion is on.
+
+const SNAP = 420;
+const REST = 1080;
+const EASE = Easing.bezier(0.2, 0.7, 0.2, 1);
+
+export function LoggedMark({ on, size = 11, light = false }: { on: boolean; size?: number; light?: boolean }) {
+  const [rx] = useState(() => new Animated.Value(0));
+  const [ry] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    let live = true;
+    let loop: Animated.CompositeAnimation | null = null;
+    const turn = (v: Animated.Value, to: number) =>
+      Animated.sequence([Animated.timing(v, { toValue: to, duration: SNAP, easing: EASE, useNativeDriver: true }), Animated.delay(REST)]);
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((still) => {
+        if (!live || still) return;
+        loop = Animated.loop(Animated.sequence([turn(ry, 1), turn(rx, 1), turn(ry, 0), turn(rx, 0)]));
+        loop.start();
+      });
+    return () => {
+      live = false;
+      loop?.stop();
+    };
+  }, [rx, ry]);
+  const deg = (v: Animated.Value) => v.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+  const r = Math.max(2, Math.round(size * 0.27));
+  return (
+    <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: size, height: size, borderRadius: r, overflow: 'hidden', transform: [{ perspective: 36 }, { rotateX: deg(rx) }, { rotateY: deg(ry) }] }}>
+      {on ? (
+        <View style={{ flex: 1, backgroundColor: '#ff63ad' }} />
+      ) : (
+        <LinearGradient colors={light ? ['#b9b9c0', '#9a9aa2'] : ['#6a6a72', '#45454c']} start={{ x: 0.33, y: 0 }} end={{ x: 0.67, y: 1 }} style={{ flex: 1 }} />
+      )}
+    </Animated.View>
+  );
+}

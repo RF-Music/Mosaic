@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { Vivid } from '@/components/art-blur';
 import { loadPool, mGrid, spread } from '@/components/mosaic-wall';
 import { S, type SdSong } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
@@ -163,6 +164,12 @@ export function SdGlow({ song, hu }: { song: { art?: string }; hu: number }) {
       {song.art && okArt(song.art) ? <Image source={{ uri: artAt(song.art, 100) }} blurRadius={36} contentFit="cover" style={[StyleSheet.absoluteFill, { opacity: 0.62 }]} /> : null}
       <LinearGradient colors={[t.bg + 'aa', t.bg + '00']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 170 }} />
       <LinearGradient colors={[t.bg + '00', t.bg + '80']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' }} />
+      {/* the cover's own colours back over all of it, for a more vivid glow that's no lighter */}
+      {song.art && okArt(song.art) ? (
+        <Vivid amount={0.7}>
+          <Image source={{ uri: artAt(song.art, 100) }} blurRadius={36} contentFit="cover" style={StyleSheet.absoluteFill} />
+        </Vivid>
+      ) : null}
     </View>
   );
 }

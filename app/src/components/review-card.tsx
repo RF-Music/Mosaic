@@ -5,6 +5,7 @@ import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
+import { Vivid } from '@/components/art-blur';
 import { Avatar, StarBar } from '@/components/bits';
 import { CoverBack, type Fact } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
@@ -55,6 +56,12 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
         <LinearGradient colors={g} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       )}
       <LinearGradient colors={['rgba(12,11,15,0.26)', 'rgba(12,11,15,0.56)', 'rgba(12,11,15,0.84)']} style={StyleSheet.absoluteFill} />
+      {/* the artwork's colours back over the shade: a vivid glow, no lighter under the words */}
+      {okArt(r.art) ? (
+        <Vivid>
+          <Image source={{ uri: artAt(r.art, 200) }} style={[StyleSheet.absoluteFill, st.glow]} contentFit="cover" blurRadius={20} />
+        </Vivid>
+      ) : null}
 
       {r.via ? <Text style={st.via}>↻ {r.via} reposted</Text> : null}
       <View style={st.top}>

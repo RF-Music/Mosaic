@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
-import { holdStill } from '@/lib/ui';
+import { useHoldStill } from '@/lib/ui';
 import { pl, rnum } from '@/lib/util';
 import type { Review } from '@/lib/store';
 import { F } from '@/lib/theme';
@@ -12,8 +12,10 @@ import { F } from '@/lib/theme';
 // to the nearest rating someone gave, showing how many gave exactly that; let go on one to see just those reviews. While a finger is
 // on it the page holds still: it doesn't scroll, and Listen doesn't move on to the next song or across to another page.
 
+// each review's bump is wide and gentle (about a star and a half across for a lone review, narrowing a little as more come in), so
+// the line rolls rather than jumping up into a spike for every single rating
 function rdRaw(rs: Review[]) {
-  const h = Math.max(0.18, 0.35 * Math.pow(rs.length || 1, -0.2)),
+  const h = Math.max(0.3, 0.6 * Math.pow(rs.length || 1, -0.2)),
     v = rs.map((r) => rnum(r.rating)),
     d: number[] = [];
   for (let i = 0; i <= 50; i++) {
@@ -98,22 +100,8 @@ export function RatingCurve({
   useEffect(() => {
     Animated.timing(draw, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [draw]);
-  // whether this graph is holding the page still (let go if it's taken away mid-slide)
-  const holding = useRef(false);
-  const hold = (on: boolean) => {
-    if (holding.current === on) return;
-    holding.current = on;
-    holdStill(on);
-  };
-  useEffect(
-    () => () => {
-      if (holding.current) {
-        holding.current = false;
-        holdStill(false);
-      }
-    },
-    [],
-  );
+  // holds the page still while a finger is on the graph (and lets go if it's taken away mid-slide)
+  const hold = useHoldStill();
   useEffect(() => {
     setCur(sel != null ? Math.round(sel * 10) : null);
   }, [sel]);

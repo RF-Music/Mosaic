@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import type { Theme } from '@/lib/theme';
@@ -7,6 +7,8 @@ import { artAt } from '@/lib/util';
 
 // how blurred the artwork behind a song is (on Apple's 100-pixel artwork): soft, but still plainly the artwork
 const BLUR = 14;
+// how strongly a glow takes back the artwork's own colours (1: all of them)
+const VIVID = 0.9;
 
 // a look's background colour, see-through
 function see(hex: string, a: number) {
@@ -14,23 +16,41 @@ function see(hex: string, a: number) {
   return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : `rgba(0,0,0,${a})`;
 }
 
+// The artwork's own colours laid back over a glow once it's been darkened for the words on it: a colour blend, so the glow keeps the
+// shade's brightness but takes the artwork's hue and richness. It comes out as vivid as the artwork itself without getting any
+// lighter, so the words over it stay just as readable. The children are the artwork, drawn just as it is underneath
+export function Vivid({ children, amount = VIVID }: { children: ReactNode; amount?: number }) {
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { mixBlendMode: 'color' }]}>
+      <View style={[StyleSheet.absoluteFill, { opacity: amount }]}>{children}</View>
+    </View>
+  );
+}
+
 // The page behind a song, in Listen, the Log page and a song's page: its artwork blurred and enlarged to the width of the screen
 // (a square, so as tall as it is wide), sitting right behind the cover (cy: the cover's middle) so it reads as the cover spreading
 // out. Above and below the square, its top and bottom edges carry straight on up and down to the edges of the screen, each column
 // the colour it was at the edge. A flat shade over all of it keeps the words readable (dim: how dark, in the dark looks); in the
-// light look it's a pale wash instead.
-export const ArtBlur = memo(function ArtBlur({ art, t, w, h, cy, dim = 0.5 }: { art: string; t: Theme; w?: number; h?: number; cy?: number; dim?: number }) {
+// light look it's a pale wash instead. Then the artwork's colours go back over the shade (Vivid), so the glow is rich and bright in
+// colour while staying just as dark underneath the words.
+export const ArtBlur = memo(function ArtBlur({ art, t, w, h, cy, dim = 0.46 }: { art: string; t: Theme; w?: number; h?: number; cy?: number; dim?: number }) {
   const win = useWindowDimensions();
   const W = w ?? win.width;
   const H = h ?? win.height;
   const top = Math.round((cy ?? H * 0.45) - W / 2);
   const uri = artAt(art, 100);
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, overflow: 'hidden' }]}>
+  const layers = (
+    <>
       <Pull uri={uri} w={W} at={top} h={top} up />
       <Image source={{ uri }} style={{ position: 'absolute', left: 0, top, width: W, height: W }} contentFit="cover" blurRadius={BLUR} />
       <Pull uri={uri} w={W} at={top + W} h={H - top - W} />
+    </>
+  );
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, overflow: 'hidden' }]}>
+      {layers}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: see(t.bg, t.dark ? dim : 0.5) }]} />
+      <Vivid>{layers}</Vivid>
     </View>
   );
 });
