@@ -82,6 +82,29 @@ export function lockPager(on: boolean) {
   UI.pager?.setScrollEnabled(UI.locks === 0);
 }
 
+// a finger is on a rating graph, sliding along it: the page holds still (no scrolling up or down, no swipe to the next song or
+// across to another page) until it lets go. Each holdStill(true) is paired with one holdStill(false)
+let still = 0;
+const stillSubs = new Set<() => void>();
+export function holdStill(on: boolean) {
+  const was = still > 0;
+  still = Math.max(0, still + (on ? 1 : -1));
+  lockPager(on);
+  if (was !== still > 0) stillSubs.forEach((f) => f());
+}
+// for a page that scrolls: whether to hold still right now
+export function useStill() {
+  return useSyncExternalStore(
+    (f) => {
+      stillSubs.add(f);
+      return () => {
+        stillSubs.delete(f);
+      };
+    },
+    () => still > 0,
+  );
+}
+
 // show one of the five pages: from a page over them, go back down to the five first. A page next door slides in; one further away
 // (Home to your profile, say) is shown straight away, without sliding through and drawing every page between, while the bar's
 // bubble glides across to it

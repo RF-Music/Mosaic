@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
-import { lockPager } from '@/lib/ui';
+import { holdStill } from '@/lib/ui';
 import { pl, rnum } from '@/lib/util';
 import type { Review } from '@/lib/store';
 import { F } from '@/lib/theme';
 
 // The rating spread, as on a song's page: a smooth curve of how many reviews sit around each rating (each review adds a bump one
 // review tall), a dot for each rating people gave, the average's dotted line, and both axes. Touch or slide along it and it snaps
-// to the nearest rating someone gave, showing how many gave exactly that; let go on one to see just those reviews.
+// to the nearest rating someone gave, showing how many gave exactly that; let go on one to see just those reviews. While a finger is
+// on it the page holds still: it doesn't scroll, and Listen doesn't move on to the next song or across to another page.
 
 function rdRaw(rs: Review[]) {
   const h = Math.max(0.18, 0.35 * Math.pow(rs.length || 1, -0.2)),
@@ -67,7 +68,6 @@ export function RatingCurve({
   ink = '#fff',
   sel,
   onPick,
-  lock,
 }: {
   rs: Review[];
   height?: number;
@@ -75,8 +75,6 @@ export function RatingCurve({
   // the rating picked (to show just those reviews), and what happens when one is picked
   sel?: number | null;
   onPick?: (v: number | null) => void;
-  // inside the swipe between pages: hold the swipe off while a finger is on the graph
-  lock?: boolean;
 }) {
   const [W, setW] = useState(0);
   const H = height;
@@ -100,6 +98,22 @@ export function RatingCurve({
   useEffect(() => {
     Animated.timing(draw, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [draw]);
+  // whether this graph is holding the page still (let go if it's taken away mid-slide)
+  const holding = useRef(false);
+  const hold = (on: boolean) => {
+    if (holding.current === on) return;
+    holding.current = on;
+    holdStill(on);
+  };
+  useEffect(
+    () => () => {
+      if (holding.current) {
+        holding.current = false;
+        holdStill(false);
+      }
+    },
+    [],
+  );
   useEffect(() => {
     setCur(sel != null ? Math.round(sel * 10) : null);
   }, [sel]);
@@ -123,27 +137,27 @@ export function RatingCurve({
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
-        // in Listen a swipe up that starts on the graph goes to the next song instead
-        onPanResponderTerminationRequest: () => !!lock,
+        // a finger on the graph keeps it until it lets go: nothing else gets to scroll or swipe in the meantime
+        onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (e) => {
-          if (lock) lockPager(true);
+          hold(true);
           setTouch(true);
           setCur(snap(at(e.nativeEvent.locationX)));
         },
         onPanResponderMove: (e) => setCur(snap(at(e.nativeEvent.locationX))),
         onPanResponderRelease: (e) => {
-          if (lock) lockPager(false);
+          hold(false);
           setTouch(false);
           const i = snap(at(e.nativeEvent.locationX));
           if (onPick && cnt(i)) onPick(sel != null && Math.round(sel * 10) === i ? null : i / 10);
         },
         onPanResponderTerminate: () => {
-          if (lock) lockPager(false);
+          hold(false);
           setTouch(false);
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [W, pc, sel, onPick, lock],
+    [W, pc, sel, onPick],
   );
 
   const line = W ? rdPath(d, X1, H, L) : '';

@@ -1,17 +1,18 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView } from 'expo-symbols';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
 import { Avatar, StarBar } from '@/components/bits';
+import { CoverBack, type Fact } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
 import { ReviewWords } from '@/components/rename';
 import { ShareTray } from '@/components/share-tray';
 import * as api from '@/lib/api';
-import { fmtLen, fmtRel, fmtTotal, MON, okDate, useInfo } from '@/lib/info';
+import { fmtDay, fmtLen, fmtRel, fmtTotal, useInfo } from '@/lib/info';
 import {
   ANON,
   S,
@@ -146,7 +147,7 @@ function Cover({ r }: { r: Review }) {
 }
 
 // the back of a cover, laid out to fill its square: how everyone rated it big at the top, then (for a song) its album with room for
-// two lines, then the rest in a two-by-two grid; the details fill in as they arrive
+// two lines, then the rest in a two-by-two grid; the details fill in as they arrive (a song's own page has the same back, bigger)
 function Back({ r }: { r: Review }) {
   const s = revSong(r);
   const o = useInfo(s) || {};
@@ -154,9 +155,9 @@ function Back({ r }: { r: Review }) {
     n = rs.length,
     av = n ? rs.reduce((a, x) => a + rnum(x.rating), 0) / n : 0;
   const w = !!o.busy;
-  const pd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(okDate(r.date));
-  const posted = pd ? +pd[3] + ' ' + MON[+pd[2] - 1] + ' ' + pd[1] : '';
-  const facts: [SymbolViewProps['name'], string, string, boolean][] =
+  // short (14 Dec, or Sep 2025 for an older one) so it fits at the details' one size
+  const posted = fmtDay(r.date);
+  const facts: Fact[] =
     r.type === 'Album'
       ? [
           ['calendar', 'Released', fmtRel(o), w],
@@ -170,39 +171,7 @@ function Back({ r }: { r: Review }) {
           ['metronome', 'BPM', o.bpm ? String(o.bpm) : '', w || !!o.bpmBusy],
           ['pencil.line', 'Posted', posted, false],
         ];
-  const cell = ([ic, k, val, wait]: (typeof facts)[number]) => (
-    <View key={k} style={st.cell}>
-      <View style={st.cellK}>
-        <SymbolView name={ic} size={9} weight="medium" tintColor="rgba(255,255,255,0.6)" />
-        <Text style={st.backK}>{k}</Text>
-      </View>
-      <Text style={[st.backV, !val && { opacity: 0.5 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-        {val || (wait ? '…' : '—')}
-      </Text>
-    </View>
-  );
-  return (
-    <View style={{ flex: 1, backgroundColor: '#141218' }}>
-      {okArt(r.art) ? <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} blurRadius={20} /> : null}
-      <View style={st.back}>
-        <Text style={st.backAvg} numberOfLines={1}>
-          {av ? av.toFixed(2) : '–'} <Text style={st.backSub}>{n === 1 ? 'from 1 rating' : `avg of ${n}`}</Text>
-        </Text>
-        {r.type !== 'Album' ? (
-          <View style={st.backAlb}>
-            <SymbolView name="square.stack" size={10} weight="medium" tintColor="rgba(255,255,255,0.6)" style={{ marginTop: 2 }} />
-            <Text style={[st.backAlbT, !o.album && { opacity: 0.5 }]} numberOfLines={2}>
-              {o.album || (w ? '…' : '—')}
-            </Text>
-          </View>
-        ) : null}
-        <View style={st.grid}>
-          <View style={st.gridRow}>{facts.slice(0, 2).map(cell)}</View>
-          <View style={st.gridRow}>{facts.slice(2, 4).map(cell)}</View>
-        </View>
-      </View>
-    </View>
-  );
+  return <CoverBack art={r.art} avg={av} n={n} album={r.type !== 'Album' ? [o.album || '', w] : undefined} facts={facts} />;
 }
 
 // an album review's rated songs, best first (same rating: album order); equal ratings share a place, 1-3 get gold, silver and bronze
@@ -382,17 +351,6 @@ const st = StyleSheet.create({
   acts: { flexDirection: 'row', alignItems: 'center' },
   act: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, minHeight: 32 },
   count: { fontFamily: F.medium, fontSize: 12.5, color: '#fff' },
-  back: { flex: 1, padding: 11, justifyContent: 'space-between' },
-  backAvg: { fontFamily: F.bold, fontSize: 21, lineHeight: 25, color: '#fff' },
-  backSub: { fontFamily: F.medium, fontSize: 9.5, color: 'rgba(255,255,255,0.65)' },
-  backAlb: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
-  backAlbT: { flex: 1, fontFamily: F.semibold, fontSize: 11.5, lineHeight: 14.5, color: '#fff' },
-  grid: { gap: 8 },
-  gridRow: { flexDirection: 'row', gap: 8 },
-  cell: { flex: 1 },
-  cellK: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  backK: { fontFamily: F.medium, fontSize: 9, color: 'rgba(255,255,255,0.6)' },
-  backV: { fontFamily: F.semibold, fontSize: 12, color: '#fff', marginTop: 2 },
   trk: { marginTop: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)' },
   trkH: { fontFamily: F.semibold, fontSize: 12, color: 'rgba(255,255,255,0.75)', marginBottom: 6 },
   trkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },

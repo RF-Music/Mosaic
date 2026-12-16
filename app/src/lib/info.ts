@@ -60,11 +60,16 @@ export function fmtLen(ms?: number) {
     z = (n: number) => String(n).padStart(2, '0');
   return h ? h + ':' + z(m) + ':' + z(r) : m + ':' + z(r);
 }
+// an album's running time in minutes (72 min): short enough to fit any back of a cover at its one size
 export function fmtTotal(ms?: number) {
   if (!ms) return '';
-  const m = Math.round(ms / 60000),
-    h = Math.floor(m / 60);
-  return h ? h + ' hr ' + (m % 60) + ' min' : m + ' min';
+  return Math.round(ms / 60000) + ' min';
+}
+// a day, short enough for the same small spaces: 14 Dec this year, Sep 2025 before then
+export function fmtDay(d: unknown) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(okDate(d));
+  if (!m) return '';
+  return +m[1] === new Date().getFullYear() ? +m[3] + ' ' + MON[+m[2] - 1] : MON[+m[2] - 1] + ' ' + m[1];
 }
 
 async function rows(u: string): Promise<any[]> {

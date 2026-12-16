@@ -27,19 +27,20 @@ import { Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
 import { EarIcon } from '@/components/ear-icon';
 import { Flip } from '@/components/flip';
+import { MapLink } from '@/components/map-link';
 import { RatingCurve } from '@/components/rating-curve';
 import { ReviewWords } from '@/components/rename';
 import { Comments } from '@/components/review-card';
 import { ShareTray } from '@/components/share-tray';
 import * as api from '@/lib/api';
-import { fmtLen, fmtRel, useInfo } from '@/lib/info';
+import { fmtDay, fmtLen, fmtRel, fmtTotal, useInfo } from '@/lib/info';
 import { glowOf, listenItems, logDwell, markSeen } from '@/lib/listen';
 import { BIG3, PLATIDX, platUrl } from '@/lib/plat';
 import { prefetchPrev, prevFor, pvLong, pvStop, setPvLong } from '@/lib/preview';
 import { ANON, S, acct, cmN, inLater, likeN, liked, logged, mosHasRev, myReview, revSong, shN, songReviews, tileN, useStore, type Review } from '@/lib/store';
 import { F, LISTEN_THEME } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { UI, lockPager, nav, useUI } from '@/lib/ui';
+import { UI, lockPager, nav, useStill, useUI } from '@/lib/ui';
 import { artAt, numS, rnum } from '@/lib/util';
 
 // Listen, as in the home-screen app: swipe up through tiles. Behind each cover is the same artwork, blurred and as wide as the
@@ -47,7 +48,8 @@ import { artAt, numS, rnum } from '@/lib/util';
 // 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it and their stars (in a
 // flat line) sit at the top, the song's name above the cover and the review under it. Just off the cover's top corners: the i on the
 // left, the only way to turn the cover over (a tap on it pauses), showing the rating graph and the details (you can still swipe on
-// to the next song, or across to another page, with it turned over), and the ear on the right, its arrow under it, which drops
+// to the next song, or across to another page, with it turned over, except while a finger slides along the graph, which holds
+// everything still), and the ear on the right, its arrow under it, which drops
 // your apps straight down, each in a bubble of its own, never over like, comment and share. Those run up from the cover's
 // bottom-right corner, listen later and tile up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its
 // filters), or your mosaic (with Your mosaic × top left to go back to Home's). Swipe off to another page and back and it's the
@@ -78,6 +80,8 @@ export function ListenPage({ active }: { active: boolean }) {
   const { width: W, height: screenH } = useWindowDimensions();
   useStore();
   useUI();
+  // a finger sliding along a turned-over cover's graph holds the list still (no moving on to the next song)
+  const still = useStill();
   const [H, setH] = useState(0);
   const [items, setItems] = useState<Review[] | null>(null);
   const [cur, setCur] = useState(0);
@@ -247,7 +251,7 @@ export function ListenPage({ active }: { active: boolean }) {
   }, [moved, hint]);
 
   // the swipe between pages holds off while the ear's apps are out. A turned-over cover doesn't hold anything off: its graph holds
-  // the swipes off itself, only while a finger is on it
+  // everything still itself (the swipe up to the next song and the swipe across), only while a finger is on it
   useEffect(() => {
     const on = ear != null;
     if (on) lockPager(true);
@@ -361,6 +365,7 @@ export function ListenPage({ active }: { active: boolean }) {
           )}
           extraData={`${cur}|${held}|${ear}|${info}|${Object.keys(notes).length}|${cw}|${bottom}|${S.mut}|${active}|${awake}|${!!sheet}`}
           getItemLayout={(_, index) => ({ length: H, offset: H * index, index })}
+          scrollEnabled={!still}
           pagingEnabled
           decelerationRate="fast"
           showsVerticalScrollIndicator={false}
@@ -549,20 +554,25 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
   );
 });
 
-// the back of Listen's cover, with no room to spare: the average along the top, the details in clear type along the bottom (any
-// that turn out to be unknown are left off rather than shown as a dash), and the same rating graph as a song's page stretched to
-// fill everything between
+// the back of Listen's cover, laid out exactly the same way on every song: the average along the top, the same rating graph as a
+// song's page, and always the same five details along the bottom (a song's album, release, where the artist is from, length and
+// BPM; an album's release, where from, tracks, length and when it was posted). One still on its way shows …, one that's unknown a
+// dash, so nothing ever grows or shrinks with what's known. The details are all one size: one too long for its line (a long album
+// name, say) is cut off with … rather than shrunk. Where the artist is from has its globe, to see it on a map
 function Back({ r }: { r: Review }) {
   const s0 = revSong(r);
   const o = useInfo(s0) || {};
   const rs = songReviews(s0);
-  // the graph's height: whatever the average and the details leave
+  // the graph's height: whatever the average and the five details leave, the same every time
   const [gh, setGh] = useState(0);
-  const all: [string, string, boolean][] =
+  const rows: [string, string, boolean][] =
     r.type === 'Album'
       ? [
           ['Released', fmtRel(o), !!o.busy],
           ['From', o.loc || '', !!o.locBusy],
+          ['Tracks', o.count ? String(o.count) : '', !!o.busy],
+          ['Length', fmtTotal(o.ms), !!o.busy],
+          ['Posted', fmtDay(r.date), false],
         ]
       : [
           ['Album', o.album || '', !!o.busy],
@@ -571,8 +581,6 @@ function Back({ r }: { r: Review }) {
           ['Length', fmtLen(o.ms), !!o.busy],
           ['BPM', o.bpm ? String(o.bpm) : '', !!o.busy || !!o.bpmBusy],
         ];
-  // one still on its way shows …; one known to be missing is left off
-  const rows = all.filter(([, v, w]) => v || w);
   const avg = rs.length ? rs.reduce((a, x) => a + rnum(x.rating), 0) / rs.length : 0;
   return (
     <View style={{ flex: 1, backgroundColor: '#141218' }}>
@@ -582,27 +590,28 @@ function Back({ r }: { r: Review }) {
           {avg ? avg.toFixed(2) : '–'} <Text style={s.backS}>avg of {rs.length}</Text>
         </Text>
         <View style={s.backGraph} onLayout={(e) => setGh(Math.floor(e.nativeEvent.layout.height))}>
-          {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" lock /> : null}
+          {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" /> : null}
         </View>
-        {rows.length ? (
-          // the names in one column, as wide as the longest, and the details in the other, so each detail gets all the width left
-          <View style={s.backRows}>
-            <View>
-              {rows.map(([k]) => (
-                <Text key={k} style={s.backK}>
-                  {k}
-                </Text>
-              ))}
-            </View>
-            <View style={{ flex: 1 }}>
-              {rows.map(([k, v]) => (
-                <Text key={k} style={[s.backV, !v && { opacity: 0.5 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  {v || '…'}
-                </Text>
-              ))}
-            </View>
+        {/* the names in one column, as wide as the longest, and the details in the other, so each detail gets all the width left */}
+        <View style={s.backRows}>
+          <View>
+            {rows.map(([k]) => (
+              <Text key={k} style={s.backK}>
+                {k}
+              </Text>
+            ))}
           </View>
-        ) : null}
+          <View style={{ flex: 1 }}>
+            {rows.map(([k, v, w]) => (
+              <View key={k} style={s.backVRow}>
+                <Text style={[s.backV, !v && { opacity: 0.5 }]} numberOfLines={1}>
+                  {v || (w ? '…' : '—')}
+                </Text>
+                {k === 'From' && v ? <MapLink place={v} size={13} /> : null}
+              </View>
+            ))}
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -802,9 +811,10 @@ const s = StyleSheet.create({
   backS: { fontFamily: F.regular, fontSize: 11, color: 'rgba(255,255,255,0.7)' },
   backGraph: { flex: 1, marginTop: 4, marginBottom: 6 },
   backRows: { flexDirection: 'row', gap: 12 },
-  // the details about as big as the average above them; names and details share a line height so they stay level
+  // the details about as big as the average above them, all one size; names and details share a line height so they stay level
   backK: { fontFamily: F.medium, fontSize: 16, lineHeight: 21, color: 'rgba(255,255,255,0.68)' },
-  backV: { fontFamily: F.semibold, fontSize: 16, lineHeight: 21, color: '#fff' },
+  backVRow: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 21 },
+  backV: { flexShrink: 1, fontFamily: F.semibold, fontSize: 16, lineHeight: 21, color: '#fff' },
   sheet: { backgroundColor: '#1b1a1f', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 14 },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   sheetH: { fontFamily: F.bold, fontSize: 17, color: '#fff' },

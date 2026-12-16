@@ -8,6 +8,7 @@ import Svg, { Rect } from 'react-native-svg';
 
 import { ArtBlur } from '@/components/art-blur';
 import { BackLink, Empty, PlatLogo, StarBar } from '@/components/bits';
+import { CoverBack, type Fact } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
 import { GenreCloud } from '@/components/genre-cloud';
@@ -15,16 +16,16 @@ import { useChrome } from '@/components/page';
 import { RatingCurve, starLab } from '@/components/rating-curve';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
-import { fmtLen, fmtRel, fmtTotal, useInfo } from '@/lib/info';
+import { fmtDay, fmtLen, fmtRel, fmtTotal, okDate, useInfo } from '@/lib/info';
 import { platUrl } from '@/lib/plat';
 import { useHideOnScroll } from '@/lib/scroll';
 import { S, emit, gKey, inLater, logged, mosHas, myReview, songReviews, useStore, type SongRef } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
-import { goPage, nav, songFromParams } from '@/lib/ui';
+import { goPage, nav, songFromParams, useStill } from '@/lib/ui';
 import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
 
 // A song's (or album's) page, as in the home-screen app: behind it the artwork, blurred and as wide as the screen, spreading out from
-// the cover as in Listen; the cover big across the top, with the ear (tap it to hear the song) and the G (genres) down its right side. Tap the artwork and it turns over to show the details. Under it, Logged or Not logged with the
+// the cover as in Listen; the cover big across the top, with the ear (tap it to hear the song) and the G (genres) down its right side. Tap the artwork and it turns over to show the details, laid out as on the home page's cards (plus where the artist is from, with its globe). Under it, Logged or Not logged with the
 // pencil (or the +) right beside it, then the name and who it's by, then the rating and its graph, where you listen, an album's
 // tracks, and every review of it.
 export default function SongScreen() {
@@ -35,6 +36,8 @@ export default function SongScreen() {
   const s = useMemo(() => songFromParams(p), [p]) as SongRef;
   const { width } = useWindowDimensions();
   const onScroll = useHideOnScroll();
+  // a finger sliding along the rating graph holds the page still
+  const still = useStill();
   const sc = useRef<ComponentRef<typeof ScrollView>>(null);
   const [flip, setFlip] = useState(false);
   const [gOpen, setG] = useState(p.gen === '1');
@@ -66,21 +69,26 @@ export default function SongScreen() {
   const art = okArt(s.art) ? s.art! : '';
   const g = hueGrad(s.title + s.artist);
 
-  const facts: [string, string, boolean][] = alb
+  // the back of the cover: the home page's card back, blown up to fit this cover. Where a card has when its review was posted, this
+  // has when someone first logged it here; where the artist is from gets a line of its own (with its globe) under the album
+  const first = rs
+    .map((r) => okDate(r.date))
+    .filter(Boolean)
+    .sort()[0];
+  const facts: Fact[] = alb
     ? [
-        ['Released', fmtRel(o), !!o.busy],
-        ['From', o.loc || '', !!o.locBusy],
-        ['Tracks', o.count ? String(o.count) : '', !!o.busy],
-        ['Length', fmtTotal(o.ms), !!o.busy],
-        ...(o.genre ? ([['Genre', o.genre, false]] as [string, string, boolean][]) : []),
+        ['calendar', 'Released', fmtRel(o), !!o.busy],
+        ['clock', 'Length', fmtTotal(o.ms), !!o.busy],
+        ['music.note.list', 'Tracks', o.count ? String(o.count) : '', !!o.busy],
+        ['pencil.line', 'First logged', fmtDay(first), false],
       ]
     : [
-        ['Album', o.album || s.album || '', !!o.busy],
-        ['Released', fmtRel(o), !!o.busy],
-        ['From', o.loc || '', !!o.locBusy],
-        ['Length', fmtLen(o.ms), !!o.busy],
-        ['BPM', o.bpm ? String(o.bpm) : '', !!o.busy || !!o.bpmBusy],
+        ['calendar', 'Released', fmtRel(o), !!o.busy],
+        ['clock', 'Length', fmtLen(o.ms), !!o.busy],
+        ['metronome', 'BPM', o.bpm ? String(o.bpm) : '', !!o.busy || !!o.bpmBusy],
+        ['pencil.line', 'First logged', fmtDay(first), false],
       ];
+  const albName = o.album || s.album || '';
 
   const tileOn = S.user && S.mosOK ? mosHas(s) : false;
   // edges and the card, see-through so the blur shows
@@ -91,6 +99,7 @@ export default function SongScreen() {
       <ScrollView
         ref={sc}
         style={{ flex: 1 }}
+        scrollEnabled={!still}
         contentContainerStyle={{ paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 14 }}
         onScroll={onScroll}
         scrollEventThrottle={32}
@@ -112,28 +121,20 @@ export default function SongScreen() {
                 </View>
               }
               back={
-                <View style={{ flex: 1, backgroundColor: '#141218' }}>
-                  {art ? <Image source={{ uri: artAt(art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.32 }]} blurRadius={24} /> : null}
-                  <View style={st.facts}>
-                    {facts.map(([k, val, w]) => (
-                      <View key={k} style={st.fact}>
-                        <Text style={st.factK}>{k}</Text>
-                        {k === 'Album' && val && o.albumId ? (
-                          <Text
-                            style={[st.factV, { textDecorationLine: 'underline' }]}
-                            numberOfLines={2}
-                            onPress={() => nav.song({ title: val, artist: o.albumArtist || s.artist, type: 'Album', tid: o.albumId, art: s.art })}>
-                            {val}
-                          </Text>
-                        ) : (
-                          <Text style={[st.factV, !val && { opacity: 0.5 }]} numberOfLines={2}>
-                            {val || (w ? '…' : '—')}
-                          </Text>
-                        )}
-                      </View>
-                    ))}
-                  </View>
-                </View>
+                <CoverBack
+                  art={art}
+                  avg={avg}
+                  n={n}
+                  album={alb ? undefined : [albName, !!o.busy]}
+                  onAlbum={
+                    albName && o.albumId
+                      ? () => nav.song({ title: albName, artist: o.albumArtist || s.artist, type: 'Album', tid: o.albumId, art: s.art })
+                      : undefined
+                  }
+                  place={[o.loc || '', !!o.locBusy]}
+                  facts={facts}
+                  k={A / 216}
+                />
               }
             />
           </View>
@@ -302,10 +303,6 @@ const st = StyleSheet.create({
   hero: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   col: { gap: 16, alignItems: 'center', paddingTop: 4, width: 40 },
   gBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  facts: { flex: 1, padding: 18, justifyContent: 'center', gap: 10 },
-  fact: { flexDirection: 'row', gap: 10 },
-  factK: { fontFamily: F.medium, fontSize: 13, color: 'rgba(255,255,255,0.7)', width: 74 },
-  factV: { fontFamily: F.semibold, fontSize: 14, color: '#fff', flex: 1 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, flexWrap: 'wrap' },
   dot: { width: 9, height: 9, borderRadius: 5 },
   skb: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
