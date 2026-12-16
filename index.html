@@ -2145,6 +2145,8 @@ header.top #add.skb{width:36px;height:36px}
 .mtav{position:absolute;left:5px;bottom:5px;display:grid;line-height:0;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 2px 6px rgba(0,0,0,.45)}
 .mtav .av{width:20px;height:20px}
 .mos.empty.mlock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:1;color:var(--mute)}
+/* someone else's mosaic before the full moon: tonight's moon, its phase and the full moon's date, then why it's hidden */
+.mlock .mmoon{flex:none}.mlock b{color:var(--ink);font-weight:600}.mlock p{max-width:30ch}
 .mosn{margin:8px auto 0;max-width:230px;font-size:12px;line-height:1.4;color:var(--mute);text-align:center}
 .mosall{margin-top:8px;font-size:13px}
 /* a tiled review, opened from a mosaic */
@@ -2529,11 +2531,37 @@ function mosKey(t){return (t.type==="Album"?"Album":"Song")+"|"+String(t.title).
 function mosHas(t){var k=mosKey(t);return mosOf(S.user).some(function(x){return x&&mosKey(x)===k})}
 /* a review can be tiled, not just its song: that tile carries the review's id (rid) */
 function mosHasRev(id){return id!=null&&mosOf(S.user).some(function(x){return x&&x.rid&&x.rid===String(id)})}
-/* each month's mosaics are private (only their owner sees them) until midnight UK time at the start of the month's second-to-last
-   day; then everyone's are public until the month ends (the database holds them back the same way) */
-function mosRevealDay(){var d=ukDay(),y=+d.slice(0,4),m=+d.slice(5,7);return new Date(Date.UTC(y,m,0)).getUTCDate()-1}
+/* each month's mosaics are hidden (only their owner sees them) until the month's full moon (the first, if it has two): from midnight
+   UK time at the start of the day it falls on, everyone's are public until the month ends. In a month with no full moon (a February,
+   now and then), they go public on its last day. The database (mosaic_reveal_day) and the app hold them back the same way */
+function mosRevealDay(){var d=ukDay(),y=+d.slice(0,4),m=+d.slice(5,7);return fullMoonDay(y,m)||new Date(Date.UTC(y,m,0)).getUTCDate()}
+function mosRevealMoon(){var d=ukDay();return fullMoonDay(+d.slice(0,4),+d.slice(5,7))>0}
 function mosOpen(){return +ukDay().slice(8,10)>=mosRevealDay()}
 function mosRevealTxt(){return mosRevealDay()+" "+monthName()}
+/* "the full moon on 24 December", or just "28 February" in a month with no full moon */
+function mosUntilTxt(){return (mosRevealMoon()?"the full moon on ":"")+mosRevealTxt()}
+/* the moon: when new moon k (a whole number, counted from January 2000) falls, or the full moon after it (k + 0.5), in ms. From Meeus
+   (Astronomical Algorithms, chapter 49), right to a minute or two; the app and the database work it out the same way */
+function moonPhaseMs(k){var T=k/1236.85,T2=T*T,T3=T2*T,T4=T3*T,s=Math.sin,R=Math.PI/180,f=k%1!==0,
+j=2451550.09766+29.530588861*k+0.00015437*T2-0.00000015*T3+0.00000000073*T4,E=1-0.002516*T-0.0000074*T2,
+M=(2.5534+29.1053567*k-0.0000014*T2-0.00000011*T3)*R,P=(201.5643+385.81693528*k+0.0107582*T2+0.00001238*T3-0.000000058*T4)*R,
+F=(160.7108+390.67050284*k-0.0016118*T2-0.00000227*T3+0.000000011*T4)*R,O=(124.7746-1.56375588*k+0.0020672*T2+0.00000215*T3)*R;
+j+=(f?-0.40614:-0.4072)*s(P)+(f?0.17302:0.17241)*E*s(M)+(f?0.01614:0.01608)*s(2*P)+(f?0.01043:0.01039)*s(2*F)+(f?0.00734:0.00739)*E*s(P-M)-(f?0.00515:0.00514)*E*s(P+M)+(f?0.00209:0.00208)*E*E*s(2*M)-0.00111*s(P-2*F)-0.00057*s(P+2*F)+0.00056*E*s(2*P+M)-0.00042*s(3*P)+0.00042*E*s(M+2*F)+0.00038*E*s(M-2*F)-0.00024*E*s(2*P-M)-0.00017*s(O)-0.00007*s(P+2*M)+0.00004*s(2*P-2*F)+0.00004*s(3*M)+0.00003*s(P+M-2*F)+0.00003*s(2*P+2*F)-0.00003*s(P+M+2*F)+0.00003*s(P-M+2*F)-0.00002*s(P-M-2*F)-0.00002*s(3*P+M)+0.00002*s(4*P);
+var A=[299.77+0.107408*k-0.009173*T2,251.88+0.016321*k,251.83+26.651886*k,349.42+36.412478*k,84.66+18.206239*k,141.74+53.303771*k,207.14+2.453732*k,154.84+7.30686*k,34.52+27.261239*k,207.19+0.121824*k,291.34+1.844379*k,161.72+24.198154*k,239.56+25.513099*k,331.55+3.592518*k],W=[325,165,164,126,110,62,60,56,47,42,40,37,35,23];
+for(var i=0;i<14;i++)j+=W[i]*1e-6*s(A[i]*R);return Math.round((j-2440587.5)*86400000-69000)}
+/* how far round the moon is: 0 at new, 0.5 at the very moment it's full, back to 1 at the next new */
+function moonAge(t){t=t||Date.now();var k=Math.floor((t/86400000+2440587.5-2451550.09766)/29.530588861);while(moonPhaseMs(k)>t)k--;while(moonPhaseMs(k+1)<=t)k++;
+var n0=moonPhaseMs(k),f=moonPhaseMs(k+0.5),n1=moonPhaseMs(k+1);return t<f?0.5*(t-n0)/(f-n0):0.5+0.5*(t-f)/(n1-f)}
+/* the phase's name: new, full and the quarters for a day either side, the crescents and gibbouses between */
+function moonName(p){var d=1/29.530588861;if(p<d||p>1-d)return "New moon";if(Math.abs(p-0.25)<d)return "First quarter";if(Math.abs(p-0.5)<d)return "Full moon";if(Math.abs(p-0.75)<d)return "Last quarter";
+return p<0.25?"Waxing crescent":p<0.5?"Waxing gibbous":p<0.75?"Waning gibbous":"Waning crescent"}
+/* the day (1-31) a month's first full moon falls on in the UK; 0 if none does (a February, now and then) */
+function fullMoonDay(y,m){var c=fullMoonDay.c=fullMoonDay.c||{},key=y+"-"+m;if(c[key]!=null)return c[key];var k0=Math.floor((y+(m-1)/12-2000)*12.3685),best=0;
+for(var k=k0-2;k<=k0+2;k++){var d=ukDay(moonPhaseMs(k+0.5)),day=+d.slice(8,10);if(+d.slice(0,4)===y&&+d.slice(5,7)===m&&(!best||day<best))best=day}return c[key]=best}
+/* tonight's moon, drawn: the lit part in the page's ink over a faint disc with a fine rim, lit on the right while it waxes and the
+   left while it wanes; the shadow's edge (half an ellipse) bulges into the lit half while it's a crescent, out of it once gibbous */
+function moonSVG(p,sz){sz=sz||40;var c=sz/2,r=c-1,x=Math.cos(2*Math.PI*p),rx=(Math.abs(x)*r).toFixed(2),w=p<0.5,o=w?1:0,n=w?(x<0?1:0):(x<0?0:1);
+return '<svg class="mmoon" viewBox="0 0 '+sz+' '+sz+'" width="'+sz+'" height="'+sz+'" aria-hidden="true"><circle cx="'+c+'" cy="'+c+'" r="'+r+'" style="fill:var(--ink);fill-opacity:.08;stroke:var(--ink);stroke-opacity:.35"/><path d="M'+c+' '+(c-r)+'A'+r+' '+r+' 0 0 '+o+' '+c+' '+(c+r)+'A'+rx+' '+r+' 0 0 '+n+' '+c+' '+(c-r)+'Z" style="fill:var(--ink);fill-opacity:.92"/></svg>'}
 /* how many mosaics a review is tiled into: a count anyone can see, with no names (online it comes from the server, which can count
    mosaics that are still private) */
 function tileN(id){if(id==null)return 0;id=String(id);if(!REMOTE){var n=0;Object.keys(S.mos||{}).forEach(function(k){(S.mos[k]||[]).forEach(function(x){if(x&&x.rid===id)n++})});return n}return (S.tileN||{})[id]||0}
@@ -2543,7 +2571,7 @@ function openMosPrev(){if(!S.user)return;S.stack.push({tab:S.tab,view:S.view,sta
 S.tab="mosprev";S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}}
 function mosRevs(){return mosOf(S.user).map(function(it){return it.rid?revOf(it.rid):null}).filter(Boolean)}
 function mosPrevView(){var mn=monthName(),t=mosOf(S.user).slice(0,MOSN),open=mosOpen(),revs=mosRevs(),songs=t.filter(function(it){return !it.rid||!revOf(it.rid)});
-var h='<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><section class="page mosp"><div class="mosph"><h2>Your '+esc(mn)+' mosaic</h2>'+(revs.some(function(r){return r.art&&okArt(r.art)})?'<button type="button" class="btn ghost sm" data-listen="1">Listen</button>':'')+'</div><p class="meta mospl">'+(open?'Everyone can see it now, until the month ends.':'This is how everyone will see it on '+esc(mosRevealTxt())+'. Until then it’s only yours.')+'</p>';
+var h='<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><section class="page mosp"><div class="mosph"><h2>Your '+esc(mn)+' mosaic</h2>'+(revs.some(function(r){return r.art&&okArt(r.art)})?'<button type="button" class="btn ghost sm" data-listen="1">Listen</button>':'')+'</div><p class="meta mospl">'+(open?'Everyone can see it now, until the month ends.':'This is how everyone will see it '+(mosRevealMoon()?'at the full moon, on ':'on ')+esc(mosRevealTxt())+'. Until then it’s only yours.')+'</p>';
 if(!t.length)return h+'<div class="empty">Nothing tiled yet. Tile the reviews you love and they’ll show up here.</div></section>';
 h+='<article class="card mosc mospc">'+mosGridHTML(S.user,t,'Your '+mn+' mosaic')+'</article>';
 if(revs.length)h+='<h3 class="mosst">Tiled reviews</h3><div class="list cols2 mosrl">'+cardsHTML(revs,false)+'</div>';
@@ -2572,10 +2600,11 @@ return h+'</div>'}
 var LOCKI='<svg class="mlk" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
 function mosaicHTML(n,own){if(!S.mosOK)return "";var t=mosOf(n).slice(0,MOSN),N=t.length,mn=monthName(),open=mosOpen(),rt=esc(mosRevealTxt());
 var h='<div class="mosw"><h3 class="mosh">'+esc(mn)+'’s mosaic'+(own&&N?'<button type="button" class="skb mosee" data-mosprev="1" aria-label="Preview your mosaic the way everyone will see it" title="Preview it">'+EYEI+'</button>':'')+'</h3>';
-if(!own&&!open)return h+'<div class="mos empty mlock">'+LOCKI+'<p>Private until '+rt+'</p></div></div>';
+if(!own&&!open){var ph=moonAge(),pn=moonName(ph),mo=mosRevealMoon();if(pn==="Full moon")pn="Almost full";
+return h+'<div class="mos empty mlock">'+moonSVG(ph,40)+'<p><b>'+pn+' · '+(mo?'full moon on '+rt:'no full moon this month')+'</b><br>'+(mo?'Mosaics are hidden until the full moon, when they’re public to everyone.':'Mosaics are hidden until the full moon, but with none this month they go public on '+rt+'.')+'</p></div></div>'}
 if(!N)h+='<div class="mos empty"><p>'+(own?'Tile the songs, albums and reviews you love this month and they’ll build your mosaic here.':'Nothing tiled this month.')+'</p></div>';
 else h+=mosGridHTML(n,t,(own?'Your':n+'’s')+' '+mn+' mosaic');
-if(own&&!open)h+='<p class="mosn">Only you can see this until '+rt+', when everyone’s go public</p>';
+if(own&&!open)h+='<p class="mosn">Only you can see this until '+esc(mosUntilTxt())+', when everyone’s go public</p>';
 else if(open)h+='<button type="button" class="linkbtn mosall" data-tab="mosaics">See everyone’s</button>';
 return h+'</div>'}
 function bindMos(){document.querySelectorAll("[data-mo]").forEach(function(b){b.onclick=function(){var t=mosOf(b.dataset.mu)[+b.dataset.mo];if(!t)return;var rv=t.rid?revOf(t.rid):null;
@@ -2600,10 +2629,10 @@ S.mos[k]=off?mine.filter(function(x){return mosKey(x)!==key}):swap?mine.map(func
 var p=off?api.untile(s):swap?api.untile(s).then(function(r){return r&&r.error?r:api.tile(it)}):api.tile(it);
 p.then(function(r){if(r&&r.error){toast(r.error==="full"?full:r.error);if(done)done();return}
 toast(off?"Taken out of your "+mn+" mosaic":rid?"Review tiled into your "+mn+" mosaic":"Tiled into your "+mn+" mosaic");if(done)done()}).catch(function(){toast("Couldn't save that. Try again.");if(done)done()})}
-/* ---------- the reveal: from the month's second-to-last day everyone's mosaics are public, and this page lets you scroll through
+/* ---------- the reveal: from the month's full moon everyone's mosaics are public, and this page lets you scroll through
    them all (yours first, then the people you follow, then the fullest) ---------- */
 function mosaicsView(){var mn=monthName(),fl=(me()&&me().following)||[],h='<section class="page mosp"><h2>'+esc(mn)+'’s mosaics</h2>';
-if(!mosOpen())return h+'<div class="empty">Everyone’s '+esc(mn)+' mosaics go public on '+esc(mosRevealTxt())+'.</div></section>';
+if(!mosOpen())return h+'<div class="empty">Everyone’s '+esc(mn)+' mosaics go public '+(mosRevealMoon()?'at the full moon, on ':'on ')+esc(mosRevealTxt())+'.</div></section>';
 var rank=function(n){return n===S.user?0:fl.indexOf(n)>-1?1:2},
 names=Object.keys(S.mos).filter(function(k){return k.indexOf("u:")===0&&S.mos[k].length}).map(function(k){return k.slice(2)}).filter(acct);
 names.sort(function(a,b){return rank(a)-rank(b)||mosOf(b).length-mosOf(a).length||a.localeCompare(b)});

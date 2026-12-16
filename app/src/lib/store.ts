@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
+import { fullMoonDay } from './moon';
 import { validPlats } from './plat';
 import { supabase } from './supabase';
 import { cleanTracks, fold, monthKey, okArt, okId, okPic, rnum, ukDay, upArt } from './util';
@@ -224,12 +225,19 @@ export function mosHas(t: SongRef) {
 export function mosHasRev(id: number | string | null | undefined) {
   return id != null && mosOf(S.user).some((x) => x && x.rid && x.rid === String(id));
 }
-// everyone's mosaics are private until midnight UK time at the start of the month's second-to-last day
+// everyone's mosaics are hidden until the month's full moon (the first, if it has two): from midnight UK time at the start of the day
+// it falls on, they're public to everyone until the month ends. In a month with no full moon (a February, now and then), they go
+// public on its last day. The website and the database (mosaic_reveal_day) hold them back the same way
 export function mosRevealDay() {
   const d = ukDay(),
     y = +d.slice(0, 4),
     m = +d.slice(5, 7);
-  return new Date(Date.UTC(y, m, 0)).getUTCDate() - 1;
+  return fullMoonDay(y, m) || new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+// whether this month's mosaics go public at a full moon (false only in a month without one)
+export function mosRevealMoon() {
+  const d = ukDay();
+  return fullMoonDay(+d.slice(0, 4), +d.slice(5, 7)) > 0;
 }
 export function mosOpen() {
   return +ukDay().slice(8, 10) >= mosRevealDay();

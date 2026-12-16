@@ -6,7 +6,7 @@ import { MosaicGrid } from '@/components/mosaic-grid';
 import { Page } from '@/components/page';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
-import { S, mosOf, mosOpen, mosRevealDay, revOf, useStore, MOSN, type Review } from '@/lib/store';
+import { S, mosOf, mosOpen, mosRevealDay, mosRevealMoon, revOf, useStore, MOSN, type Review } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { P, UI, goPage, nav } from '@/lib/ui';
 import { artAt, monthName, okArt } from '@/lib/util';
@@ -39,7 +39,9 @@ export default function MosaicPreviewScreen() {
         ) : null}
       </View>
       <Meta style={{ marginTop: 4, marginBottom: 14 }}>
-        {open ? 'Everyone can see it now, until the month ends.' : `This is how everyone will see it on ${mosRevealDay()} ${mn}. Until then it’s only yours.`}
+        {open
+          ? 'Everyone can see it now, until the month ends.'
+          : `This is how everyone will see it ${mosRevealMoon() ? 'at the full moon, on' : 'on'} ${mosRevealDay()} ${mn}. Until then it’s only yours.`}
       </Meta>
       {!tl.length ? (
         <Empty>Nothing tiled yet. Tile the reviews you love and they’ll show up here.</Empty>

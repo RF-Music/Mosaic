@@ -3,12 +3,12 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Avatar, Card, Empty, H, Meta } from '@/components/bits';
 import { MosaicGrid } from '@/components/mosaic-grid';
 import { Page } from '@/components/page';
-import { S, acct, me, mosOf, mosOpen, mosRevealDay, useStore, MOSN } from '@/lib/store';
+import { S, acct, me, mosOf, mosOpen, mosRevealDay, mosRevealMoon, useStore, MOSN } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { nav } from '@/lib/ui';
 import { monthName, pl } from '@/lib/util';
 
-// The reveal, as on the website: from the month's second-to-last day everyone's mosaics are public, and this page scrolls through
+// The reveal, as on the website: from the month's full moon everyone's mosaics are public, and this page scrolls through
 // them all (yours first, then the people you follow, then the fullest)
 export default function MosaicsScreen() {
   const { t } = useTheme();
@@ -20,7 +20,9 @@ export default function MosaicsScreen() {
     return (
       <Page>
         <H>{mn}’s mosaics</H>
-        <Empty>Everyone’s {mn} mosaics go public on {mosRevealDay() + ' ' + mn}.</Empty>
+        <Empty>
+          Everyone’s {mn} mosaics go public {mosRevealMoon() ? 'at the full moon, on' : 'on'} {mosRevealDay() + ' ' + mn}.
+        </Empty>
       </Page>
     );
   const rank = (n: string) => (n === S.user ? 0 : fl.includes(n) ? 1 : 2);

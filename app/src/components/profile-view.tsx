@@ -6,12 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, BackLink, Btn, Empty } from '@/components/bits';
 import { Pick } from '@/components/home-tools';
+import { MoonFace } from '@/components/moon-face';
 import { MosaicGrid } from '@/components/mosaic-grid';
 import { useChrome } from '@/components/page';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
 import { useHideOnScroll } from '@/lib/scroll';
-import { S, acct, followersOf, isFol, likeN, mosOf, mosOpen, mosRevealDay, sortRevs, useStore, MOSN, type Kind } from '@/lib/store';
+import { moonAge, moonName } from '@/lib/moon';
+import { S, acct, followersOf, isFol, likeN, mosOf, mosOpen, mosRevealDay, mosRevealMoon, sortRevs, useStore, MOSN, type Kind } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { F, useTheme } from '@/lib/theme';
 import { UI, nav, useUI } from '@/lib/ui';
@@ -304,15 +306,21 @@ function Stat({ n, w, many, tail, onPress }: { n: number | null; w: string; many
   );
 }
 
-// this month's mosaic on a profile: private until the month's second-to-last day (then everyone's go public); the eye beside your
-// own opens the preview page
+// this month's mosaic on a profile: hidden until the month's full moon (then everyone's go public). Someone else's, until then, shows
+// tonight's moon, its phase and when the full moon is; the eye beside your own opens the preview page
 function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: number }) {
   const { t } = useTheme();
   if (!S.mosOK) return null;
   const tiles = mosOf(name).slice(0, MOSN);
   const mn = monthName(),
     open = mosOpen(),
-    rt = mosRevealDay() + ' ' + mn;
+    moon = mosRevealMoon(),
+    rt = mosRevealDay() + ' ' + mn,
+    // "until the full moon on 24 December", or just "until 28 February" in a month with no full moon
+    until = (moon ? 'the full moon on ' : '') + rt;
+  const ph = moonAge();
+  // the day before, it already looks full: it isn't quite yet
+  const phase = moonName(ph) === 'Full moon' ? 'Almost full' : moonName(ph);
   return (
     <View style={{ marginTop: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
@@ -324,9 +332,19 @@ function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: nu
         ) : null}
       </View>
       {!own && !open ? (
-        <View style={[st.lock, { width: size, height: size * 0.5, borderColor: t.line }]}>
-          <SymbolView name="lock" size={22} weight="light" tintColor={t.soft} />
-          <Text style={{ fontFamily: F.medium, fontSize: 13, color: t.soft, marginTop: 6 }}>Private until {rt}</Text>
+        <View
+          style={[st.lock, { width: size, minHeight: size * 0.5, borderColor: t.line, paddingHorizontal: 22, paddingVertical: 16 }]}
+          accessible
+          accessibilityLabel={`${phase}. Mosaics are hidden until the full moon, when they're public to everyone. ${moon ? 'This month’s full moon is on ' + rt : 'There’s no full moon this month, so they go public on ' + rt}.`}>
+          <MoonFace p={ph} size={44} ink={t.ink} />
+          <Text style={{ fontFamily: F.semibold, fontSize: 13.5, color: t.ink, marginTop: 10 }}>
+            {phase} · {moon ? 'full moon on ' + rt : 'no full moon this month'}
+          </Text>
+          <Text style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: t.soft, textAlign: 'center', marginTop: 4 }}>
+            {moon
+              ? 'Mosaics are hidden until the full moon, when they’re public to everyone.'
+              : 'Mosaics are hidden until the full moon, but with none this month they go public on ' + rt + '.'}
+          </Text>
         </View>
       ) : !tiles.length ? (
         <View style={[st.lock, { width: size, minHeight: 90, borderColor: t.line, paddingHorizontal: 18 }]}>
@@ -338,7 +356,7 @@ function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: nu
         <MosaicGrid tiles={tiles} size={size} />
       )}
       {own && !open ? (
-        <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft, marginTop: 8 }}>Only you can see this until {rt}, when everyone’s go public</Text>
+        <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft, marginTop: 8 }}>Only you can see this until {until}, when everyone’s go public</Text>
       ) : open ? (
         <Text onPress={nav.mosaics} style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink, textDecorationLine: 'underline', marginTop: 10 }}>
           See everyone’s
