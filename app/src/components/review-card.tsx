@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
 import { Vivid } from '@/components/art-blur';
-import { Avatar, StarBar } from '@/components/bits';
+import { AnonAvatar, Avatar, StarBar } from '@/components/bits';
 import { CoverBack, type Fact } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
@@ -46,7 +46,8 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
   const [share, setShare] = useState(false);
   const [tracks, setTracks] = useState(false);
   const own = r.user === S.user && !r.via;
-  const an = r.user === ANON;
+  // posted anonymously (yours too): the ? picture, never the writer's
+  const an = r.anon || r.user === ANON;
   const s = revSong(r);
   const open = !!S.cm[r.id];
   const g = hueGrad(r.title + r.artist, 34, 24);
@@ -118,8 +119,8 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
 
       <View style={st.foot}>
         {an ? (
-          <View accessibilityLabel="Posted anonymously" style={{ opacity: 0.75, marginRight: 8 }}>
-            <Avatar a={null} size={30} />
+          <View accessibilityLabel="Posted anonymously" style={{ marginRight: 8 }}>
+            <AnonAvatar size={30} />
           </View>
         ) : (
           <Pressable onPress={() => nav.user(r.user, S.user)} accessibilityLabel={r.user + "'s profile"} style={{ marginRight: 8 }}>
@@ -130,7 +131,6 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
           <StarBar value={r.rating} width={90} color="#fff" empty="rgba(255,255,255,0.22)" />
           <Text style={st.rateNum}>{rnum(r.rating).toFixed(1)}</Text>
         </View>
-        {r.anon && !an ? <Text style={st.anonTag}>Anonymous</Text> : null}
         <View style={{ flex: 1 }} />
         <Acts r={r} open={open} share={share} onShare={() => setShare((x) => !x)} />
       </View>
@@ -356,7 +356,6 @@ const st = StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 2 },
   rate: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   rateNum: { fontFamily: F.bold, fontSize: 16, color: '#fff' },
-  anonTag: { fontFamily: F.semibold, fontSize: 10, color: '#fff', borderWidth: 0.75, borderColor: 'rgba(255,255,255,0.4)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1, marginLeft: 6 },
   acts: { flexDirection: 'row', alignItems: 'center' },
   act: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, minHeight: 32 },
   count: { fontFamily: F.medium, fontSize: 12.5, color: '#fff' },

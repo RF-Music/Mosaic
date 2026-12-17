@@ -2,21 +2,21 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PlatLogo } from '@/components/bits';
-import { PLAT } from '@/lib/plat';
+import { MAXPLATS, PLAT } from '@/lib/plat';
 import { F, useTheme } from '@/lib/theme';
 
-// "Where do you listen?": the ten biggest streaming apps; pick your main one first, up to four in all (as on the website)
+// "Where do you listen?": the ten biggest streaming apps; pick your main one first, up to three in all
 export function AppsPicker({ sel, onChange }: { sel: string[]; onChange: (s: string[]) => void }) {
   const { t } = useTheme();
   const [warn, setWarn] = useState(false);
-  const full = sel.length >= 4;
+  const full = sel.length >= MAXPLATS;
   return (
     <View>
       <Text style={{ fontFamily: F.semibold, fontSize: 15, color: t.ink }}>Where do you listen?</Text>
       <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: warn ? t.bad : t.soft, marginTop: 3 }}>
         {warn
-          ? "You can pick up to four. Tap one you've picked to swap it out."
-          : 'Pick your main app first. You can choose up to four, and change them any time.'}
+          ? "You can pick up to three. Tap one you've picked to swap it out."
+          : 'Pick your main app first. You can choose up to three, and change them any time.'}
       </Text>
       <View style={s.grid}>
         {PLAT.map((p) => {

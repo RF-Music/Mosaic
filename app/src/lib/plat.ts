@@ -22,10 +22,12 @@ export const PLATIDX: Record<string, Plat> = Object.fromEntries(PLAT.map((p) => 
 // the three the site shows anyone who hasn't picked their own
 export const BIG3 = ['spotify', 'applemusic', 'youtubemusic'];
 
+// how many listening apps someone can pick (anyone with more saved, from the website, has their first three)
+export const MAXPLATS = 3;
 export function validPlats(a: unknown): string[] {
   const o: string[] = [];
   for (const x of Array.isArray(a) ? a : []) if (typeof x === 'string' && PLATIDX[x] && !o.includes(x)) o.push(x);
-  return o.slice(0, 4);
+  return o.slice(0, MAXPLATS);
 }
 
 function appleStore() {

@@ -23,7 +23,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArtBlur } from '@/components/art-blur';
-import { Avatar, PlatLogo, StarBar } from '@/components/bits';
+import { AnonAvatar, Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
 import { EarIcon } from '@/components/ear-icon';
 import { Flip } from '@/components/flip';
@@ -444,7 +444,8 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
   const revTop = Math.max(10, Math.min(40, Math.floor((H - cw) / 2 - bottom - 125)));
   const song = revSong(r);
   const mine = myReview(song);
-  const an = r.user === ANON;
+  // posted anonymously (yours too): the ? picture and no name
+  const an = r.anon || r.user === ANON;
   return (
     <Pressable onPress={(e) => onTap(i, e)} style={{ width: W, height: H, overflow: 'hidden', backgroundColor: BG }} accessibilityLabel={`${r.title} by ${r.artist}`} accessibilityHint={held ? 'Plays the preview' : 'Pauses the preview'}>
       <ArtBlur art={r.art} t={LISTEN_THEME} w={W} h={H} cy={H / 2} dim={0.46 - 0.12 * gl} />
@@ -454,10 +455,12 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
       <View style={s.inner}>
         <View style={s.above}>
         <Pressable style={s.by} onPress={() => !an && nav.user(r.user, S.user)} disabled={an}>
-          <Avatar a={an ? null : acct(r.user)} size={22} />
-          <Text style={s.byName} numberOfLines={1}>
-            {an ? 'Anonymous' : r.user}
-          </Text>
+          {an ? <AnonAvatar size={22} /> : <Avatar a={acct(r.user)} size={22} />}
+          {an ? null : (
+            <Text style={s.byName} numberOfLines={1}>
+              {r.user}
+            </Text>
+          )}
         </Pressable>
 
         <View style={s.rate} accessibilityLabel={`Rated ${r.rating.toFixed(1)} out of 5`}>

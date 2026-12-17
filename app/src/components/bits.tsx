@@ -41,6 +41,47 @@ export function Avatar({ a, size = 30, style }: { a?: Acct | null; size?: number
   );
 }
 
+/* ---------- an anonymous review's picture: little question marks over and over, tilted, the same for everyone (its writer too),
+   so it never gives away whose it is ---------- */
+export function AnonAvatar({ size = 30, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
+  const fs = Math.max(7, size * 0.34),
+    // from one ? to the next along a row, and from row to row; every other row sits half a step along
+    per = fs * 0.9,
+    lh = fs * 1.02,
+    big = size * 1.5,
+    rows = Math.ceil(big / lh) + 2,
+    qs = '?'.repeat(Math.ceil(big / per) + 2);
+  return (
+    <View
+      accessible
+      accessibilityLabel="Anonymous"
+      style={[{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#34333c' }, style]}>
+      <View style={{ position: 'absolute', left: (size - big) / 2, top: (size - big) / 2, width: big, height: big, transform: [{ rotate: '-14deg' }] }}>
+        {Array.from({ length: rows }, (_, i) => (
+          <Text
+            key={i}
+            allowFontScaling={false}
+            numberOfLines={1}
+            ellipsizeMode="clip"
+            style={{
+              position: 'absolute',
+              top: (i - 1) * lh,
+              left: i % 2 ? -per / 2 : -per,
+              width: big + per * 3,
+              fontFamily: F.bold,
+              fontSize: fs,
+              lineHeight: lh,
+              letterSpacing: fs * 0.36,
+              color: 'rgba(255,255,255,0.6)',
+            }}>
+            {qs}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /* ---------- the site's row of five stars, filled to the tenth (every 0.1 adds an equal share of a star's area) ---------- */
 let SBID = 0;
 export function StarBar({ value, width = 100, color, empty }: { value: number; width?: number; color?: string; empty?: string }) {

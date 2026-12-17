@@ -11,7 +11,7 @@ import { F, useTheme } from '@/lib/theme';
 import { P, UI, goPage, nav } from '@/lib/ui';
 import { artAt, monthName, okArt } from '@/lib/util';
 
-// The eye beside your own mosaic: your mosaic as everyone will see it, then every tile listed to scroll through, with Listen for
+// Your mosaic, behind the eye on your profile: as everyone will see it, then every tile listed to scroll through, with Listen for
 // the tiled reviews and a way to take each tiled song out
 export default function MosaicPreviewScreen() {
   const { t } = useTheme();

@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState, type ComponentRef, type ReactNode }
 import { AccessibilityInfo, Alert, Animated, Easing, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient as SvgGrad, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 
-import { Avatar, Btn, Count } from '@/components/bits';
+import { AnonAvatar, Avatar, Btn, Count } from '@/components/bits';
 import { SdGlow, SdIntro, WdIntro, type Rect } from '@/components/day-intros';
 import { Ear } from '@/components/ear';
 import { useChrome } from '@/components/page';
@@ -18,7 +18,7 @@ import { kvGet, kvSet } from '@/lib/kv';
 import { PV, pvStop, pvToggle, usePV } from '@/lib/preview';
 import { showTopBar, useHideOnScroll } from '@/lib/scroll';
 import { searchItunes, type Hit } from '@/lib/search';
-import { acct, cmN, emit, likeN, liked, myReview, revSong, S, standings, useStore, type Review, type SdSong, type SongRef } from '@/lib/store';
+import { ANON, acct, cmN, emit, likeN, liked, myReview, revSong, S, standings, useStore, type Review, type SdSong, type SongRef } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { nav, openDay, P, UI, useUI } from '@/lib/ui';
@@ -485,9 +485,13 @@ function SdRow({ r, t }: { r: Review; t: Theme }) {
   return (
     <View>
       <View style={[st.sdr, { backgroundColor: t.surface + 'db', borderColor: t.line }]}>
-        <Pressable onPress={() => nav.user(r.user, S.user)} hitSlop={6} accessibilityLabel={`${r.user}’s profile`}>
-          <Avatar a={acct(r.user)} size={24} />
-        </Pressable>
+        {r.anon || r.user === ANON ? (
+          <AnonAvatar size={24} />
+        ) : (
+          <Pressable onPress={() => nav.user(r.user, S.user)} hitSlop={6} accessibilityLabel={`${r.user}’s profile`}>
+            <Avatar a={acct(r.user)} size={24} />
+          </Pressable>
+        )}
         <View style={st.sdrr} accessible accessibilityLabel={`Rated ${rnum(r.rating).toFixed(1)} out of 5`}>
           <SymbolView name="star.fill" size={12} tintColor="#e0a526" />
           <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{rnum(r.rating).toFixed(1)}</Text>

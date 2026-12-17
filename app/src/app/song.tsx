@@ -4,7 +4,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
 
 import { ArtBlur } from '@/components/art-blur';
 import { BackLink, Empty, PlatLogo, StarBar } from '@/components/bits';
@@ -19,16 +18,16 @@ import * as api from '@/lib/api';
 import { fmtDay, fmtLen, fmtRel, fmtTotal, okDate, useInfo } from '@/lib/info';
 import { platUrl } from '@/lib/plat';
 import { useHideOnScroll } from '@/lib/scroll';
-import { S, emit, gKey, inLater, logged, mosHas, myReview, songReviews, useStore, type SongRef } from '@/lib/store';
+import { S, emit, gKey, inLater, logged, myReview, songReviews, useStore, type SongRef } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { goPage, nav, songFromParams, useStill } from '@/lib/ui';
 import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
 
 // A song's (or album's) page, as in the home-screen app: behind it the artwork, blurred and as wide as the screen, spreading out from
-// the cover as in Listen; the cover big across the top, with the ear (tap it to hear the song) down its right side. Tap the artwork
-// and it turns over to show the details, laid out as on the home page's cards (plus where the artist is from, with its globe). Under
-// it, Logged or Not logged with the pencil (or the +) right beside it, then the name and who it's by, then the rating and its
-// graph, where you listen, an album's tracks, and every review of it.
+// the cover as in Listen; the cover big across the top. Tap the artwork and it turns over to show the details, laid out as on the
+// home page's cards (plus where the artist is from, with its globe). Under it, Logged or Not logged with the pencil (or the +) and
+// the ear (tap it to hear the song) right beside it, then the name and who it's by, then the rating and its graph, where you
+// listen, an album's tracks, and every review of it. Songs aren't tiled from here: tiles come from reviews.
 export default function SongScreen() {
   const { t } = useTheme();
   const v = useStore();
@@ -56,7 +55,7 @@ export default function SongScreen() {
   const shown = (sdist == null ? rs : rs.filter((r) => Math.round(rnum(r.rating) * 10) === Math.round(sdist * 10))).sort((a, b) => b.id - a.id);
   const gk = gKey(s);
   const hl = p.hl || '';
-  const A = width - 28 - 52;
+  const A = width - 28;
 
   // a link to one review (from a notification): bring it into view
   useEffect(() => {
@@ -90,7 +89,6 @@ export default function SongScreen() {
       ];
   const albName = o.album || s.album || '';
 
-  const tileOn = S.user && S.mosOK ? mosHas(s) : false;
   // edges and the card, see-through so the blur shows
   const edge = art ? (t.dark ? 'rgba(255,255,255,0.24)' : 'rgba(0,0,0,0.18)') : t.line;
   return (
@@ -138,12 +136,10 @@ export default function SongScreen() {
               }
             />
           </View>
-          <View style={st.col}>
-            <Ear k={'song:' + gk} song={s} size={24} color={t.ink} />
-          </View>
         </View>
 
-        {/* Logged or Not logged, with the pencil (or the +) beside it, Listen later and the Tile button */}
+        {/* Logged or Not logged, with the pencil (or the +) and the ear beside it (your apps drop down under the ear), and Listen
+            later */}
         <View style={st.badge}>
           <LoggedMark on={!!mine} size={11} light={!t.dark} />
           <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{mine ? 'Logged' : 'Not logged'}</Text>
@@ -154,20 +150,13 @@ export default function SongScreen() {
             style={[st.skb, { borderColor: edge }]}>
             <SymbolView name={mine ? 'pencil' : 'plus'} size={14} weight="light" tintColor={t.ink} />
           </Pressable>
+          <View style={[st.skb, { borderColor: edge }]}>
+            <Ear k={'song:' + gk} song={s} size={15} color={t.ink} />
+          </View>
           {S.laterOK && !logged(s) ? (
             <Pressable onPress={() => api.toggleLater(s)} style={[st.later, { borderColor: edge }]} accessibilityRole="button">
               <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={13} weight="light" tintColor={t.ink} />
               <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Listen later'}</Text>
-            </Pressable>
-          ) : null}
-          {S.user && S.mosOK ? (
-            <Pressable onPress={() => api.tileToggle(s)} hitSlop={8} style={[st.skb, { borderColor: tileOn ? t.pop : edge }]} accessibilityLabel={tileOn ? 'Take it out of your mosaic' : 'Tile it into your mosaic'}>
-              <Svg width={16} height={16} viewBox="0 0 24 24" fill={tileOn ? t.pop : 'none'} stroke={tileOn ? t.pop : t.ink} strokeWidth={1.8} strokeLinejoin="round">
-                <Rect x={3.5} y={3.5} width={7} height={7} rx={1.6} />
-                <Rect x={13.5} y={3.5} width={7} height={7} rx={1.6} />
-                <Rect x={3.5} y={13.5} width={7} height={7} rx={1.6} />
-                <Rect x={13.5} y={13.5} width={7} height={7} rx={1.6} />
-              </Svg>
             </Pressable>
           ) : null}
         </View>
@@ -291,9 +280,9 @@ function AlbumTracks({ s }: { s: SongRef }) {
 }
 
 const st = StyleSheet.create({
-  hero: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  col: { gap: 16, alignItems: 'center', paddingTop: 4, width: 40 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, flexWrap: 'wrap' },
+  hero: { alignItems: 'center' },
+  // above the name, so the ear's apps drop down over it
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, flexWrap: 'wrap', zIndex: 5 },
   skb: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   later: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1 },
   h1: { fontFamily: F.bold, fontSize: 26, lineHeight: 31, marginTop: 14 },

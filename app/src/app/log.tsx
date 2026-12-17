@@ -90,7 +90,7 @@ export default function LogScreen() {
   if (!s) return null;
   const art = okArt(s.art) ? s.art! : '';
   // the cover: as big as fits on the screen along with everything else, as in Listen (never smaller than 200)
-  const rest = 32 + 38 + 10 + 27 * lines + 38 + (song ? 70 : 0) + 67 + 31 + 48 + (r ? 30 : 0) + 6;
+  const rest = 32 + 46 + 10 + 27 * lines + 38 + (song ? 70 : 0) + 67 + 31 + 48 + (r ? 30 : 0) + 6;
   const cw = Math.round(Math.max(200, Math.min(W - 80, 340, SH - c.top - c.bottom - rest)));
   const L = Math.min(CLIPW, cp.dur);
   const from = Math.min(clip ?? 0, Math.max(0, cp.dur - L));
@@ -98,6 +98,11 @@ export default function LogScreen() {
   const edge = edgeOf(t);
   // what the words box says while it's empty
   const hint = 'Five words or fewer';
+  // the rating a tenth up or down
+  const nudge = (d: number) => {
+    Haptics.selectionAsync().catch(() => {});
+    setRating((x) => rnum(x + d));
+  };
 
   async function save() {
     if (!s || busy) return;
@@ -171,12 +176,24 @@ export default function LogScreen() {
             <Stars value={rating} onChange={setRating} size={STAR_W / 5} />
             <View style={[st.side, st.sideR]}>
               <Text style={[st.rval, { color: t.ink }]}>{rating.toFixed(1)}</Text>
-              <View style={st.step}>
-                <Pressable onPress={() => setRating((x) => rnum(x + 0.1))} hitSlop={7} accessibilityLabel="Raise rating by 0.1">
-                  <SymbolView name="chevron.up" size={10} weight="semibold" tintColor={t.ink} />
+              {/* a tenth up or down: one thin two-part button, each half big enough to hit without aiming, with a tick you can feel */}
+              <View style={[st.step, { borderColor: edge }]}>
+                <Pressable
+                  onPress={() => nudge(0.1)}
+                  hitSlop={{ top: 10, left: 10, right: 12 }}
+                  style={({ pressed }) => [st.stepB, pressed && { backgroundColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Raise rating by 0.1">
+                  <SymbolView name="chevron.up" size={14} weight="semibold" tintColor={t.ink} />
                 </Pressable>
-                <Pressable onPress={() => setRating((x) => rnum(x - 0.1))} hitSlop={7} accessibilityLabel="Lower rating by 0.1">
-                  <SymbolView name="chevron.down" size={10} weight="semibold" tintColor={t.ink} />
+                <View style={[st.stepLine, { backgroundColor: edge }]} />
+                <Pressable
+                  onPress={() => nudge(-0.1)}
+                  hitSlop={{ bottom: 10, left: 10, right: 12 }}
+                  style={({ pressed }) => [st.stepB, pressed && { backgroundColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Lower rating by 0.1">
+                  <SymbolView name="chevron.down" size={14} weight="semibold" tintColor={t.ink} />
                 </Pressable>
               </View>
             </View>
@@ -697,9 +714,11 @@ const st = StyleSheet.create({
   below: { flexGrow: 1.3 },
   rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
   side: { flex: 1 },
-  sideR: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12 },
+  sideR: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 10 },
   rval: { fontFamily: F.bold, fontSize: 21, fontVariant: ['tabular-nums'] },
-  step: { gap: 5 },
+  step: { width: 32, borderWidth: 1, borderRadius: 10, overflow: 'hidden' },
+  stepB: { height: 22, alignItems: 'center', justifyContent: 'center' },
+  stepLine: { height: StyleSheet.hairlineWidth },
   title: { fontFamily: F.semibold, fontSize: 22, lineHeight: 27, textAlign: 'center', marginTop: 10, paddingHorizontal: 4 },
   artist: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, textAlign: 'center', marginTop: 2, marginBottom: 16, paddingHorizontal: 4 },
   cover: { borderRadius: 10, overflow: 'hidden' },
