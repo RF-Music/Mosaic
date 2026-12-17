@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Animated, Easing, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useNavigation } from 'expo-router';
+import { useContext, useEffect, useState, type ComponentRef, type RefObject } from 'react';
+import { Animated, Dimensions, Easing, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { PlatLogo } from '@/components/bits';
 import { EarIcon } from '@/components/ear-icon';
 import { platUrl } from '@/lib/plat';
-import { PV, pvToggle, usePV } from '@/lib/preview';
+import { PV, pvToggle, seenBy, usePV } from '@/lib/preview';
 import { S, type SongRef } from '@/lib/store';
+import { PageCtx, UI } from '@/lib/ui';
 
 // A song's ear (Mosaic's ear: its waves pulse while it loads, and pink while it plays): a tap plays its preview (a tap again stops
-// it), and your listening apps drop down under it, each opening the song there
+// it), and your listening apps drop down under it, each opening the song there. What it plays stops once what the ear belongs to
+// is no longer on screen: its review's card (within), or with none given, the page it's on
 export function Ear({
   k,
   song,
@@ -18,6 +21,7 @@ export function Ear({
   apps,
   bead,
   auto,
+  within,
 }: {
   k: string;
   song: SongRef & { tracks?: { t: string; r: number }[] | null };
@@ -29,22 +33,52 @@ export function Ear({
   bead?: string;
   // started for you (Song of the Day starts its song when the page opens): its apps drop down while it plays
   auto?: boolean;
+  // the review card it sits on, which has to stay on screen while it plays
+  within?: RefObject<ComponentRef<typeof View> | null>;
 }) {
   usePV();
   const [open, setOpen] = useState(false);
   const playing = PV.key === k;
   const busy = PV.busy === k;
   const ids = apps || (S.platOK ? S.plats : []);
+  const page = useContext(PageCtx);
+  const navi = useNavigation();
   useEffect(() => {
     if (!playing && !busy) setOpen(false);
     else if (playing && auto) setOpen(true);
   }, [playing, busy, auto]);
+  // whether it's still on screen: its page is the one showing (one of the five, with nothing slid in over it, or the page on top),
+  // and its card, if it's on one, still has some of itself between the top and bottom of the screen
+  useEffect(
+    () =>
+      seenBy(k, () => {
+        let top = true;
+        try {
+          top = navi.isFocused();
+        } catch {}
+        if (!top || (page >= 0 && (UI.page !== page || UI.depth > 0))) return false;
+        if (!within) return true;
+        const box = within.current;
+        if (!box) return false;
+        return new Promise<boolean>((res) => {
+          let done = false;
+          const end = (b: boolean) => {
+            if (done) return;
+            done = true;
+            res(b);
+          };
+          setTimeout(() => end(true), 600);
+          box.measureInWindow((_x, y, _w, h) => end(h > 0 && y + h > 4 && y < Dimensions.get('window').height - 4));
+        });
+      }),
+    [k, page, navi, within],
+  );
   return (
     <View style={{ alignItems: 'center' }}>
       <Pressable
         onPress={() => {
           setOpen(!(playing || busy));
-          pvToggle(k, song, clip);
+          pvToggle(k, song, clip, false, true);
         }}
         hitSlop={8}
         accessibilityRole="button"

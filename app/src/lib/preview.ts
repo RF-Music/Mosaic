@@ -117,12 +117,48 @@ export function setPvLong(on: boolean) {
 
 /* ---------- the ears' player: a tap on a review's ear plays its song (the 15 seconds its reviewer picked for Listen, or the whole
    30 if you've picked that in Listen), once through; a tap again stops it. Only one plays at a time, and it stops when Listen or
-   the Log page's player starts ---------- */
+   the Log page's player starts, or when what its ear belongs to is no longer on screen ---------- */
 export const PV = { key: null as string | null, busy: null as string | null, long: false };
 let player: AudioPlayer | null = null;
 let stopAt = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
 let v = 0;
+
+/* ---------- a preview started from an ear plays only while what the ear belongs to is still on screen: a review's card (scroll it
+   away, swipe to another page, open a page over it or close it, and the song stops), or a song's own page or Song of the Day.
+   Every ear says how to tell; while one plays, they're asked three times a second, and once none of them has been on screen for
+   two asks running (so a jolt mid-scroll doesn't cut it off), it stops ---------- */
+type Seen = () => boolean | Promise<boolean>;
+const SEEN = new Map<string, Set<Seen>>();
+export function seenBy(k: string, f: Seen) {
+  const set = SEEN.get(k) ?? new Set<Seen>();
+  SEEN.set(k, set);
+  set.add(f);
+  return () => {
+    set.delete(f);
+    if (!set.size && SEEN.get(k) === set) SEEN.delete(k);
+  };
+}
+let eye: ReturnType<typeof setInterval> | null = null;
+function unwatch() {
+  if (eye) clearInterval(eye);
+  eye = null;
+}
+function watch(k: string) {
+  unwatch();
+  let asking = false,
+    misses = 0;
+  eye = setInterval(() => {
+    if (asking || (PV.key !== k && PV.busy !== k)) return;
+    asking = true;
+    Promise.all([...(SEEN.get(k) ?? [])].map((f) => Promise.resolve().then(f).catch(() => true))).then((rs) => {
+      asking = false;
+      if (PV.key !== k && PV.busy !== k) return;
+      misses = rs.some(Boolean) ? 0 : misses + 1;
+      if (misses >= 2) pvStop();
+    });
+  }, 300);
+}
 const subs = new Set<() => void>();
 function bump() {
   v++;
@@ -143,6 +179,7 @@ export function usePV() {
 export function pvStop() {
   if (timer) clearInterval(timer);
   timer = null;
+  unwatch();
   if (player) {
     try {
       player.pause();
@@ -155,8 +192,9 @@ export function pvStop() {
   }
 }
 
-// fade: the song comes in quietly and swells (Song of the Day's intro starts it under the flipping covers)
-export async function pvToggle(k: string, s: PSong, clip?: number | null, fade?: boolean) {
+// fade: the song comes in quietly and swells (Song of the Day's intro starts it under the flipping covers). seen: started from an
+// ear, so it plays only while what the ear belongs to is on screen
+export async function pvToggle(k: string, s: PSong, clip?: number | null, fade?: boolean, seen?: boolean) {
   if (PV.key === k || PV.busy === k) {
     pvStop();
     return;
@@ -164,10 +202,12 @@ export async function pvToggle(k: string, s: PSong, clip?: number | null, fade?:
   pvStop();
   PV.busy = k;
   bump();
+  if (seen) watch(k);
   const p = await prevFor(s);
   if (PV.busy !== k) return;
   if (!p.url) {
     PV.busy = null;
+    unwatch();
     bump();
     return;
   }

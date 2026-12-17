@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Animated, Easing } from 'react-native';
 
 import type { SongRef } from './store';
@@ -11,6 +11,8 @@ import type { SongRef } from './store';
 export const PAGES = ['home', 'listen', 'search', 'day', 'profile'] as const;
 // where each page sits, in the pager and in the bottom bar
 export const P = { home: 0, listen: 1, search: 2, day: 3, profile: 4 } as const;
+// which of the five pages something is drawn on (-1: on a page that slid in over them), so it can tell whether it's showing
+export const PageCtx = createContext(-1);
 
 type Pager = { setPage: (i: number) => void; setPageWithoutAnimation: (i: number) => void; setScrollEnabled: (on: boolean) => void };
 

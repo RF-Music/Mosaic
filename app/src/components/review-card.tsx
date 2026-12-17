@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
-import { memo, useState } from 'react';
+import { memo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
@@ -10,8 +10,8 @@ import { Avatar, StarBar } from '@/components/bits';
 import { CoverBack, type Fact } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
-import { ReviewWords } from '@/components/rename';
 import { ShareTray } from '@/components/share-tray';
+import { WordText } from '@/components/word-box';
 import * as api from '@/lib/api';
 import { fmtDay, fmtLen, fmtRel, fmtTotal, useInfo } from '@/lib/info';
 import {
@@ -40,6 +40,8 @@ import { artAt, hueGrad, numS, okArt, pl, rnum } from '@/lib/util';
 // pencil on your own, and along the bottom who logged it, the stars, and tile, like, comment, share and listen later. Behind it all,
 // a soft blur of the artwork (light enough that its colours and shapes still show). Words are white on every look, as on the website.
 export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?: number; hl?: boolean }) {
+  // the card itself: its song plays from the ear only while some of it is on screen
+  const card = useRef<ComponentRef<typeof View>>(null);
   const [flip, setFlip] = useState(false);
   const [share, setShare] = useState(false);
   const [tracks, setTracks] = useState(false);
@@ -49,7 +51,7 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
   const open = !!S.cm[r.id];
   const g = hueGrad(r.title + r.artist, 34, 24);
   return (
-    <View style={[st.card, hl && st.hl]}>
+    <View ref={card} style={[st.card, hl && st.hl]}>
       {okArt(r.art) ? (
         <Image source={{ uri: artAt(r.art, 200) }} style={[StyleSheet.absoluteFill, st.glow]} contentFit="cover" blurRadius={20} />
       ) : (
@@ -95,7 +97,7 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
               </View>
             </View>
             <View style={st.tr}>
-              <Ear k={'rv:' + r.id} song={{ ...s, tracks: r.tracks }} clip={r.clip} size={21} />
+              <Ear k={'rv:' + r.id} song={{ ...s, tracks: r.tracks }} clip={r.clip} size={21} within={card} />
               {own ? (
                 <Pressable onPress={() => nav.log({ id: r.id })} hitSlop={8} accessibilityLabel="Edit your review" style={{ marginTop: 10 }}>
                   <SymbolView name="pencil" size={15} weight="light" tintColor="#fff" />
@@ -106,7 +108,7 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
           {/* the review, in the middle of the space left under the title */}
           {r.text ? (
             <View style={st.words}>
-              <ReviewWords text={r.text} rename={r.rename} style={st.body} lines={7} />
+              <WordText text={r.text} style={st.body} lines={7} />
             </View>
           ) : null}
         </View>

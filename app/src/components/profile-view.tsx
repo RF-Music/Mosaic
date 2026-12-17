@@ -14,36 +14,12 @@ import * as api from '@/lib/api';
 import { useHideOnScroll } from '@/lib/scroll';
 import { moonAge, moonName } from '@/lib/moon';
 import { S, acct, followersOf, isFol, likeN, mosOf, mosOpen, mosRevealDay, mosRevealMoon, sortRevs, useStore, MOSN, type Kind } from '@/lib/store';
-import { supabase } from '@/lib/supabase';
 import { F, useTheme } from '@/lib/theme';
 import { UI, nav, useUI } from '@/lib/ui';
 import { fold, monthName, numS, okPic, pl } from '@/lib/util';
 
-// genres nominated: how many times someone has given a song a genre (counted when their profile is shown)
-const GN: Record<string, number> = {};
-function useGenresNominated(name: string) {
-  const [n, setN] = useState<number | null>(GN[name] ?? null);
-  useEffect(() => {
-    const a = acct(name);
-    if (!a) return;
-    let live = true;
-    Promise.resolve(supabase.from('song_genres').select('song_key', { count: 'exact', head: true }).eq('user_id', a.id)).then(
-      (r) => {
-        if (!live || r.error || r.count == null) return;
-        GN[name] = r.count;
-        setN(r.count);
-      },
-      () => {},
-    );
-    return () => {
-      live = false;
-    };
-  }, [name]);
-  return n;
-}
-
 // Someone's profile (or your own), as on the website: the picture (tap to see it bigger) with the name and when they joined; their
-// followers and following (tap for the lists) and, on someone else's, the Follow button; their reviews, likes and genres nominated;
+// followers and following (tap for the lists) and, on someone else's, the Follow button; their reviews and likes;
 // your pencil to edit yours; the month's mosaic; then their reviews, with a magnifying glass to search them.
 export function ProfileView({ name, own }: { name: string; own: boolean }) {
   const { t } = useTheme();
@@ -237,7 +213,6 @@ function ProfileBox({ name, own }: { name: string; own: boolean }) {
     }, 0);
   const fgl = a.following.filter((n) => acct(n)),
     fll = followersOf(name);
-  const gn = useGenresNominated(name);
   const [zoom, setZoom] = useState(false);
   const [list, setList] = useState<null | 'fl' | 'fg'>(null);
   const est = a.created ? new Date(a.created).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
@@ -272,7 +247,6 @@ function ProfileBox({ name, own }: { name: string; own: boolean }) {
         <View style={{ gap: 6, flex: 1 }}>
           <Stat n={rs.length} w="review" />
           <Stat n={lk} w="like" />
-          <Stat n={gn} w="genre" tail=" nominated" />
         </View>
       </View>
       <MosaicBlock name={name} own={own} size={mos} />
@@ -288,12 +262,11 @@ function ProfileBox({ name, own }: { name: string; own: boolean }) {
   );
 }
 
-function Stat({ n, w, many, tail, onPress }: { n: number | null; w: string; many?: string; tail?: string; onPress?: () => void }) {
+function Stat({ n, w, many, onPress }: { n: number | null; w: string; many?: string; onPress?: () => void }) {
   const { t } = useTheme();
   const body = (
     <Text style={{ fontFamily: F.regular, fontSize: 14, color: t.ink }}>
       <Text style={{ fontFamily: F.bold }}>{n == null ? '–' : numS(n)}</Text> {n === 1 ? w : many || w + 's'}
-      {tail || ''}
       {onPress ? <Text style={{ color: t.soft }}> ›</Text> : null}
     </Text>
   );

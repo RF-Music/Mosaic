@@ -4,29 +4,25 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Btn, H } from '@/components/bits';
 import { Page } from '@/components/page';
-import { genFix, GLIST } from '@/lib/genres';
 import { S, useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { nav } from '@/lib/ui';
-import { fold } from '@/lib/util';
 
-// Good to know, as on the website: every genre the site accepts (with a box to suggest one that's missing), the future features
-// (what's on its way: vote them up or down, or suggest one; Fred puts them forward and sees everyone's ideas), and your lifetime mosaic
+// Good to know, as on the website: the future features (what's on its way: vote them up or down, or suggest one; Fred puts them
+// forward and sees everyone's ideas), and your lifetime mosaic
 type Feat = { id: number; title: string; created_at: string; ups: number; downs: number };
 type Sug = { id: number; idea: string; by: string };
 
 export default function GoodToKnowScreen() {
   const { t } = useTheme();
   useStore();
-  const [gOpen, setGOpen] = useState(false);
   const [fOpen, setFOpen] = useState(false);
   const [feats, setFeats] = useState<Feat[] | null>(null);
   const [vote, setVote] = useState<Record<string, number>>({});
   const [admin, setAdmin] = useState(false);
   const [sugs, setSugs] = useState<Sug[]>([]);
-  const gs = GLIST.slice().sort((a, b) => +/^\d/.test(a) - +/^\d/.test(b) || (a < b ? -1 : 1));
 
   useEffect(() => {
     Promise.all([
@@ -102,33 +98,10 @@ export default function GoodToKnowScreen() {
     }
     setSugs((l) => l.filter((x) => x.id !== id));
   };
-  const suggestGenre = async (raw: string) => {
-    const g = fold(raw).replace(/\s+/g, ' ').trim();
-    if (g.length < 2) return toast('Type the genre you’d like added'), false;
-    const x = genFix(g);
-    if (x && !x.near) return toast('“' + x.g + '” is already accepted, you can use it now'), false;
-    const r = await supabase.from('genre_suggestions').insert({ genre: g.slice(0, 40) });
-    if (r.error) return toast(r.error.code === '23505' ? 'You’ve already suggested “' + g + '”' : /plenty/.test(r.error.message || '') ? 'That’s plenty of suggestions for today' : 'Couldn’t send that. Try again.'), r.error.code === '23505';
-    toast('Thanks, “' + g + '” is on the list to look at');
-    return true;
-  };
 
   return (
     <Page back="Back to my profile">
       <H>Good to know</H>
-      <Fold t={t} label="All genres" n={String(gs.length)} open={gOpen} onPress={() => setGOpen((x) => !x)} />
-      {gOpen ? (
-        <View style={st.body}>
-          <Box t={t} label="Can’t find a genre? Suggest one and we’ll look at adding it." ph="Suggest a genre" btn="Suggest" max={40} onSend={suggestGenre} />
-          <View style={st.glist}>
-            {gs.map((g) => (
-              <Text key={g} style={[st.g, { color: t.ink, borderColor: t.line }]}>
-                {g}
-              </Text>
-            ))}
-          </View>
-        </View>
-      ) : null}
       <Fold t={t} label="Future features" n={feats ? String(feats.length) : ''} open={fOpen} onPress={() => setFOpen((x) => !x)} />
       {fOpen ? (
         <View style={st.body}>
@@ -249,8 +222,6 @@ const st = StyleSheet.create({
   fold: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: 4 },
   foldT: { fontFamily: F.semibold, fontSize: 16 },
   body: { paddingVertical: 14 },
-  glist: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  g: { fontFamily: F.regular, fontSize: 13, borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, overflow: 'hidden' },
   meta: { fontFamily: F.regular, fontSize: 13, lineHeight: 18 },
   in: { flex: 1, height: 38, borderRadius: 19, borderWidth: 1, paddingHorizontal: 14, fontFamily: F.regular, fontSize: 15 },
   feat: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },

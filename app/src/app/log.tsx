@@ -41,15 +41,14 @@ import { artAt, chained, clipWords, hueGrad, okArt, rnum, starPct, STAR_PATH, wo
 
 // The Log page, laid out like Listen: behind it the artwork, blurred and as wide as the screen, spreading out from the cover; the
 // stars (press on them and slide along: they follow in tenths of a star; a plain tap gives a half or whole star) and the name above
-// a big cover, the part of a song that plays in Listen right under it, then five words or fewer (as big as the name, as in Listen;
-// or rename?: what you think it should have been called, in glowing green), an album's tracks to rate, posting anonymously, and
-// deleting a review you're editing. A tap on the cover plays the part you've picked. Sliding along the stars or the part that plays
-// holds the page still. A tap on the words box brings up the writer, docked on top of the keyboard, so the page never has to move.
+// a big cover, the part of a song that plays in Listen right under it, then five words or fewer (as big as the name, as in Listen),
+// an album's tracks to rate, posting anonymously, and deleting a review you're editing. A tap on the cover plays the part you've
+// picked. Sliding along the stars or the part that plays holds the page still. A tap on the words box brings up the writer, docked
+// on top of the keyboard, so the page never has to move.
 
 const CLIPW = 15;
 const STAR_W = 190;
 const STRIP_H = 34;
-const GREEN = '#7ee8a8';
 
 // a thin edge that shows on the blur in either look
 const edgeOf = (t: Theme) => (t.dark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)');
@@ -67,7 +66,6 @@ export default function LogScreen() {
   const song = s?.type === 'Song';
   const [rating, setRating] = useState(r ? r.rating : 0);
   const [text, setText] = useState(r ? r.text : '');
-  const [rename, setRename] = useState(!!r?.rename);
   const [anon, setAnon] = useState(!!r?.anon);
   const [clip, setClip] = useState<number | null>(r && r.type === 'Song' && r.clip != null ? r.clip : null);
   const [rt, setRt] = useState<Record<string, number>>(() => {
@@ -78,7 +76,6 @@ export default function LogScreen() {
   const [err, setErr] = useState('');
   const [dupe, setDupe] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [tip, setTip] = useState(false);
   const [lines, setLines] = useState(1);
   // writing your words (the writer is up, over the keyboard)
   const [writing, setWriting] = useState(false);
@@ -100,7 +97,7 @@ export default function LogScreen() {
   const canPlay = song && !!cp.url;
   const edge = edgeOf(t);
   // what the words box says while it's empty
-  const hint = rename ? `What should this ${alb ? 'album' : 'song'} have been called?` : 'Five words or fewer';
+  const hint = 'Five words or fewer';
 
   async function save() {
     if (!s || busy) return;
@@ -125,8 +122,9 @@ export default function LogScreen() {
     pvStop();
     cp.stop();
     const wasL = S.laterOK && inLater(s);
+    // (renaming isn't part of the app: a review written as a rename on the website keeps that when it's edited here)
     const res = await api
-      .saveReview({ title: s.title, artist: s.artist, type: s.type, art: s.art, tid: s.tid, rating, text: txt, rename: rename && !!txt, anon, tracks: tracks && tracks.length ? tracks : null, clip: s.type === 'Song' ? clip : null }, r)
+      .saveReview({ title: s.title, artist: s.artist, type: s.type, art: s.art, tid: s.tid, rating, text: txt, rename: !!r?.rename && !!txt, anon, tracks: tracks && tracks.length ? tracks : null, clip: s.type === 'Song' ? clip : null }, r)
       .catch(() => ({ error: "Couldn't save. Check your connection and try again." }));
     setBusy(false);
     if (res.error) return setErr(res.error);
@@ -226,27 +224,18 @@ export default function LogScreen() {
           <Pressable
             onPress={() => setWriting(true)}
             accessibilityRole="button"
-            accessibilityLabel={text ? `${rename ? 'Your rename' : 'Your words'}: ${text}` : rename ? hint : 'Write five words or fewer'}
+            accessibilityLabel={text ? `Your words: ${text}` : 'Write five words or fewer'}
             accessibilityHint="Opens the keyboard to write"
             style={({ pressed }) => [st.tx, { borderColor: edge, backgroundColor: t.dark ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.55)', opacity: pressed ? 0.75 : 1 }]}>
-            <Text style={[st.txT, { color: text ? (rename ? GREEN : t.ink) : t.faint }]}>{text || hint}</Text>
+            <Text style={[st.txT, { color: text ? t.ink : t.faint }]}>{text || hint}</Text>
           </Pressable>
           {writing ? (
-            <Writer s={s} art={art} text={text} setText={setText} rename={rename} onRename={() => setRename((x) => !x)} hint={hint} onClose={() => setWriting(false)} />
+            <Writer s={s} art={art} text={text} setText={setText} hint={hint} onClose={() => setWriting(false)} />
           ) : null}
           <View style={st.under}>
-            <View style={st.row}>
-              <Pressable onPress={() => setRename((x) => !x)} style={[st.rnb, rename && st.rnbOn]} accessibilityRole="button" accessibilityState={{ selected: rename }}>
-                <Text style={[st.rnbT, { color: rename ? GREEN : t.ink }]}>{rename ? 'rename' : 'rename?'}</Text>
-              </Pressable>
-              <Pressable onPress={() => setTip((x) => !x)} hitSlop={8} style={st.q} accessibilityLabel="What does the green glow mean?">
-                <Text style={st.qt}>?</Text>
-              </Pressable>
-            </View>
             <Text style={[st.wc, { color: n > 5 ? t.bad : t.soft }]}>{n} / 5 words</Text>
           </View>
           {n > 5 && chained(text) ? <Text style={[st.note, { color: t.bad }]}>Joined-up words count separately</Text> : null}
-          {tip ? <Text style={[st.note, { color: t.dark ? GREEN : '#16894a' }]}>Green glow indicates a rename idea. Tap rename to start one.</Text> : null}
 
           {alb && info?.tracks?.length ? (
             <View style={{ marginTop: 20 }}>
@@ -332,15 +321,13 @@ export default function LogScreen() {
 }
 
 /* ---------- the writer: a tap on the words box brings it up, docked right on top of the keyboard, while the page stays just where it
-   was, softly blurred behind. Along the top, the song it's for and Done; your words big in the middle, as Listen shows them; rename?
-   and the count under them. Return, Done or a tap on the page puts it away ---------- */
+   was, softly blurred behind. Along the top, the song it's for and Done; your words big in the middle, as Listen shows them; the
+   count under them. Return, Done or a tap on the page puts it away ---------- */
 function Writer({
   s,
   art,
   text,
   setText,
-  rename,
-  onRename,
   hint,
   onClose,
 }: {
@@ -348,14 +335,11 @@ function Writer({
   art: string;
   text: string;
   setText: (v: string) => void;
-  rename: boolean;
-  onRename: () => void;
   hint: string;
   onClose: () => void;
 }) {
   const { t } = useTheme();
   const inp = useRef<ComponentRef<typeof TextInput>>(null);
-  const [tip, setTip] = useState(false);
   const n = wordsOf(text);
   const edge = edgeOf(t);
   const done = () => {
@@ -396,24 +380,15 @@ function Writer({
             returnKeyType="done"
             onSubmitEditing={done}
             keyboardAppearance={t.dark ? 'dark' : 'light'}
-            selectionColor={rename ? GREEN : t.pop}
-            accessibilityLabel={rename ? 'Your rename' : 'Your thoughts'}
-            style={[st.wIn, { color: rename ? GREEN : t.ink }]}
+            selectionColor={t.pop}
+            accessibilityLabel="Your thoughts"
+            style={[st.wIn, { color: t.ink }]}
           />
           <View style={[st.wLine, { backgroundColor: edge }]} />
           <View style={[st.under, { marginTop: 10 }]}>
-            <View style={st.row}>
-              <Pressable onPress={onRename} style={[st.rnb, rename && st.rnbOn]} accessibilityRole="button" accessibilityState={{ selected: rename }}>
-                <Text style={[st.rnbT, { color: rename ? GREEN : t.ink }]}>{rename ? 'rename' : 'rename?'}</Text>
-              </Pressable>
-              <Pressable onPress={() => setTip((x) => !x)} hitSlop={8} style={st.q} accessibilityLabel="What does the green glow mean?">
-                <Text style={st.qt}>?</Text>
-              </Pressable>
-            </View>
             <Text style={[st.wc, { color: n > 5 ? t.bad : t.soft }]}>{n} / 5 words</Text>
           </View>
           {n > 5 && chained(text) ? <Text style={[st.note, { color: t.bad }]}>Joined-up words count separately</Text> : null}
-          {tip ? <Text style={[st.note, { color: t.dark ? GREEN : '#16894a' }]}>Green glow indicates a rename idea. Tap rename to start one.</Text> : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -759,13 +734,7 @@ const st = StyleSheet.create({
   wDoneT: { fontFamily: F.semibold, fontSize: 12.5 },
   wIn: { minHeight: 62, paddingTop: 18, paddingBottom: 14, paddingHorizontal: 4, fontFamily: F.regular, fontSize: 22, lineHeight: 27, textAlign: 'center' },
   wLine: { height: StyleSheet.hairlineWidth },
-  under: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rnb: { borderWidth: 1, borderColor: 'rgba(98,255,158,0.45)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  rnbOn: { backgroundColor: 'rgba(98,255,158,0.12)', borderColor: 'rgba(98,255,158,0.8)' },
-  rnbT: { fontFamily: F.semibold, fontSize: 12 },
-  q: { width: 18, height: 18, borderRadius: 9, borderWidth: 0.75, borderColor: 'rgba(98,255,158,0.55)', alignItems: 'center', justifyContent: 'center' },
-  qt: { fontFamily: F.medium, fontSize: 10.5, color: '#7dffb0' },
+  under: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: 8, minHeight: 25 },
   wc: { fontFamily: F.regular, fontSize: 12.5 },
   note: { fontFamily: F.medium, fontSize: 12, marginTop: 6 },
   label: { fontFamily: F.semibold, fontSize: 14 },

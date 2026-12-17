@@ -95,7 +95,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
                   <Text style={[st.meta, { color: t.soft }]} numberOfLines={1}>
                     {r.artist} · {r.user} · {rnum(r.rating).toFixed(1)}★
                   </Text>
-                  <Text style={[st.snip, { color: r.rename ? '#16894a' : t.ink }]} numberOfLines={2}>
+                  <Text style={[st.snip, { color: t.ink }]} numberOfLines={2}>
                     {sn.pre}
                     <Text style={{ fontFamily: F.bold, backgroundColor: t.dark ? 'rgba(255,99,173,0.25)' : 'rgba(255,79,159,0.18)' }}>{sn.hit}</Text>
                     {sn.post}

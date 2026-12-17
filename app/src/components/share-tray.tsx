@@ -215,7 +215,7 @@ function StoryCard({ r }: { r: Review }) {
             numberOfLines={3}
             adjustsFontSizeToFit
             minimumFontScale={0.45}
-            style={{ fontFamily: F.bold, fontSize: 28, lineHeight: 32, color: r.rename ? '#7ee8a8' : '#fff', textAlign: 'center', marginTop: 18 }}>
+            style={{ fontFamily: F.bold, fontSize: 28, lineHeight: 32, color: '#fff', textAlign: 'center', marginTop: 18 }}>
             “{r.text.trim()}”
           </Text>
         ) : null}

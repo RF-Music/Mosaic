@@ -29,7 +29,7 @@ export type Review = {
   via?: string;
 };
 export type SongRef = { title: string; artist: string; type: Kind; art?: string; tid?: string | number | null; album?: string };
-export type Note = { id: number; by: string; date: string; read: boolean; kind?: string; rid?: number | null; gs?: string[] };
+export type Note = { id: number; by: string; date: string; read: boolean; kind?: string; rid?: number | null };
 export type Acct = {
   id: string;
   name: string;
@@ -652,7 +652,7 @@ export async function loadRemote() {
     safe(supabase.from('review_likes').select('review_id,user_id,created_at')),
     safe(supabase.from('review_reposts').select('review_id,user_id')),
     safe(supabase.from('review_comments').select('id,review_id,user_id,body,created_at').order('created_at', { ascending: true })),
-    safe(supabase.from('notifications').select('id,kind,review_id,genres')),
+    safe(supabase.from('notifications').select('id,kind,review_id')),
     loadLater(),
     loadPlats(),
     safe(supabase.from('like_boosts').select('review_id,n,inf,cm_inf,rp_inf,sh_inf')),
@@ -741,9 +741,10 @@ export async function loadRemote() {
           if (x && x.kind && x.kind !== 'follow') {
             n.kind = x.kind;
             n.rid = x.review_id;
-            if (x.genres) n.gs = x.genres;
           }
         });
+        // genres aren't part of the app, so a note about one (nominated on the website) doesn't show
+        m.notes = m.notes!.filter((n) => n.kind !== 'genre');
       }
     }
   } catch {

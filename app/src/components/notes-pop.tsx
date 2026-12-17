@@ -12,7 +12,7 @@ import { F, useTheme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { UI, nav, uiEmit, useUI } from '@/lib/ui';
 
-// The bell's notifications: likes, comments, follows, genres nominated on your logs, and your logs being tiled into someone's
+// The bell's notifications: likes, comments, follows, and your logs being tiled into someone's
 // mosaic (who tiled stays private). Opening it marks them read; tapping one goes to the review.
 export function NotesPop() {
   const { t } = useTheme();
@@ -53,12 +53,6 @@ export function NotesPop() {
   );
 }
 
-function genList(gs?: string[]) {
-  const w = (gs || []).filter(Boolean);
-  if (!w.length) return 'a genre';
-  return (w.length === 1 ? w[0] : w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1]) + (w.length === 1 ? ' as a genre' : ' as genres');
-}
-
 function NoteRow({ n, close }: { n: Note; close: () => void }) {
   const { t } = useTheme();
   const rv = n.rid != null ? revOf(n.rid) : undefined;
@@ -70,18 +64,15 @@ function NoteRow({ n, close }: { n: Note; close: () => void }) {
         ? 'commented on'
         : n.kind === 'repost'
           ? 'reposted'
-          : n.kind === 'genre'
-            ? 'nominated ' + genList(n.gs) + ' on'
-            : '';
-  // a link to one review: its song's page, with that review brought into view; a genre note opens the genre cloud too
+          : '';
+  // a link to one review: its song's page, with that review brought into view
   const go = () => {
     close();
     if (!rv) {
       toast('That review isn’t there any more');
       return;
     }
-    if (n.kind === 'genre') nav.song(revSong(rv), { gen: '1', gs: (n.gs || []).join('|') });
-    else nav.song(revSong(rv), { hl: String(rv.id) });
+    nav.song(revSong(rv), { hl: String(rv.id) });
   };
   const link = (label: string) => (
     <Text onPress={go} style={{ fontFamily: F.semibold, color: t.ink, textDecorationLine: 'underline' }}>

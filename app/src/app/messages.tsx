@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, BackLink } from '@/components/bits';
 import { useChrome } from '@/components/page';
-import { RN_GREEN } from '@/components/rename';
 import { TOP_H } from '@/components/top-bar';
 import * as api from '@/lib/api';
 import { S, acct, dmAll, dmThreads, isFol, revOf, revSong, useStore, type Msg } from '@/lib/store';
@@ -330,7 +329,7 @@ function Bubble({ t, x, mine, sel, onSel }: { t: Theme; x: Msg; mine: boolean; s
                 ★ {rnum(r.rating).toFixed(1)} <Text style={{ color: t.soft, fontFamily: F.regular }}>· {r.user}</Text>
               </Text>
               {r.text ? (
-                <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: r.rename ? (t.dark ? RN_GREEN : '#16894a') : t.ink, marginTop: 2 }} numberOfLines={2}>
+                <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.ink, marginTop: 2 }} numberOfLines={2}>
                   “{r.text}”
                 </Text>
               ) : null}

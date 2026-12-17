@@ -11,7 +11,6 @@ import { BackLink, Empty, PlatLogo, StarBar } from '@/components/bits';
 import { CoverBack, type Fact } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
-import { GenreCloud } from '@/components/genre-cloud';
 import { LoggedMark } from '@/components/logged-mark';
 import { useChrome } from '@/components/page';
 import { RatingCurve, starLab } from '@/components/rating-curve';
@@ -26,9 +25,10 @@ import { goPage, nav, songFromParams, useStill } from '@/lib/ui';
 import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
 
 // A song's (or album's) page, as in the home-screen app: behind it the artwork, blurred and as wide as the screen, spreading out from
-// the cover as in Listen; the cover big across the top, with the ear (tap it to hear the song) and the G (genres) down its right side. Tap the artwork and it turns over to show the details, laid out as on the home page's cards (plus where the artist is from, with its globe). Under it, Logged or Not logged with the
-// pencil (or the +) right beside it, then the name and who it's by, then the rating and its graph, where you listen, an album's
-// tracks, and every review of it.
+// the cover as in Listen; the cover big across the top, with the ear (tap it to hear the song) down its right side. Tap the artwork
+// and it turns over to show the details, laid out as on the home page's cards (plus where the artist is from, with its globe). Under
+// it, Logged or Not logged with the pencil (or the +) right beside it, then the name and who it's by, then the rating and its
+// graph, where you listen, an album's tracks, and every review of it.
 export default function SongScreen() {
   const { t } = useTheme();
   const v = useStore();
@@ -41,7 +41,6 @@ export default function SongScreen() {
   const still = useStill();
   const sc = useRef<ComponentRef<typeof ScrollView>>(null);
   const [flip, setFlip] = useState(false);
-  const [gOpen, setG] = useState(p.gen === '1');
   const [sdist, setSdist] = useState<number | null>(null);
   const [ys, setYs] = useState<Record<string, number>>({});
   const [listY, setListY] = useState(0);
@@ -141,9 +140,6 @@ export default function SongScreen() {
           </View>
           <View style={st.col}>
             <Ear k={'song:' + gk} song={s} size={24} color={t.ink} />
-            <Pressable onPress={() => setG((x) => !x)} hitSlop={8} accessibilityLabel={`Genres: what people call this ${what}`} style={[st.gBtn, { borderColor: gOpen ? t.pop : edge }]}>
-              <Text style={{ fontFamily: F.bold, fontSize: 15, color: gOpen ? t.pop : t.ink }}>G</Text>
-            </Pressable>
           </View>
         </View>
 
@@ -187,12 +183,6 @@ export default function SongScreen() {
           accessibilityHint="See Mosaic reviews by this artist">
           {s.artist}
         </Text>
-
-        {gOpen ? (
-          <View style={{ marginTop: 14 }}>
-            <GenreCloud k={gk} t={t} hl={(p.gs || '').split('|').filter(Boolean)} />
-          </View>
-        ) : null}
 
         <View style={[st.info, art ? { backgroundColor: t.dark ? 'rgba(0,0,0,0.26)' : 'rgba(255,255,255,0.5)', borderColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' } : { backgroundColor: t.surface, borderColor: t.line }]}>
           {n ? (
@@ -303,7 +293,6 @@ function AlbumTracks({ s }: { s: SongRef }) {
 const st = StyleSheet.create({
   hero: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   col: { gap: 16, alignItems: 'center', paddingTop: 4, width: 40 },
-  gBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, flexWrap: 'wrap' },
   skb: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   later: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1 },

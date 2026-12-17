@@ -30,9 +30,9 @@ import { Flip } from '@/components/flip';
 import { LoggedMark } from '@/components/logged-mark';
 import { MapLink } from '@/components/map-link';
 import { RatingCurve } from '@/components/rating-curve';
-import { ReviewWords } from '@/components/rename';
 import { Comments } from '@/components/review-card';
 import { ShareTray } from '@/components/share-tray';
+import { WordText } from '@/components/word-box';
 import * as api from '@/lib/api';
 import { fmtDay, fmtLen, fmtRel, fmtTotal, useInfo } from '@/lib/info';
 import { glowOf, listenItems, logDwell, markSeen } from '@/lib/listen';
@@ -544,7 +544,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
 
         {r.text ? (
           <View style={{ width: Math.min(440, W - 40), marginTop: revTop }}>
-            <ReviewWords text={r.text} rename={r.rename} style={s.quote} lines={3} />
+            <WordText text={r.text} style={s.quote} lines={3} />
           </View>
         ) : null}
         {note?.track ? <Text style={s.small}>Playing “{note.track}”</Text> : null}

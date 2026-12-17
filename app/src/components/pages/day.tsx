@@ -11,7 +11,6 @@ import { Avatar, Btn, Count } from '@/components/bits';
 import { SdGlow, SdIntro, WdIntro, type Rect } from '@/components/day-intros';
 import { Ear } from '@/components/ear';
 import { useChrome } from '@/components/page';
-import { RN_GREEN } from '@/components/rename';
 import { Comments } from '@/components/review-card';
 import * as api from '@/lib/api';
 import { cleanWord, dictFull, dictRoot, dictShort, DWORD, type Full, type Sense } from '@/lib/dict';
@@ -51,6 +50,8 @@ function introSeen(k: string) {
 function introMark(k: string) {
   kvSet(k, { t: Date.now(), d: ukDay(), u: S.user });
 }
+// whether opening Song of the Day now would play its intro (worked out as the page is drawn, so the song can't show first)
+const sdIntroDue = (s?: SdSong) => !!s && !!S.user && !CALM && !!s.art && okArt(s.art) && !introSeen('ln_sdintro');
 // the standings move during the day: fresh ones when Song of the Day opens, at most once a minute
 let SDAT = 0;
 const sdRef = (s: SdSong): SongRef => ({ title: s.title, artist: s.artist, type: 'Song', art: s.art, tid: s.tid, album: s.album });
@@ -235,11 +236,16 @@ function Sotd({ on }: { on: boolean }) {
   const mine = s && !ent ? myReview({ title: s.title, artist: s.artist, type: 'Song' }) : null;
   const [intro, setIntro] = useState(false);
   const [hide, setHide] = useState(false);
+  // until it's been worked out whether the intro plays this time, a page that might play it stays empty: the song never shows for a
+  // moment before the intro (and not while the page is off to the side either, so it can't show as you swipe across to it)
+  const [armed, setArmed] = useState(true);
+  const veil = hide || (armed && sdIntroDue(s));
+  // the ear comes in from beside the cover once the intro has handed over to the page
+  const earIn = useRef(new Animated.Value(1)).current;
   const [busy, setBusy] = useState(false);
   const [, tick] = useState(0);
   const k = 'sotd:' + today;
   const z = Math.min(W * 0.66, H * 0.46, 400);
-  const green = t.dark ? RN_GREEN : '#16894a';
 
   // the countdown moves on every 20 seconds; a new day fetches the new song
   useEffect(() => {
@@ -255,9 +261,13 @@ function Sotd({ on }: { on: boolean }) {
     }, 20000);
     return () => clearInterval(iv);
   }, [on]);
-  // opening it: a page loaded on an earlier day gets today's song first; then the intro (or, without one, just the song)
+  // opening it: a page loaded on an earlier day gets today's song first; then the intro (or, without one, just the song). Leaving it,
+  // it's ready to work that out again next time
   useEffect(() => {
-    if (!on) return;
+    if (!on) {
+      setArmed(true);
+      return;
+    }
     let live = true;
     (async () => {
       if (S.loadedAt && ukDay(S.loadedAt) !== ukDay()) await api.refresh().catch(() => {});
@@ -268,7 +278,7 @@ function Sotd({ on }: { on: boolean }) {
       if (!live) return;
       const d = ukDay(),
         s2 = S.sotd.days[d];
-      if (!s2 || !S.user || introSeen('ln_sdintro')) return;
+      if (!s2 || !S.user || introSeen('ln_sdintro')) return setArmed(false);
       introMark('ln_sdintro');
       const play = (fade: boolean) => {
         if (PV.key !== 'sotd:' + d && PV.busy !== 'sotd:' + d) pvToggle('sotd:' + d, sdRef(s2), null, fade);
@@ -276,15 +286,20 @@ function Sotd({ on }: { on: boolean }) {
       if (s2.art && okArt(s2.art) && !CALM) {
         sc.current?.scrollTo({ y: 0, animated: false });
         showTopBar();
+        earIn.setValue(0);
         setHide(true);
         setIntro(true);
+        setArmed(false);
         play(true);
-      } else play(false);
+      } else {
+        setArmed(false);
+        play(false);
+      }
     })();
     return () => {
       live = false;
     };
-  }, [on]);
+  }, [on, earIn]);
 
   const enter = async () => {
     setBusy(true);
@@ -307,10 +322,14 @@ function Sotd({ on }: { on: boolean }) {
 
   return (
     <View style={{ flex: 1 }}>
-      {s ? <SdGlow song={s} hu={hue(s.title + s.artist)} /> : null}
+      {s ? (
+        <View style={[StyleSheet.absoluteFill, { opacity: veil ? 0 : 1 }]} pointerEvents="none">
+          <SdGlow song={s} hu={hue(s.title + s.artist)} />
+        </View>
+      ) : null}
       <ScrollView
         ref={sc}
-        style={{ flex: 1 }}
+        style={{ flex: 1, opacity: veil ? 0 : 1 }}
         contentContainerStyle={{ paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 14 }}
         onScroll={onScroll}
         scrollEventThrottle={32}
@@ -327,17 +346,24 @@ function Sotd({ on }: { on: boolean }) {
           <>
             <View style={{ minHeight: H - c.top - c.bottom, alignItems: 'center', justifyContent: 'center', paddingBottom: 8 }}>
               <Text style={[st.kick, { color: t.ink }]}>Song of the Day · {dayNum(today)}</Text>
-              <View style={{ width: z, height: z, zIndex: 10 }}>
-                <Pressable onPress={() => nav.song(sdRef(s))} accessibilityLabel={`About “${s.title}”`} style={[st.heroSh, { opacity: hide ? 0 : 1 }]}>
+              {/* the cover, with the ear just off its top right corner as on the website (your apps drop down beside the cover) */}
+              <View style={{ alignSelf: 'stretch', alignItems: 'center', zIndex: 10 }}>
+                <Pressable onPress={() => nav.song(sdRef(s))} accessibilityLabel={`About “${s.title}”`} style={st.heroSh}>
                   <View ref={cover} collapsable={false}>
                     <HeroCover s={s} size={z} />
                   </View>
                 </Pressable>
-                <View style={st.earAt}>
-                  <View style={st.earBg}>
-                    <Ear k={k} song={sdRef(s)} apps={sdPlats()} size={19} auto />
-                  </View>
-                </View>
+                <Animated.View
+                  style={[
+                    st.earAt,
+                    {
+                      marginLeft: z / 2 + 8,
+                      opacity: earIn.interpolate({ inputRange: [0, 0.9], outputRange: [0, 1], extrapolate: 'clamp' }),
+                      transform: [{ translateX: earIn.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) }],
+                    },
+                  ]}>
+                  <Ear k={k} song={sdRef(s)} apps={sdPlats()} size={19} color={t.ink} auto />
+                </Animated.View>
               </View>
               <Text onPress={() => nav.song(sdRef(s))} style={[st.sdt, { color: t.ink }]}>
                 {s.title}
@@ -368,7 +394,7 @@ function Sotd({ on }: { on: boolean }) {
             {sl.length ? (
               <View style={{ gap: 8 }}>
                 {sl.map((x) => (
-                  <SdRow key={x.r.id} r={x.r} t={t} green={green} />
+                  <SdRow key={x.r.id} r={x.r} t={t} />
                 ))}
               </View>
             ) : (
@@ -396,7 +422,7 @@ function Sotd({ on }: { on: boolean }) {
                       {yw.r.text ? (
                         <>
                           {' with '}
-                          <Text style={{ color: yw.r.rename ? green : t.ink, fontStyle: 'italic' }}>“{yw.r.text}”</Text>
+                          <Text style={{ color: t.ink, fontStyle: 'italic' }}>“{yw.r.text}”</Text>
                         </>
                       ) : null}{' '}
                       <Text style={{ color: t.soft }}>{pl(yw.likes, 'like')}</Text>
@@ -415,7 +441,10 @@ function Sotd({ on }: { on: boolean }) {
         <SdIntro
           song={s}
           target={() => measure(cover.current)}
-          onReveal={() => setHide(false)}
+          onReveal={() => {
+            setHide(false);
+            Animated.timing(earIn, { toValue: 1, duration: 500, delay: 120, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: true }).start();
+          }}
           onDone={() => {
             setIntro(false);
             setHide(false);
@@ -450,7 +479,7 @@ function Thumb({ art, title, artist, size }: { art?: string; title: string; arti
 }
 
 // one line per review: who, rating, the review, likes and comments (comments open underneath)
-function SdRow({ r, t, green }: { r: Review; t: Theme; green: string }) {
+function SdRow({ r, t }: { r: Review; t: Theme }) {
   const open = !!S.cm[r.id];
   const lk = liked(r.id);
   return (
@@ -463,7 +492,7 @@ function SdRow({ r, t, green }: { r: Review; t: Theme; green: string }) {
           <SymbolView name="star.fill" size={12} tintColor="#e0a526" />
           <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{rnum(r.rating).toFixed(1)}</Text>
         </View>
-        <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 14, color: r.rename ? green : t.ink }} numberOfLines={1}>
+        <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 14, color: t.ink }} numberOfLines={1}>
           {r.text || ''}
         </Text>
         {S.social ? (
@@ -938,7 +967,6 @@ function UsedIn({ w, t }: { w: string; t: Theme }) {
         y = String(b.at || b.date);
       return x < y ? 1 : x > y ? -1 : (+b.id || 0) - (+a.id || 0);
     });
-  const green = t.dark ? RN_GREEN : '#16894a';
   return (
     <>
       <H3 n={l.length}>Used in reviews</H3>
@@ -962,7 +990,7 @@ function UsedIn({ w, t }: { w: string; t: Theme }) {
                     </Text>{' '}
                     · {rnum(r.rating).toFixed(1)}★
                   </Text>
-                  <Text style={[st.rsn, { color: r.rename ? green : t.ink }]}>
+                  <Text style={[st.rsn, { color: t.ink }]}>
                     {sn.pre}
                     {sn.hit ? <Text style={{ backgroundColor: t.pop + '4d' }}>{sn.hit}</Text> : null}
                     {sn.post}
@@ -1125,8 +1153,7 @@ const st = StyleSheet.create({
   meta: { fontFamily: F.regular, fontSize: 13, lineHeight: 18 },
   empty: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, textAlign: 'center', paddingVertical: 30, paddingHorizontal: 20 },
   heroSh: { borderRadius: 6, shadowColor: '#000', shadowOpacity: 0.6, shadowRadius: 30, shadowOffset: { width: 0, height: 24 } },
-  earAt: { position: 'absolute', right: 10, bottom: 10 },
-  earBg: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(0,0,0,0.38)', alignItems: 'center', justifyContent: 'center' },
+  earAt: { position: 'absolute', top: 0, left: '50%' },
   sdt: { fontFamily: F.semibold, fontSize: 28, lineHeight: 32, letterSpacing: -0.5, marginTop: 22, textAlign: 'center' },
   sdby: { fontFamily: F.regular, fontSize: 16, opacity: 0.75, marginTop: 6, marginBottom: 18, textAlign: 'center' },
   btns: { flexDirection: 'row', gap: 8, justifyContent: 'center', flexWrap: 'wrap' },
