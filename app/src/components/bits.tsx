@@ -22,14 +22,16 @@ import { nav } from '@/lib/ui';
 import { okPic, STAR_PATH, starPct } from '@/lib/util';
 
 /* ---------- someone's picture, or the plain grey figure ---------- */
+// A ring given through style (a border) takes its room from inside the circle, so the picture fills whatever is left inside it,
+// dead centre. (A picture the full size sat one ring's width right and down, cut off on that side: the bottom bar's Profile.)
 export function Avatar({ a, size = 30, style }: { a?: Acct | null; size?: number; style?: StyleProp<ViewStyle> }) {
   const pic = a && okPic(a.pic) ? a.pic : null;
   return (
     <View style={[{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }, style]}>
       {pic ? (
-        <Image source={{ uri: pic }} style={{ width: size, height: size }} />
+        <Image source={{ uri: pic }} style={{ width: '100%', height: '100%', borderRadius: size / 2 }} />
       ) : (
-        <Svg width={size} height={size} viewBox="0 0 40 40">
+        <Svg width="100%" height="100%" viewBox="0 0 40 40">
           <Path d="M20 0a20 20 0 1 0 0 40a20 20 0 1 0 0-40z" fill="#cfc9c3" />
           <Path d="M20 9a7 7 0 1 0 0 14a7 7 0 1 0 0-14z" fill="#8f8993" />
           <Path d="M6.5 34.5c1.8-7.2 7.6-10.5 13.5-10.5s11.7 3.3 13.5 10.5A20 20 0 0 1 20 40a20 20 0 0 1-13.5-5.5z" fill="#8f8993" />
