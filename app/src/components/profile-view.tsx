@@ -308,16 +308,20 @@ function ProfileBox({ name, own }: { name: string; own: boolean }) {
   const mos = width - 24 - 32;
   return (
     <View style={[st.box, { backgroundColor: t.surface, borderColor: t.line }]}>
-      {/* the picture, and beside it the four counts in one column */}
+      {/* the picture, and beside it the counts in two columns: followers and following, then further across reviews and likes */}
       <View style={st.phd}>
         <Pressable onPress={() => pic && setZoom(true)} disabled={!pic} accessibilityLabel={pic ? 'See the picture bigger' : undefined}>
           <Avatar a={a} size={72} />
         </Pressable>
         <View style={st.stats}>
-          <Stat n={fll.length} w="follower" onPress={() => setList('fl')} />
-          <Stat n={fgl.length} w="following" many="following" onPress={() => setList('fg')} />
-          <Stat n={rs.length} w="review" />
-          <Stat n={lk} w="like" />
+          <View style={st.statCol}>
+            <Stat n={fll.length} w="follower" onPress={() => setList('fl')} />
+            <Stat n={fgl.length} w="following" many="following" onPress={() => setList('fg')} />
+          </View>
+          <View style={st.statCol}>
+            <Stat n={rs.length} w="review" />
+            <Stat n={lk} w="like" />
+          </View>
         </View>
       </View>
       {/* under the picture: the name and when they joined, with your pencil or the Follow button at the end */}
@@ -352,7 +356,7 @@ function ProfileBox({ name, own }: { name: string; own: boolean }) {
 function Stat({ n, w, many, onPress }: { n: number | null; w: string; many?: string; onPress?: () => void }) {
   const { t } = useTheme();
   const body = (
-    <Text style={{ fontFamily: F.regular, fontSize: 16, color: t.ink }}>
+    <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 16, color: t.ink }}>
       <Text style={{ fontFamily: F.bold }}>{n == null ? '–' : numS(n)}</Text> {n === 1 ? w : many || w + 's'}
       {onPress ? <Text style={{ color: t.soft }}> ›</Text> : null}
     </Text>
@@ -366,9 +370,9 @@ function Stat({ n, w, many, onPress }: { n: number | null; w: string; many?: str
   );
 }
 
-// this month's mosaic on a profile: hidden until the month's full moon (then everyone's go public). Someone else's, until then, shows
-// tonight's moon, its phase and when the full moon is. Your own isn't laid out here at all: it waits behind the eye, which opens it
-// on a page of its own
+// this month's mosaic on a profile: a compact collage of the covers tiled into it (no pictures of who wrote what), with its words
+// beside it. Your own shows straight away (only you can see it until the month's full moon, when everyone's go public); someone
+// else's, until then, shows tonight's moon, its phase and when the full moon is
 function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: number }) {
   const { t } = useTheme();
   if (!S.mosOK) return null;
@@ -382,21 +386,33 @@ function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: nu
   const ph = moonAge();
   // the day before, it already looks full: it isn't quite yet
   const phase = moonName(ph) === 'Full moon' ? 'Almost full' : moonName(ph);
+  // the collage: a little under half the box's width
+  const cs = Math.round(Math.min(size * 0.46, 190));
   return (
     <View style={{ marginTop: 18 }}>
       <Text style={{ fontFamily: F.bold, fontSize: 16, color: t.ink, marginBottom: 10 }}>{mn}’s mosaic</Text>
-      {own ? (
-        <Pressable
-          onPress={nav.mosPreview}
-          accessibilityRole="button"
-          accessibilityLabel={tiles.length ? `See your mosaic: ${pl(tiles.length, 'tile')} so far` : 'See your mosaic: nothing tiled yet'}
-          style={({ pressed }) => [st.lock, { width: size, minHeight: 112, borderColor: t.line, gap: 10, opacity: pressed ? 0.7 : 1 }]}>
-          <View style={[st.eye, { borderColor: t.dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.16)' }]}>
-            <SymbolView name="eye" size={19} weight="light" tintColor={t.ink} />
+      {own || open ? (
+        <View style={st.mrow}>
+          {tiles.length ? (
+            <MosaicGrid tiles={tiles} size={cs} />
+          ) : (
+            <View style={[st.lock, { width: cs, height: cs, borderColor: t.line, paddingHorizontal: 12 }]}>
+              <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: t.soft, textAlign: 'center' }}>
+                {open ? 'Nothing tiled this month' : 'Nothing tiled yet'}
+              </Text>
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            {open ? (
+              <Text onPress={nav.mosaics} style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink, textDecorationLine: 'underline' }}>
+                See everyone’s
+              </Text>
+            ) : (
+              <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: t.soft }}>Only you can see this until {until}, when everyone’s go public</Text>
+            )}
           </View>
-          <Text style={{ fontFamily: F.regular, fontSize: 13, color: t.soft }}>{tiles.length ? `${pl(tiles.length, 'tile')} so far` : 'Nothing tiled yet'}</Text>
-        </Pressable>
-      ) : !open ? (
+        </View>
+      ) : (
         <View
           style={[st.lock, { width: size, minHeight: size * 0.5, borderColor: t.line, paddingHorizontal: 22, paddingVertical: 16 }]}
           accessible
@@ -411,20 +427,7 @@ function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: nu
               : 'Mosaics are hidden until the full moon, but with none this month they go public on ' + rt + '.'}
           </Text>
         </View>
-      ) : !tiles.length ? (
-        <View style={[st.lock, { width: size, minHeight: 90, borderColor: t.line, paddingHorizontal: 18 }]}>
-          <Text style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: t.soft, textAlign: 'center' }}>Nothing tiled this month.</Text>
-        </View>
-      ) : (
-        <MosaicGrid tiles={tiles} size={size} />
       )}
-      {own && !open ? (
-        <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft, marginTop: 8 }}>Only you can see this until {until}, when everyone’s go public</Text>
-      ) : open ? (
-        <Text onPress={nav.mosaics} style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink, textDecorationLine: 'underline', marginTop: 10 }}>
-          See everyone’s
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -477,14 +480,16 @@ export function PeopleSheet({ title, names, onClose }: { title: string; names: s
 
 const st = StyleSheet.create({
   box: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 16 },
-  phd: { flexDirection: 'row', alignItems: 'center', gap: 20 },
-  stats: { flex: 1, gap: 5 },
+  phd: { flexDirection: 'row', alignItems: 'center', gap: 22 },
+  // two columns the same width, so reviews and likes always start at the same place further across
+  stats: { flex: 1, flexDirection: 'row', gap: 12 },
+  statCol: { flex: 1, gap: 16 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
   name: { fontFamily: F.bold, fontSize: 22 },
   est: { fontFamily: F.regular, fontSize: 13, marginTop: 3 },
   pen: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   lock: { borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center' },
-  eye: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  mrow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   tools: { height: FIND, marginTop: 16, marginBottom: 12, justifyContent: 'center' },
   toolsSide: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   find: { position: 'absolute', top: 0, height: FIND, borderRadius: FIND / 2, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
