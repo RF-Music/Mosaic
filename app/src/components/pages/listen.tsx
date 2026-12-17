@@ -566,6 +566,9 @@ function Back({ r }: { r: Review }) {
   const rs = songReviews(s0);
   // the graph's height: whatever the average and the five details leave, the same every time
   const [gh, setGh] = useState(0);
+  // every row in both columns is the same height, so each name sits level with its detail. It grows and shrinks with the phone's text
+  // size, as the words in it do (the names used to follow the text size while the details' rows stayed put, so they drifted apart)
+  const rowH = 21 * useWindowDimensions().fontScale;
   const rows: [string, string, boolean][] =
     r.type === 'Album'
       ? [
@@ -593,18 +596,19 @@ function Back({ r }: { r: Review }) {
         <View style={s.backGraph} onLayout={(e) => setGh(Math.floor(e.nativeEvent.layout.height))}>
           {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" /> : null}
         </View>
-        {/* the names in one column, as wide as the longest, and the details in the other, so each detail gets all the width left */}
+        {/* the names in one column, as wide as the longest, and the details in the other, so each detail gets all the width left;
+            row for row the two columns are the same height, so they stay level */}
         <View style={s.backRows}>
           <View>
             {rows.map(([k]) => (
-              <Text key={k} style={s.backK}>
-                {k}
-              </Text>
+              <View key={k} style={[s.backKRow, { height: rowH }]}>
+                <Text style={s.backK}>{k}</Text>
+              </View>
             ))}
           </View>
           <View style={{ flex: 1 }}>
             {rows.map(([k, v, w]) => (
-              <View key={k} style={s.backVRow}>
+              <View key={k} style={[s.backVRow, { height: rowH }]}>
                 <Text style={[s.backV, !v && { opacity: 0.5 }]} numberOfLines={1}>
                   {v || (w ? '…' : '—')}
                 </Text>
@@ -811,9 +815,11 @@ const s = StyleSheet.create({
   backS: { fontFamily: F.regular, fontSize: 11, color: 'rgba(255,255,255,0.7)' },
   backGraph: { flex: 1, marginTop: 4, marginBottom: 6 },
   backRows: { flexDirection: 'row', gap: 12 },
-  // the details about as big as the average above them, all one size; names and details share a line height so they stay level
+  // the details about as big as the average above them, all one size; each name and its detail sit in rows of one height (Back's
+  // rowH), so they stay level
   backK: { fontFamily: F.medium, fontSize: 16, lineHeight: 21, color: 'rgba(255,255,255,0.68)' },
-  backVRow: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 21 },
+  backKRow: { justifyContent: 'center' },
+  backVRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   backV: { flexShrink: 1, fontFamily: F.semibold, fontSize: 16, lineHeight: 21, color: '#fff' },
   sheet: { backgroundColor: '#1b1a1f', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 14 },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
