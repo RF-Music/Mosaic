@@ -117,7 +117,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
           <View style={{ flex: 1 }}>
             <Text style={[st.title, { color: t.ink }]}>{x.name}</Text>
             <Text style={[st.meta, { color: t.soft }]}>
-              {pl(S.reviews.filter((r) => r.user === x.name).length, 'review')} · {pl(followersOf(x.name).length, 'follower')}
+              {pl(S.reviews.filter((r) => r.user === x.name && !r.anon).length, 'review')} · {pl(followersOf(x.name).length, 'follower')}
             </Text>
           </View>
           <Btn label={isFol(x.name) ? 'Following' : 'Follow'} kind={isFol(x.name) ? 'ghost' : 'ink'} small onPress={() => api.toggleFol(x.name)} />

@@ -96,7 +96,8 @@ export function ProfileView({ name, own }: { name: string; own: boolean }) {
     [centreFind],
   );
 
-  const all = S.reviews.filter((r) => r.user === name);
+  // anonymous reviews never show on a profile, not even on their writer's own (nor in its counts below)
+  const all = S.reviews.filter((r) => r.user === name && !r.anon);
   const items = useMemo(() => {
     let l = all.slice();
     if (type !== 'All') l = l.filter((r) => r.type === type);
@@ -293,7 +294,7 @@ function ProfileBox({ name, own }: { name: string; own: boolean }) {
   const { t } = useTheme();
   const { width } = useWindowDimensions();
   const a = acct(name)!;
-  const rs = S.reviews.filter((r) => r.user === name),
+  const rs = S.reviews.filter((r) => r.user === name && !r.anon),
     lk = rs.reduce((x, r) => {
       const v = likeN(r.id);
       return v === Infinity ? x : x + v;
@@ -449,7 +450,7 @@ export function PeopleSheet({ title, names, onClose }: { title: string; names: s
           style={{ maxHeight: 420 }}
           ListEmptyComponent={<Text style={{ fontFamily: F.regular, fontSize: 14, color: t.soft, padding: 16 }}>No one yet.</Text>}
           renderItem={({ item: n }) => {
-            const cnt = S.reviews.filter((r) => r.user === n).length;
+            const cnt = S.reviews.filter((r) => r.user === n && !r.anon).length;
             return (
               <Pressable
                 onPress={() => {

@@ -3244,7 +3244,7 @@ return '<span class="fdd '+k+'" data-k="'+k+'"><button type="button" class="fddb
 /* a profile box: the picture top-left (click it to see it bigger) with the name and when they joined beside it (the gap between
    the two level with the picture's middle); under them two columns, followers and following (and on someone else's, the Follow
    button) on the left, the rest on the right; your pencil in the box's bottom-left; the month's mosaic on the right */
-function profHTML(n,a,own){var rs=S.reviews.filter(function(r){return r.user===n}),rv=rs.length,lk=rs.reduce(function(x,r){var v=likeN(r.id);return v===Infinity?x:x+v},0),fgl=((a&&a.following)||[]).filter(acct),fll=followersOf(n),
+function profHTML(n,a,own){var rs=S.reviews.filter(function(r){return r.user===n&&!r.anon}),rv=rs.length,lk=rs.reduce(function(x,r){var v=likeN(r.id);return v===Infinity?x:x+v},0),fgl=((a&&a.following)||[]).filter(acct),fll=followersOf(n),
 pic=a&&okPic(a.pic),av=avatar(a,"big");
 return '<section class="prof ig pv2'+(own?' own':'')+'"><div class="pm2"><div class="phd">'+(pic?'<button type="button" class="pfpb" data-pfp="'+esc(n)+'" aria-label="See '+esc(own?"your":n+"’s")+' picture bigger" title="See it bigger">'+av+'</button>':'<span class="pfpb">'+av+'</span>')+
 '<div class="pid"><h2 class="pnm2">'+esc(n)+'</h2>'+estD(a)+'</div></div>'+
@@ -3260,7 +3260,7 @@ function bye(){document.removeEventListener("keydown",k,true);z.classList.add("o
 function k(e){if(e.key==="Escape"){e.preventDefault();bye()}}
 z.onclick=bye;document.addEventListener("keydown",k,true)}
 /* a profile's numbers, one under another: reviews, likes, followers, following (the last two open their lists out to the right) */
-function igStats(n,a){var rs=S.reviews.filter(function(r){return r.user===n}),rv=rs.length,lk=rs.reduce(function(x,r){var v=likeN(r.id);return v===Infinity?x:x+v},0),fgl=((a&&a.following)||[]).filter(acct),fll=followersOf(n);
+function igStats(n,a){var rs=S.reviews.filter(function(r){return r.user===n&&!r.anon}),rv=rs.length,lk=rs.reduce(function(x,r){var v=likeN(r.id);return v===Infinity?x:x+v},0),fgl=((a&&a.following)||[]).filter(acct),fll=followersOf(n);
 return '<ul class="igs igv"><li><span><b>'+rv+'</b> '+(rv===1?"review":"reviews")+'</span></li><li><span><b>'+numS(lk)+'</b> '+(lk===1?"like":"likes")+'</span></li><li class="fls">'+ddHTML("fl",fll.length,fll)+'</li><li class="fgs">'+ddHTML("fg",fgl.length,fgl)+'</li>'+gnLi(n)+'</ul>'}
 /* genres nominated: how many times someone has given a song a genre (counted when their profile is shown) */
 S.gn={};S.gnp={};
@@ -3493,7 +3493,7 @@ function songReviews(s){var t=s.title.toLowerCase(),a=s.artist.toLowerCase();ret
 function filtered(){
 if(S.tab==="song"&&S.song)return songReviews(S.song).filter(inDist).sort(function(a,b){return b.id-a.id});
 var l=S.reviews.slice();
-if(S.tab==="profile"||S.tab==="user"){var pn=S.tab==="profile"?S.user:S.view;l=l.filter(function(r){return r.user===pn})}
+if(S.tab==="profile"||S.tab==="user"){var pn=S.tab==="profile"?S.user:S.view;/* anonymous reviews never show on a profile, not even on their writer's own */l=l.filter(function(r){return r.user===pn&&!r.anon})}
 if(S.pq&&(S.tab==="profile"||S.tab==="user"))l=l.filter(pqMatch);
 if(S.tab==="feed"&&S.scope==="fol"){var fl=(me()&&me().following)||[];l=l.filter(function(r){return fl.indexOf(r.user)>-1})}
 /* Unreviewed: only reviews of songs and albums you haven't logged yet */
@@ -5009,7 +5009,7 @@ var MAGI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 function fold(t){return String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()}
 function pqMatch(r){var hay=fold(r.title+" "+r.artist);return fold(S.pq).split(/\s+/).filter(Boolean).every(function(w){return hay.indexOf(w)>-1})}
 function pqCount(){if(!S.pq)return "";var q=S.pq;S.pq="";var t=filtered().length;S.pq=q;var m=filtered().length;return m?m+" of "+pl(t,"review"):"No matches"}
-function psrHTML(u){if(!S.reviews.some(function(r){return r.user===u}))return "";var who=u===S.user?"your":esc(u)+"’s";
+function psrHTML(u){if(!S.reviews.some(function(r){return r.user===u&&!r.anon}))return "";var who=u===S.user?"your":esc(u)+"’s";
 return '<div class="psr'+(S.pq?' on':'')+'"><div class="psbox"><button type="button" class="psb" id="psb" aria-label="Search '+who+' reviews">'+MAGI+'</button><input id="pq" type="search" placeholder="Search '+who+' reviews" value="'+esc(S.pq||"")+'" autocomplete="off" aria-label="Search '+who+' reviews"><span class="psn" id="psn" aria-live="polite">'+pqCount()+'</span><button type="button" class="psx" id="psx" aria-label="Clear the search" title="Clear">×</button></div></div>'}
 function pqClose(){S.pq="";S.pqOpen=false;var q=$("#pq"),r=document.querySelector(".psr"),n=$("#psn"),ae=document.activeElement;if(q)q.value="";if(ae&&r&&r.contains(ae))ae.blur();if(r)r.classList.remove("on");if(n)n.textContent="";refreshList()}
 /* ---------- "The part that plays": choosing which bit of a song plays, like picking a song for an Instagram story. Apple's preview is
