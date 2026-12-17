@@ -4,9 +4,11 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TipHost } from '@/components/bits';
 import { ReviewCard } from '@/components/review-card';
 import { S, mosRows, revOf, useStore, type Review, type Tile } from '@/lib/store';
 import { F } from '@/lib/theme';
+import { hideTip } from '@/lib/tip';
 import { nav } from '@/lib/ui';
 import { artAt, hueGrad, okArt } from '@/lib/util';
 
@@ -52,7 +54,8 @@ export function RevSheet({ r, onClose }: { r: Review; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={[s.back, { paddingTop: insets.top + 30 }]} onPress={onClose}>
+      {/* a sheet sits over the app's own touches, so it closes the ?'s label itself, and draws it over itself */}
+      <Pressable style={[s.back, { paddingTop: insets.top + 30 }]} onPress={onClose} onTouchStart={hideTip}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} keyboardShouldPersistTaps="handled">
           <Pressable onPress={() => {}}>
             <Pressable onPress={onClose} style={s.x} hitSlop={10} accessibilityLabel="Close">
@@ -62,6 +65,7 @@ export function RevSheet({ r, onClose }: { r: Review; onClose: () => void }) {
           </Pressable>
         </ScrollView>
       </Pressable>
+      <TipHost />
     </Modal>
   );
 }

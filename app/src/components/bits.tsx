@@ -1,12 +1,14 @@
 import { Image } from 'expo-image';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Easing,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type StyleProp,
   type TextStyle,
@@ -17,6 +19,7 @@ import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 import { PLATIDX } from '@/lib/plat';
 import type { Acct } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
+import { onTip, showTip, tipJustShut, type Tip } from '@/lib/tip';
 import { onToast } from '@/lib/toast';
 import { nav } from '@/lib/ui';
 import { okPic, STAR_PATH, starPct } from '@/lib/util';
@@ -42,12 +45,22 @@ export function Avatar({ a, size = 30, style }: { a?: Acct | null; size?: number
 }
 
 /* ---------- an anonymous review's picture: one ? in the middle of a dark circle, the same for everyone (its writer too),
-   so it never gives away whose it is. Montserrat's ? sits halfway up its own line, so centring the line centres the mark ---------- */
+   so it never gives away whose it is. Montserrat's ? sits halfway up its own line, so centring the line centres the mark.
+   Tapped, "Anonymous review" fades in just under it (see TipHost) ---------- */
+let ANID = 0;
 export function AnonAvatar({ size = 30, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
+  const ref = useRef<View>(null);
+  const [id] = useState(() => ++ANID);
   return (
-    <View
-      accessible
-      accessibilityLabel="Anonymous"
+    <Pressable
+      ref={ref}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Anonymous review"
+      onPress={() => {
+        if (tipJustShut(id)) return;
+        ref.current?.measureInWindow((x, y, w, h) => showTip({ id, x, y, w, h, text: 'Anonymous review' }));
+      }}
       style={[
         { width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#34333c', alignItems: 'center', justifyContent: 'center' },
         style,
@@ -57,7 +70,7 @@ export function AnonAvatar({ size = 30, style }: { size?: number; style?: StyleP
         style={{ fontFamily: F.semibold, fontSize: size * 0.54, color: 'rgba(255,255,255,0.85)', textAlign: 'center', includeFontPadding: false }}>
         ?
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -238,6 +251,57 @@ export function ToastHost({ bottom }: { bottom: number }) {
     </Animated.View>
   );
 }
+
+/* ---------- the little label under something tapped (the ? on an anonymous review) ---------- */
+// It fades in slowly, centred just under what was tapped and kept on screen, and fades out quickly the moment a new touch starts
+// anywhere (a scroll beginning, another button). Its width is only known once it's laid out, so it shows from then.
+export function TipHost() {
+  const { width } = useWindowDimensions();
+  const [tip, setTip] = useState<Tip | null>(null);
+  const [lw, setLw] = useState(0);
+  const [o] = useState(() => new Animated.Value(0));
+  useEffect(
+    () =>
+      onTip((x) => {
+        o.stopAnimation();
+        if (x) {
+          o.setValue(0);
+          setTip(x);
+          Animated.timing(o, { toValue: 1, duration: 750, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start();
+        } else
+          Animated.timing(o, { toValue: 0, duration: 120, useNativeDriver: true }).start(({ finished }) => {
+            if (finished) setTip(null);
+          });
+      }),
+    [o],
+  );
+  if (!tip) return null;
+  const left = Math.max(10, Math.min(width - 10 - lw, tip.x + tip.w / 2 - lw / 2));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      onLayout={(e) => setLw(e.nativeEvent.layout.width)}
+      style={{ position: 'absolute', top: tip.y + tip.h + 6, left, opacity: o, zIndex: 950 }}>
+      <View style={[tipSt.box, { opacity: lw ? 1 : 0 }]}>
+        <Text allowFontScaling={false} style={tipSt.text}>
+          {tip.text}
+        </Text>
+      </View>
+    </Animated.View>
+  );
+}
+// a slim dark pill, the ? circle's own colour, the same in light and dark
+const tipSt = StyleSheet.create({
+  box: {
+    backgroundColor: 'rgba(52,51,60,0.96)',
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  text: { fontFamily: F.semibold, fontSize: 12, color: '#fff' },
+});
 
 /* ---------- a thin SF Symbol in the page's ink ---------- */
 export function Ico({ name, size = 18, color, weight = 'light' }: { name: SymbolViewProps['name']; size?: number; color?: string; weight?: SymbolViewProps['weight'] }) {

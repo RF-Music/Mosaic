@@ -12,7 +12,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthScreen } from '@/components/auth-screen';
-import { ToastHost } from '@/components/bits';
+import { TipHost, ToastHost } from '@/components/bits';
 import { BAR_H, BottomBar } from '@/components/bottom-bar';
 import { NotesPop } from '@/components/notes-pop';
 import { WordBoxHost } from '@/components/word-box';
@@ -22,6 +22,7 @@ import * as api from '@/lib/api';
 import { kvInit } from '@/lib/kv';
 import { badge, usePushWiring } from '@/lib/push';
 import { S, useStore } from '@/lib/store';
+import { hideTip } from '@/lib/tip';
 import { ThemeProvider, useTheme } from '@/lib/theme';
 import { P, UI, uiEmit, untuck, useUI } from '@/lib/ui';
 
@@ -131,7 +132,8 @@ function Shell() {
   const nav = t.dark ? DarkTheme : DefaultTheme;
   return (
     <NavTheme value={{ ...nav, colors: { ...nav.colors, background: t.bg, card: t.bg, primary: t.pop, text: t.ink, border: t.line } }}>
-      <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {/* any touch starting anywhere (a scroll, another button) fades out the label under a tapped ? */}
+      <View style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={hideTip}>
         <StatusBar style={t.dark || (onListen && inApp) ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />
         {inApp && !onListen ? <TopBar /> : null}
@@ -139,6 +141,7 @@ function Shell() {
         {inApp ? <BottomBar onSignOut={signOut} hidden={UI.noBar} /> : null}
         <WordBoxHost />
         <ToastHost bottom={inApp && !UI.noBar ? Math.max(8, insets.bottom - 10) + BAR_H + 12 : insets.bottom + 20} />
+        <TipHost />
         {wall ? <AuthScreen wall={wall} form={phase === 'out' && wall === 'idle'} onSignedIn={signedIn} onWallDone={wallDone} /> : null}
       </View>
     </NavTheme>
