@@ -25,7 +25,7 @@ import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
 
 // A song's (or album's) page, as in the home-screen app: behind it the artwork, blurred and as wide as the screen, spreading out from
 // the cover as in Listen; the cover big across the top. Tap the artwork and it turns over to show the details, laid out as on the
-// home page's cards (plus where the artist is from, with its globe). Under it, Logged or Not logged with the pencil (or the +) and
+// home page's cards (plus where the artist is from, with its globe). Under it, Felt or Not felt with the pencil (or the +) and
 // the ear (tap it to hear the song) right beside it, then the name and who it's by, then the rating and its graph, where you
 // listen, an album's tracks, and every review of it. Songs aren't tiled from here: tiles come from reviews.
 export default function SongScreen() {
@@ -79,13 +79,13 @@ export default function SongScreen() {
         ['calendar', 'Released', fmtRel(o), !!o.busy],
         ['clock', 'Length', fmtTotal(o.ms), !!o.busy],
         ['music.note.list', 'Tracks', o.count ? String(o.count) : '', !!o.busy],
-        ['pencil.line', 'First logged', fmtDay(first), false],
+        ['pencil.line', 'First felt', fmtDay(first), false],
       ]
     : [
         ['calendar', 'Released', fmtRel(o), !!o.busy],
         ['clock', 'Length', fmtLen(o.ms), !!o.busy],
         ['metronome', 'BPM', o.bpm ? String(o.bpm) : '', !!o.busy || !!o.bpmBusy],
-        ['pencil.line', 'First logged', fmtDay(first), false],
+        ['pencil.line', 'First felt', fmtDay(first), false],
       ];
   const albName = o.album || s.album || '';
 
@@ -138,15 +138,15 @@ export default function SongScreen() {
           </View>
         </View>
 
-        {/* Logged or Not logged, with the pencil (or the +) and the ear beside it (your apps drop down under the ear), and Listen
+        {/* Felt or Not felt, with the pencil (or the +) and the ear beside it (your apps drop down under the ear), and Listen
             later */}
         <View style={st.badge}>
           <LoggedMark on={!!mine} size={11} light={!t.dark} />
-          <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{mine ? 'Logged' : 'Not logged'}</Text>
+          <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{mine ? 'Felt' : 'Not felt'}</Text>
           <Pressable
             onPress={() => (mine ? nav.log({ id: mine.id }) : nav.log({ song: s }))}
             hitSlop={8}
-            accessibilityLabel={mine ? 'Edit your review' : `Log this ${what}`}
+            accessibilityLabel={mine ? 'Edit your review' : `Feel this ${what}`}
             style={[st.skb, { borderColor: edge }]}>
             <SymbolView name={mine ? 'pencil' : 'plus'} size={14} weight="light" tintColor={t.ink} />
           </Pressable>
@@ -188,7 +188,7 @@ export default function SongScreen() {
           ) : (
             <>
               <Text style={[st.avg, { color: t.ink, fontSize: 20 }]}>No ratings yet</Text>
-              <Text style={[st.meta, { color: t.soft }]}>Be the first to log this {what}.</Text>
+              <Text style={[st.meta, { color: t.soft }]}>Be the first to feel this {what}.</Text>
             </>
           )}
           {S.platOK ? (
@@ -234,7 +234,7 @@ export default function SongScreen() {
             ))}
           </View>
         ) : (
-          <Empty>Nobody has logged this {what} yet.</Empty>
+          <Empty>Nobody has felt this {what} yet.</Empty>
         )}
       </ScrollView>
     </View>

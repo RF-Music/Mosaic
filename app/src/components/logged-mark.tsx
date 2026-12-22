@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View, type ViewStyle } from 'react-native';
 
-// The little tile beside Logged / Not logged, as on the website: pink once you've logged it, flat grey (a bit glum) until then.
+// The little tile beside Felt / Not felt, as on the website: pink once you've logged it, flat grey (a bit glum) until then.
 // It keeps turning over: a quick snap every 1.5 seconds, round each way in turn (right, down, left, up). It holds still when the
 // phone's Reduce Motion is on.
 // It's two-sided, the same on both faces: a front, and a back turned the other way round, each hidden while it faces away. Whichever

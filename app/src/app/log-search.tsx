@@ -33,7 +33,7 @@ export default function LogSearchScreen() {
           ref={inp}
           value={q}
           onChangeText={setQ}
-          placeholder="Search for something to log"
+          placeholder="Search for something to feel"
           placeholderTextColor={t.faint}
           style={{ flex: 1, fontFamily: F.regular, fontSize: 16, color: t.ink, height: '100%' }}
           returnKeyType="search"
@@ -43,7 +43,7 @@ export default function LogSearchScreen() {
             addRecent(q);
             setSq(q);
           }}
-          accessibilityLabel="Search for a song or album to log"
+          accessibilityLabel="Search for a song or album to feel"
         />
       </View>
       {q.trim().length < 2 ? (
@@ -59,7 +59,7 @@ export default function LogSearchScreen() {
               ))}
             </View>
           ) : null}
-          <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: t.soft }}>Search for a song or album, then pick it to log it.</Text>
+          <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: t.soft }}>Search for a song or album, then pick it to feel it.</Text>
         </View>
       ) : null}
       <SearchBody q={sq} kind={kind} setKind={setKind} />

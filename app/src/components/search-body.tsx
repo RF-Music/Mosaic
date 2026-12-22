@@ -185,7 +185,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
               {it.type === 'Album' && it.album ? ' · ' + it.album : ''}
             </Text>
           </View>
-          {myReview(it) ? <Text style={[st.tag, { color: t.ink, borderColor: t.line }]}>Logged</Text> : null}
+          {myReview(it) ? <Text style={[st.tag, { color: t.ink, borderColor: t.line }]}>Felt</Text> : null}
         </Pressable>
       ));
   }

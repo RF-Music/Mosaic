@@ -135,7 +135,7 @@ export default function LogScreen() {
     if (res.error) return setErr(res.error);
     if (wasL) api.toggleLater(s);
     else if (S.laterOK && !r) loadLater().then(emit);
-    if (!r) toast(wasL ? 'Logged, and taken off your listen later.' : 'Logged.');
+    if (!r) toast(wasL ? 'Felt, and taken off your listen later.' : 'Felt.');
     goPage(P.profile);
   }
 
@@ -324,7 +324,7 @@ export default function LogScreen() {
             </Pressable>
             <View style={{ flex: 1 }} />
             <Btn label="Cancel" kind="ghost" small onPress={() => (router.canGoBack() ? router.back() : goPage(0))} />
-            <Btn label={r ? 'Save changes' : 'Log'} small onPress={save} busy={busy} />
+            <Btn label={r ? 'Save changes' : 'Feel it'} small onPress={save} busy={busy} />
           </View>
           {r ? (
             <Text onPress={del} suppressHighlighting accessibilityRole="button" style={[st.del, { color: t.bad }]}>

@@ -47,7 +47,7 @@ export function HomePage() {
             : S.scope === 'fol'
               ? 'Reviews from people you follow will show up here.'
               : S.scope === 'unl'
-                ? 'You’ve logged everything in here. Nice.'
+                ? 'You’ve felt everything in here. Nice.'
                 : 'No reviews yet. Add the first one.'}
         </Empty>
       }

@@ -54,7 +54,7 @@ export function TopBar() {
         <Logo height={22} wave />
       </Pressable>
       <View style={[s.side, { justifyContent: 'flex-end' }]}>
-        <Round icon="plus" label="Log" accent onPress={() => nav.logSearch()} />
+        <Round icon="plus" label="Feel something" accent onPress={() => nav.logSearch()} />
       </View>
     </Animated.View>
   );

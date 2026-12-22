@@ -378,7 +378,7 @@ function Sotd({ on }: { on: boolean }) {
                     <Btn label="Edit it first" kind="ghost" onPress={() => nav.log({ id: mine.id })} />
                   </>
                 ) : (
-                  <Btn label="Log it" onPress={() => nav.log({ song: sdRef(s), from: 'sotd' })} />
+                  <Btn label="Feel it" onPress={() => nav.log({ song: sdRef(s), from: 'sotd' })} />
                 )}
               </View>
               <Text style={[st.sdst, { color: t.ink }]}>

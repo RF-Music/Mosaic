@@ -104,10 +104,10 @@ function NoteRow({ n, close }: { n: Note; close: () => void }) {
             <>
               {rv ? (
                 <>
-                  {link(rv.title)}, which you logged,
+                  {link(rv.title)}, which you felt,
                 </>
               ) : (
-                'A song you logged'
+                'A song you felt'
               )}{' '}
               was tiled into someone’s mosaic
             </>

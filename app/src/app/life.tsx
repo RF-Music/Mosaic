@@ -74,7 +74,7 @@ export default function LifeScreen() {
       <BackLink />
       <Text style={{ fontFamily: F.bold, fontSize: 22, color: t.ink }}>{mine ? 'Your' : u + '’s'} lifetime mosaic</Text>
       <Meta style={{ marginTop: 4, marginBottom: 12 }}>
-        {n ? `${n} logged since ${lifeMonth(l[0].date, { month: 'long', year: 'numeric' })}, oldest first` : mine ? 'Nothing logged yet. Tap + to start.' : 'Nothing logged yet.'}
+        {n ? `${n} felt since ${lifeMonth(l[0].date, { month: 'long', year: 'numeric' })}, oldest first` : mine ? 'Nothing felt yet. Tap + to start.' : 'Nothing felt yet.'}
       </Meta>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>
         {l.map((r) => {

@@ -449,7 +449,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
   const gh = nAct * BEAD + (nAct - 1) * GAP;
   // the room between the ear and like, comment and share, for the ear's apps
   const room = cw - gh - BEAD - 2 * EAR_GAP;
-  // the review sits a way under Logged: as far as 40 down, if three lines of it still clear the bar at the bottom
+  // the review sits a way under Felt: as far as 40 down, if three lines of it still clear the bar at the bottom
   const revTop = Math.max(10, Math.min(40, Math.floor((H - cw) / 2 - bottom - 125)));
   const song = revSong(r);
   const mine = myReview(song);
@@ -543,10 +543,10 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
           {progress ? <Animated.View style={[s.barFill, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-cw, 0] }) }] }]} /> : null}
         </View>
 
-        {/* Logged or Not logged, with the pencil to edit your review */}
+        {/* Felt or Not felt, with the pencil to edit your review */}
         <View style={s.logged}>
           <LoggedMark on={!!mine} size={10} />
-          <Text style={s.loggedT}>{mine ? 'Logged' : 'Not logged'}</Text>
+          <Text style={s.loggedT}>{mine ? 'Felt' : 'Not felt'}</Text>
           {mine ? (
             <Pressable onPress={() => nav.log({ id: mine.id })} hitSlop={8} accessibilityLabel="Edit your review">
               <SymbolView name="pencil" size={13} weight="light" tintColor="#fff" />

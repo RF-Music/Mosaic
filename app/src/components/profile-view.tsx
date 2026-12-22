@@ -152,7 +152,7 @@ export function ProfileView({ name, own }: { name: string; own: boolean }) {
       }
       ListEmptyComponent={
         <Empty>
-          {pq ? `No reviews match “${pq}”.` : own ? "You haven't logged anything yet. Tap + to log your first song or album." : 'No reviews from this person yet.'}
+          {pq ? `No reviews match “${pq}”.` : own ? "You haven't felt anything yet. Tap + to feel your first song or album." : 'No reviews from this person yet.'}
         </Empty>
       }
     />
