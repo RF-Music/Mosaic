@@ -3998,7 +3998,7 @@ if(alb){var col=rows.filter(function(r){return r.wrapperType==="collection"})[0]
 if(!col&&!tr.length)return {};
 var tracks=tr.map(function(t){return {n:+t.trackNumber||0,d:+t.discNumber||1,title:String(t.trackName||""),ms:okMs(t.trackTimeMillis)}}).filter(function(t){return t.title}).sort(function(a,b){return a.d-b.d||a.n-b.n});
 return {year:okYear(col&&col.releaseDate),rel:okDate(col&&col.releaseDate),genre:String(col&&col.primaryGenreName||""),album:String(col&&col.collectionName||s.title),count:(col&&+col.trackCount)||tracks.length,tracks:tracks,ms:tracks.length&&tracks.every(function(t){return t.ms})?tracks.reduce(function(a,t){return a+t.ms},0):0}}
-var t0=rows.filter(function(r){return r.wrapperType==="track"})[0];if(!t0)return {};
+var t0=rows.filter(function(r){return r.wrapperType==="track"})[0]||await byName(s).catch(function(){return null});if(!t0)return {};
 return {year:okYear(t0.releaseDate),rel:okDate(t0.releaseDate),genre:String(t0.primaryGenreName||""),album:String(t0.collectionName||""),albumId:okId(t0.collectionId),albumArtist:String(t0.collectionArtistName||t0.artistName||""),ms:okMs(t0.trackTimeMillis)}}
 function demoInfo(s){var t=s.title.toLowerCase(),a=s.artist.toLowerCase(),alb=s.type==="Album";
 var x=DEMO.filter(function(r){return (alb?r[2]:r[0]).toLowerCase()===t&&r[1].toLowerCase()===a})[0];if(!x)return null;
@@ -5094,21 +5094,39 @@ LSI={tag:'<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.1 
 function okPrev(u){u=String(u||"");return /^https:\/\/[a-z0-9.-]+\.(apple\.com|mzstatic\.com)\/[^\s"'<>]+$/i.test(u)?u:""}
 function okLink(u){u=String(u||"");return /^https:\/\/(music|itunes|geo\.music)\.apple\.com\/[^\s"'<>]+$/i.test(u)?u:""}
 function lsIco(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+LSI[k]+'</svg>'}
+/* finding a song (or album) again by name, for when Apple has taken down the release it was logged with (its id finds nothing) and,
+   often, put it back up under a new one. Capitals, accents, punctuation and a "2015 Remaster" tag don't matter; remix, live and the
+   like do, so the wrong version never plays. Apple's US shop first (the one everything's looked up in), then the UK's */
+var GONE={},NAMED={};
+function plainName(t){return fold(t).replace(/\s*(?:[([]|[-–—]\s)[^()[\]]*\bremaster(?:ed)?\b[^()[\]]*[)\]]?/g," ").replace(/&/g," and ").replace(/['’`]/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim()}
+function sameName(a,b){var x=plainName(a);return String(a||"").toLowerCase()===String(b||"").toLowerCase()||(!!x&&x===plainName(b))}
+function byName(s){var k=infoKey(s);if(NAMED[k])return NAMED[k];
+return NAMED[k]=(async function(){var alb=s.type==="Album",any=false,spare=null,cc=["us","gb"],nm=function(x){return alb?x.collectionName:x.trackName},ex=function(x){return String(nm(x)||"").toLowerCase()===s.title.toLowerCase()?1:0};
+for(var i=0;i<cc.length;i++){var rows=await ituneRows("https://itunes.apple.com/search?media=music&country="+cc[i]+"&limit=25&entity="+(alb?"album":"song")+"&term="+encodeURIComponent(s.title+" "+s.artist));
+if(rows.length)any=true;
+var fit=rows.filter(function(x){return sameName(nm(x),s.title)&&sameName(x.artistName,s.artist)}).sort(function(a,b){return ex(b)-ex(a)}),hit=alb?fit[0]:fit.filter(function(x){return okPrev(x.previewUrl)})[0];
+if(hit)return hit;spare=spare||fit[0]||null}
+/* nothing at all, not even near misses, is also what Apple sends when it's asked for too much at once, so it isn't taken as a no */
+if(!any)throw new Error("blank");return spare})().catch(function(e){delete NAMED[k];throw e})}
 /* a song's preview and Apple Music link; for an album, the reviewer's favourite track if they rated tracks, otherwise the first */
-function prevFor(s,r){var k=infoKey(s);if(PREV[k])return PREV[k];
+function prevFor(s,r){var k=infoKey(s);if(PREV[k])return PREV[k].then(function(p){return p||prevFor(s,r)});
 return PREV[k]=(async function(){var alb=s.type==="Album",id=okId(s.tid),low=function(v){return String(v||"").toLowerCase()};
-if(!id){var hit=(await ituneRows("https://itunes.apple.com/search?media=music&limit=10&entity="+(alb?"album":"song")+"&term="+encodeURIComponent(s.title+" "+s.artist))).filter(function(x){return low(alb?x.collectionName:x.trackName)===low(s.title)&&low(x.artistName)===low(s.artist)})[0];
-id=hit?okId(alb?hit.collectionId:hit.trackId):"";if(!id)return {u:"",l:""}}
-var rows=await ituneRows("https://itunes.apple.com/lookup?id="+id+(alb?"&entity=song&limit=200":""));
-if(!alb){var t=rows.filter(function(x){return x.wrapperType==="track"})[0];return {u:t?okPrev(t.previewUrl):"",l:t?okLink(t.trackViewUrl):""}}
+if(!alb){var was=id&&!GONE[id]?(await ituneRows("https://itunes.apple.com/lookup?id="+id)).filter(function(x){return x.wrapperType==="track"})[0]:null,
+t=was&&okPrev(was.previewUrl)?was:(await byName(s))||was;return {u:t?okPrev(t.previewUrl):"",l:t?okLink(t.trackViewUrl):""}}
+var rows=id?await ituneRows("https://itunes.apple.com/lookup?id="+id+"&entity=song&limit=200"):[];
+if(!rows.length){var hit=await byName(s);id=hit?okId(hit.collectionId):"";if(!id)return {u:"",l:""};
+rows=await ituneRows("https://itunes.apple.com/lookup?id="+id+"&entity=song&limit=200"+(hit.country==="GBR"?"&country=gb":""))}
 var col=rows.filter(function(x){return x.wrapperType==="collection"})[0],tr=rows.filter(function(x){return x.wrapperType==="track"&&okPrev(x.previewUrl)}).sort(function(a,b){return (a.discNumber||1)-(b.discNumber||1)||(a.trackNumber||0)-(b.trackNumber||0)}),
 fav=((r&&r.tracks)||[]).slice().sort(function(a,b){return rnum(b.r)-rnum(a.r)})[0],tf=fav?tr.filter(function(x){return low(x.trackName)===low(fav.t)})[0]:null,t2=tf||tr[0];
 return {u:t2?okPrev(t2.previewUrl):"",l:okLink(col&&col.collectionViewUrl)||(t2?okLink(t2.trackViewUrl):""),tn:t2?String(t2.trackName||""):""}})().catch(function(){delete PREV[k];return {u:"",l:"",bad:1}})}
-/* songs with an iTunes id are looked up many at a time, so swiping fast doesn't run into Apple's limits */
-function prevBatch(list){var ids=[],by={};list.forEach(function(r){var s=revSong(r),id=okId(s.tid),k=infoKey(s);if(s.type!=="Song"||!id||PREV[k]||by[id])return;ids.push(id);by[id]={s:s,r:r,k:k}});
+/* songs with an iTunes id are looked up many at a time, so swiping fast doesn't run into Apple's limits. Any that aren't there wait
+   until you get to them, rather than all being looked for at once */
+function prevBatch(list){var ids=[],by={};list.forEach(function(r){var s=revSong(r),id=okId(s.tid),k=infoKey(s);if(s.type!=="Song"||!id||PREV[k]||by[id])return;ids.push(id);by[id]={k:k}});
 ids=ids.slice(0,100);if(!ids.length)return;var p=ituneRows("https://itunes.apple.com/lookup?id="+ids.join(","));
-ids.forEach(function(id){var o=by[id];PREV[o.k]=p.then(function(rows){var t=rows.filter(function(x){return x.wrapperType==="track"&&String(x.trackId)===String(id)})[0];
-if(t)return {u:okPrev(t.previewUrl),l:okLink(t.trackViewUrl)};delete PREV[o.k];return prevFor(o.s,o.r)},function(){delete PREV[o.k];return prevFor(o.s,o.r)})})}
+ids.forEach(function(id){var k=by[id].k;PREV[k]=p.then(function(rows){var t=rows.filter(function(x){return x.wrapperType==="track"&&String(x.trackId)===String(id)})[0];
+if(t&&okPrev(t.previewUrl))return {u:okPrev(t.previewUrl),l:okLink(t.trackViewUrl)};
+/* the others were there and this one wasn't, so it's gone (when none are, Apple just didn't answer) */
+delete PREV[k];if(rows.length&&!t)GONE[id]=1;return null},function(){delete PREV[k];return null})})}
 /* ---------- what Listen plays, and in what order. Each tile gets a score:
    - newer tiles count a bit more (fading over about a month)
    - tiles with more likes, comments, reposts and shares are pushed a bit harder, on a log scale so one huge count can't take over
@@ -5200,13 +5218,15 @@ if(!pwaOn()){var gk=gKey(revSong(L.items[i]));genLoad(gk,true).then(function(){g
 clearTimeout(L.mt);L.mt=setTimeout(function(){if(LS===L&&L.i===i)lsMark(L.items[i])},1200);
 try{L.au.pause()}catch(e){}L.end=0;var bar=x.querySelector(".lspb i");if(bar)bar.style.transform="scaleX(0)";
 if(i>=L.n-3)lsMore();if(i>0)L.el.classList.add("moved");
-var r=L.items[i];prevFor(revSong(r),r).then(function(p){if(!LS||LS.i!==i)return;requestAnimationFrame(lsCy);
+var r=L.items[i];(function load(last){prevFor(revSong(r),r).then(function(p){if(!LS||LS!==L||LS.i!==i)return;
+/* a lookup that doesn't get through is tried once more while you're still here */
+if(p.bad&&!last){setTimeout(function(){if(LS===L&&L.i===i)load(true)},4000);return}requestAnimationFrame(lsCy);
 
 var tn=x.querySelector(".lstn");if(p.tn&&r.type==="Album"){tn.textContent="Playing “"+p.tn+"”";tn.hidden=false}
-if(!p.u){x.querySelector(".lsno").hidden=false;return}
+var ln=x.querySelector(".lsno");ln.hidden=!!p.u;if(!p.u){ln.textContent=p.bad?"Couldn’t load the preview":"No preview for this one";return}
 var w=pvWin(r),c=w.st||null;LS.st0=w.st;LS.end=w.end;
 LS.au.src=p.u+(c?"#t="+c:"");if(c)LS.au.addEventListener("loadedmetadata",function(){if(LS&&Math.abs(LS.au.currentTime-c)>.5)try{LS.au.currentTime=c}catch(e){}},{once:true});
-var pp=LS.au.play();if(pp&&pp.catch)pp.catch(function(){lsState()})});
+var pp=LS.au.play();if(pp&&pp.catch)pp.catch(function(){lsState()})})})(false);
 var nx=L.items[i+1];if(nx)prevFor(revSong(nx),nx)}
 /* Listen's buttons: like, repost, share and listen later use the same handlers as the tiles (bind); these draw them again from the
    current state, and run the rest: the comments sheet, the genre panel (phones open it as a sheet) and the Tile button */

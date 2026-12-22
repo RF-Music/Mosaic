@@ -1,6 +1,7 @@
 import { useEffect, useReducer } from 'react';
 
 import { kvGet, kvSet } from './kv';
+import { byName } from './preview';
 import { infoKey, type SongRef } from './store';
 import { supabase } from './supabase';
 import { fold, okId } from './util';
@@ -111,7 +112,8 @@ async function itunesInfo(s: SongRef): Promise<Info> {
       ms: tracks.length && tracks.every((t) => t.ms) ? tracks.reduce((a, t) => a + t.ms, 0) : 0,
     };
   }
-  const t0 = rs.find((r) => r.wrapperType === 'track');
+  // (a song whose id Apple no longer has is found again by name, as its preview is)
+  const t0 = rs.find((r) => r.wrapperType === 'track') ?? (await byName(s).catch(() => undefined));
   if (!t0) return {};
   return {
     year: okYear(t0.releaseDate),

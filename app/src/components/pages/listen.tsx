@@ -68,7 +68,7 @@ const CLIP = 15;
 // Home's filters, which shape Listen's list
 const homeKey = () => [S.scope, S.type, S.q].join('|');
 
-type Note = { track: string; none: boolean };
+type Note = { track: string; none: boolean; bad?: boolean };
 type Live = { id: number; has: boolean; st: number; end: number; seek: number | null; jump: number };
 
 function windowFor(r: Review, long: boolean) {
@@ -217,23 +217,32 @@ export function ListenPage({ active }: { active: boolean }) {
     dwEnd();
     live.dw = { r, t: Date.now(), hid: 0, hs: 0 };
     const seen = setTimeout(() => markSeen(r), 1200);
-    prevFor({ ...revSong(r), tracks: r.tracks }).then((p) => {
-      if (gone) return;
-      setNotes((m) => ({ ...m, [r.id]: { track: r.type === 'Album' ? p.track : '', none: !p.url } }));
-      if (!p.url) return;
-      const w = windowFor(r, pvLong());
-      L.st = w.st;
-      L.end = w.end;
-      L.seek = w.st > 0 ? w.st : null;
-      L.has = true;
-      player.replace({ uri: p.url });
-      if (L.seek == null && live.want) player.play();
-    });
+    // a lookup that doesn't get through is tried once more while you're still here
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const load = (last: boolean) =>
+      prevFor({ ...revSong(r), tracks: r.tracks }).then((p) => {
+        if (gone) return;
+        if (p.bad && !last) {
+          again = setTimeout(() => load(true), 4000);
+          return;
+        }
+        setNotes((m) => ({ ...m, [r.id]: { track: r.type === 'Album' ? p.track : '', none: !p.url, bad: p.bad } }));
+        if (!p.url) return;
+        const w = windowFor(r, pvLong());
+        L.st = w.st;
+        L.end = w.end;
+        L.seek = w.st > 0 ? w.st : null;
+        L.has = true;
+        player.replace({ uri: p.url });
+        if (L.seek == null && live.want) player.play();
+      });
+    load(false);
     const next = items[cur + 1];
     if (next) prevFor({ ...revSong(next), tracks: next.tracks });
     return () => {
       gone = true;
       clearTimeout(seen);
+      clearTimeout(again);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, cur, active]);
@@ -551,7 +560,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
           </View>
         ) : null}
         {note?.track ? <Text style={s.small}>Playing “{note.track}”</Text> : null}
-        {note?.none ? <Text style={s.small}>No preview for this one</Text> : null}
+        {note?.none ? <Text style={s.small}>{note.bad ? 'Couldn’t load the preview' : 'No preview for this one'}</Text> : null}
         </View>
       </View>
     </Pressable>
