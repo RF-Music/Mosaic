@@ -1,18 +1,93 @@
 import { SITE } from './supabase';
 
-// The dictionary, as on the website: tap a word in a review and a small box says what it means. Meanings come from Mosaic's own
-// server first (an AI model writes them in plain everyday English), then the Free Dictionary API (Wiktionary) and WordNet's short
-// everyday ones (via Datamuse), and for names the dictionary doesn't have, Wikipedia's one-line description. A meaning that uses the
-// word itself, a form of it or a word like it is always left out.
+// The dictionary, as on the website: tap a word in a review, in any language, and a box says what it means in your own (READ: the
+// language your phone is set to). Meanings come from Mosaic's own server first (an AI model writes them in plain everyday words; the
+// review goes along with the word, so one that's spelled the same in two languages is read in the right one), then, for English, the
+// Free Dictionary API (Wiktionary) and WordNet's short everyday ones (via Datamuse), and for names the dictionary doesn't have,
+// Wikipedia's one-line description. A meaning that uses the word itself, a form of it or a word like it is always left out.
 
-export const DWORD = /[\p{L}\p{M}][\p{L}\p{M}'’-]*/gu;
+export const DWORD = /[\p{L}\p{M}][\p{L}\p{M}'’\u200c\u200d-]*/gu;
+
+export const READ = (() => {
+  try {
+    return (/^[a-z]{2,3}/.exec(Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase()) || ['en'])[0];
+  } catch {
+    return 'en';
+  }
+})();
+
+// languages written without spaces (Chinese, Japanese, Thai...)
+export const NOSP = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
+
+// a text split into words and what's between them. Where there are no spaces, words are found with the phone's own word finder if it
+// has one; otherwise the whole run is one tap, and its meaning is what all of it says
+export function wordBits(text: string): { w: boolean; t: string }[] {
+  const out: { w: boolean; t: string }[] = [];
+  const re = new RegExp(DWORD.source, 'gu');
+  let last = 0,
+    m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push({ w: false, t: text.slice(last, m.index) });
+    last = m.index + m[0].length;
+    const Seg = NOSP.test(m[0]) ? (Intl as any).Segmenter : null;
+    if (Seg) {
+      try {
+        for (const x of new Seg(undefined, { granularity: 'word' }).segment(m[0])) out.push({ w: x.isWordLike !== false, t: x.segment });
+        continue;
+      } catch {}
+    }
+    out.push({ w: true, t: m[0] });
+  }
+  if (last < text.length) out.push({ w: false, t: text.slice(last) });
+  return out;
+}
+
+// a language's name, in the reader's language
+export function langName(code: string, name = '') {
+  if (code)
+    try {
+      const n = new Intl.DisplayNames([READ], { type: 'language' }).of(code);
+      if (n && n !== code) return n.charAt(0).toUpperCase() + n.slice(1);
+    } catch {}
+  return name;
+}
+
+// the feeling a word carries: the two colours that drift behind its meaning, and how many seconds they take
+export const MOODS: Record<string, [string, string, number]> = {
+  joy: ['#ffb43a', '#ff6f61', 6],
+  love: ['#ff4f7b', '#ff9a8b', 9],
+  calm: ['#2fc6b0', '#5a9dff', 15],
+  longing: ['#8b6cff', '#e58ac8', 13],
+  sadness: ['#4b7bff', '#6fb7d6', 15],
+  anger: ['#ff4433', '#ff9130', 5],
+  fear: ['#7a3fe0', '#2b8f6a', 7],
+  wonder: ['#c05cff', '#3fd0f5', 9],
+  energy: ['#ff4fa3', '#ffb43a', 5],
+  neutral: ['#ff63ad', '#8b6cff', 10],
+};
 
 export type Sense = { p: string; t: string; ex?: string };
-export type Look = { ph?: string; senses?: Sense[]; ai?: boolean; wiki?: { d: string; u: string } | null; word: string; none?: boolean; err?: boolean };
+// what the server says about a word: its meanings, its language (code, and its name in English), how it sounds, the closest word in
+// the reader's language, the whole review in it, and the feeling it carries
+export type Ai = { senses: Sense[]; code: string; lang: string; say: string; tr: string; line: string; mood: string };
+export type Look = {
+  word: string;
+  code?: string;
+  lang?: string;
+  say?: string;
+  tr?: string;
+  line?: string;
+  mood?: string;
+  senses?: Sense[];
+  ai?: boolean;
+  wiki?: { d: string; u: string } | null;
+  none?: boolean;
+  err?: boolean;
+};
 
 const J: Record<string, Promise<any[] | null>> = {};
 const DM: Record<string, Promise<string[] | null>> = {};
-const AI: Record<string, Promise<Sense[] | null>> = {};
+const AI: Record<string, Promise<Ai | null>> = {};
 const WK: Record<string, Promise<{ d: string; u: string } | null>> = {};
 const C: Record<string, Promise<Look>> = {};
 const SH: Record<string, string> = {};
@@ -22,7 +97,7 @@ export function dictClean(d0: string) {
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/[,;:]?\s*\b(?:whether|or|and|but|such as|especially|including|for example|as)\s*$/i, '');
-  return d && !/[.!?)”"…]$/.test(d) ? d + '.' : d;
+  return d && !/[.!?)”"…。！？।]$/.test(d) && !NOSP.test(d.slice(-1)) ? d + '.' : d;
 }
 function dictTries(word: string) {
   const tries = [word];
@@ -204,29 +279,33 @@ export function dPick(c: Cand[], k: number, w: string): Sense[] {
   return out;
 }
 
-// meanings the way Google gives them: Mosaic's server has an AI model write them from what the dictionaries say
-export function aiDefine(w: string): Promise<Sense[] | null> {
-  const had = AI[w] as Promise<Sense[] | null> | undefined;
+// meanings the way Google gives them, for a word in any language: Mosaic's server has an AI model write them in the reader's own from
+// what the dictionaries say. c: the review it's in
+export function aiDefine(w: string, c = ''): Promise<Ai | null> {
+  c = c.replace(/\s+/g, ' ').trim().slice(0, 160);
+  const k = w + '|' + c.toLowerCase();
+  const had = AI[k] as Promise<Ai | null> | undefined;
   if (had) return had;
   const to = new Promise<null>((r) => setTimeout(() => r(null), 10000));
-  return (AI[w] = Promise.race([
-    fetch(SITE + '/api/define?w=' + encodeURIComponent(w) + '&v=2')
+  return (AI[k] = Promise.race([
+    fetch(SITE + '/api/define?w=' + encodeURIComponent(w) + (c ? '&c=' + encodeURIComponent(c) : '') + '&to=' + READ + '&v=3')
       .then((r) => (r.ok ? r.json() : null))
       .then(
-        (j: any) => {
-          const s = (j && Array.isArray(j.senses) ? j.senses : [])
+        (j: any): Ai | null => {
+          const senses: Sense[] = (j && Array.isArray(j.senses) ? j.senses : [])
             .filter((x: any) => x && x.def && !wCirc(w, x.def))
             .map((x: any) => {
               const d = String(x.def).trim();
               return { p: String(x.pos || ''), t: dictClean(d.charAt(0).toUpperCase() + d.slice(1)), ex: String(x.ex || '').trim() };
             });
-          return s.length ? (s as Sense[]) : null;
+          const g = (q: string) => String(j[q] || '');
+          return senses.length ? { senses, code: g('code'), lang: g('lang'), say: g('say'), tr: g('tr'), line: g('line'), mood: g('mood') } : null;
         },
         () => null,
       ),
     to,
   ]).then((s) => {
-    if (!s) delete AI[w];
+    if (!s) delete AI[k];
     return s;
   }));
 }
@@ -270,11 +349,15 @@ export function cleanWord(t: string) {
   return t.toLowerCase().replace(/^[-'’]+|[-'’]+$/g, '');
 }
 
-// a word's meaning: up to three senses, one per part of speech, with the word's sound where the dictionary has it
-export function dictLook(word: string, orig?: string): Promise<Look> {
-  const had = C[word] as Promise<Look> | undefined;
+// everything about a word: up to three meanings, its language, how it sounds, its feeling, and (for a word that isn't in the reader's
+// language) the closest word in theirs and what the whole review says. c: the review it's in
+export function dictLook(word: string, orig?: string, c = ''): Promise<Look> {
+  const key = word + '|' + c.toLowerCase();
+  const had = C[key] as Promise<Look> | undefined;
   if (had) return had;
-  const tries = dictTries(word);
+  // the English dictionaries only know words in plain letters
+  const en = /^[a-z'’-]+$/.test(word);
+  const tries = en ? dictTries(word) : [];
   const go = (i: number): Promise<any[] | null> => (i >= tries.length ? Promise.resolve(null) : dictFetch(tries[i]).then((j) => j || go(i + 1)));
   let bad = 0;
   const p = Promise.all([
@@ -282,25 +365,27 @@ export function dictLook(word: string, orig?: string): Promise<Look> {
       bad = 1;
       return null;
     }),
-    dmFetch(word),
-    aiDefine(word),
+    en ? dmFetch(word) : null,
+    aiDefine(word, c),
   ])
     .then(async (r): Promise<Look> => {
-      const j = r[0],
-        ps = r[2] || dPick(dCands(j, r[1]), 3, word);
-      const e = (j && j[0]) || {};
-      const ph = e.phonetic || ((e.phonetics || []).find((x: any) => x.text) || {}).text || '';
-      if (ps.length) return { word, ph, senses: ps, ai: !!r[2] };
+      const ai = r[2],
+        j = ai && ai.code && ai.code !== 'en' ? null : r[0],
+        e = (j && j[0]) || {},
+        ph = e.phonetic || ((e.phonetics || []).find((x: any) => x.text) || {}).text || '';
+      if (ai) return { word, ...ai, lang: langName(ai.code, ai.lang), say: ai.say || (ai.code === 'en' ? ph : ''), ai: true };
+      const ps = dPick(dCands(j, r[1]), 3, word);
+      if (ps.length) return { word, code: 'en', lang: langName('en', 'English'), say: ph, senses: ps };
       if (bad) throw 0;
       const dw = !!(j || r[1]);
       const wk = await wikiShort(orig || word);
       return { word, wiki: wk && !(dw && wCirc(word, wk.d)) ? wk : null, none: !wk };
     })
     .catch((): Look => {
-      delete C[word];
+      delete C[key];
       return { word, err: true };
     });
-  C[word] = p;
+  C[key] = p;
   return p;
 }
 
@@ -311,7 +396,7 @@ export function dictShort(word: string, orig: string): Promise<string> {
   const go = (i: number): Promise<any[] | null> => (i >= tries.length ? Promise.resolve(null) : dictFetch(tries[i]).then((j) => j || go(i + 1)));
   return Promise.all([go(0).catch(() => null), dmFetch(word), aiDefine(word)])
     .then((r) => {
-      const p = (r[2] || [])[0] || dPick(dCands(r[0], r[1]), 1, word)[0];
+      const p = (r[2]?.senses || [])[0] || dPick(dCands(r[0], r[1]), 1, word)[0];
       return p ? p.t : wikiShort(orig).then((w) => (w ? w.d : ''));
     })
     .then(
@@ -442,7 +527,7 @@ export function dictFull(word: string, orig?: string): Promise<Full> {
         e = (j && j[0]) || {},
         ph = e.phonetic || ((e.phonetics || []).find((x: any) => x.text) || {}).text || '',
         src = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(e.word || word);
-      if (r[2]) return { word, ph, ai: true, groups: r[2].map((x) => ({ p: x.p, l: [x], sy: [] })), src };
+      if (r[2]) return { word, ph, ai: true, groups: r[2].senses.map((x) => ({ p: x.p, l: [x], sy: [] })), src };
       if (j || dm) {
         let rk = dRank(dCands(j, dm), true, word);
         if (!rk.length) rk = dRank(dCands(j, dm), false, word);

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -93,6 +93,8 @@ export default function SongScreen() {
   const edge = art ? (t.dark ? 'rgba(255,255,255,0.24)' : 'rgba(0,0,0,0.18)') : t.line;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {/* ...and can't be taken for a swipe back */}
+      <Stack.Screen options={{ gestureEnabled: !still }} />
       {art ? <ArtBlur art={art} t={t} cy={mid ?? undefined} /> : null}
       <ScrollView
         ref={sc}

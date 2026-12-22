@@ -219,7 +219,7 @@ function H3({ children, n }: { children: ReactNode; n?: number }) {
 
 /* ---------- Song of the Day ----------
    Today's song big, with its preview, and a way in: log it, enter the review you'd already written, or edit your entry. Review it
-   in five words or fewer; the most-liked review by midnight wins. Then the standings, yesterday's winner, and (for Fred) the days
+   and say how it makes you feel; the most-liked review by midnight wins. Then the standings, yesterday's winner, and (for Fred) the days
    ahead to pick songs for. */
 function Sotd({ on }: { on: boolean }) {
   const { t } = useTheme();
@@ -382,7 +382,7 @@ function Sotd({ on }: { on: boolean }) {
                 )}
               </View>
               <Text style={[st.sdst, { color: t.ink }]}>
-                {stat ? stat + ' ' : ''}Review it in five words or fewer; the most-liked review by midnight wins. Closes in {leftText()}.
+                {stat ? stat + ' ' : ''}How does this make you feel? The most-liked review by midnight wins. Closes in {leftText()}.
               </Text>
               <Pressable onPress={() => sc.current?.scrollTo({ y: popY.current - c.top + 10, animated: true })} hitSlop={10} accessibilityLabel="Scroll to popular reviews" style={{ marginTop: 14, opacity: 0.6 }}>
                 <SymbolView name="chevron.down" size={20} weight="medium" tintColor={t.ink} />

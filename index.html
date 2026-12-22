@@ -642,6 +642,36 @@ header.top h2{margin-right:10px}
 .pickbig b{display:block;margin-top:10px;font-size:16px;font-weight:600}
 .pickbig .btn{margin-top:8px}
 .rvgrid.split textarea{min-height:84px}
+/* the Log page holds still (logFit): nothing on it scrolls but an album's tracks, inside their own box */
+html.logon,html.logon body{overflow:hidden;overscroll-behavior:none}
+html.pwa.logon .pgc{overflow:hidden}
+html:has(dialog.rvd[open]),html:has(dialog.rvd[open]) body,html:has(dialog.rvd[open]) .pgc{overflow:hidden}
+#rvhost .trk{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#rvhost .trk .tfoot{display:none}
+#rvhost .trk{box-sizing:border-box}
+#rvhost[data-fit="1"] .rvgrid.split textarea,#rvhost[data-fit="2"] .rvgrid.split textarea,#rvhost[data-fit="3"] .rvgrid.split textarea{min-height:56px}
+#rvhost[data-fit="1"] .trk,#rvhost[data-fit="2"] .trk,#rvhost[data-fit="3"] .trk{margin-top:12px;padding-top:10px}
+#rvhost[data-fit="1"] .rrw{margin:4px 0 8px}#rvhost[data-fit="1"] .clp{margin-top:6px}
+#rvhost[data-fit="1"] .tnote,#rvhost[data-fit="2"] .tnote,#rvhost[data-fit="3"] .tnote{display:none}
+#rvhost[data-fit="1"] .trk .thd,#rvhost[data-fit="2"] .trk .thd,#rvhost[data-fit="3"] .trk .thd{margin-bottom:6px}
+#rvhost[data-fit="2"]{padding:12px 16px}#rvhost[data-fit="3"]{padding:9px 14px}
+#rvhost[data-fit="2"] .rrw,#rvhost[data-fit="3"] .rrw{margin:2px 0 4px}
+#rvhost[data-fit="2"] .clp,#rvhost[data-fit="3"] .clp{margin:2px 0 0}
+#rvhost[data-fit="2"] .clpn,#rvhost[data-fit="3"] .clpn{display:none}
+#rvhost[data-fit="2"] .clps,#rvhost[data-fit="3"] .clps{height:38px}
+#rvhost[data-fit="2"] .pickbig .cover,#rvhost[data-fit="2"] .pickbig .aglw{width:72px}
+#rvhost[data-fit="3"] .pickbig .cover,#rvhost[data-fit="3"] .pickbig .aglw{width:52px;font-size:0}
+#rvhost[data-fit="3"] .rvgrid.split textarea{min-height:44px}
+#rvhost[data-fit="3"] .pickbig .tiled,#rvhost[data-fit="2"] #re:empty,#rvhost[data-fit="3"] #re:empty{display:none}
+/* 16px, so an iPhone doesn't zoom in (and let the page slide about) when you tap to write */
+@media (pointer:coarse){#rf textarea,#rf input:not([type=checkbox]),#rf select{font-size:16px}}
+#rf textarea::placeholder{color:var(--ink);opacity:.74}
+#rf .btn,.anonsw{white-space:nowrap}.ann{display:none}
+@media (max-width:600px){.anw{display:none}.ann{display:inline}}
+#rf textarea{background-color:color-mix(in srgb,var(--surface) 34%,transparent)}
+/* on a phone: the cover, with the song's name, who it's by and whether you've logged it beside it */
+@media (max-width:600px){#rf .pickbig.tpk{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;gap:0 14px;align-items:center}
+#rf .tpk>.aglw{grid-column:1;grid-row:1/-1}#rf .tpk>b{grid-column:2;grid-row:2;margin:0;font-size:18px;line-height:1.25;overflow-wrap:anywhere}#rf .tpk>.meta{grid-column:2;grid-row:3;margin-top:2px;font-size:14.5px}#rf .tpk>.tiled{grid-column:2;grid-row:4;margin:7px 0 0}}
 .wc{margin:4px 0 0;font-size:12px;text-align:right}.wc.over{color:var(--bad)}
 .trk{grid-column:1/-1;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 .trk .thd{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
@@ -861,17 +891,61 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsib svg{width:18px;height:18px}
 .lscf .covbtn{cursor:inherit;border-radius:10px}
 .lscf .cvbk{border-radius:10px;cursor:inherit}
-/* the dictionary: a word lit up under the pointer, and the small box with its meaning */
+/* the dictionary: a word lit up under the pointer, and the box with its meaning. The box takes on the word's own feeling: two
+   colours (--m1, --m2, set by its mood) drift behind it, at that feeling's pace (--tp), and the tapped word wears them too. It grows
+   out of the word, on the side with more room, so the word and the review stay in view; its first line of meaning is the biggest */
+@property --m1{syntax:"<color>";inherits:true;initial-value:#ff63ad}
+@property --m2{syntax:"<color>";inherits:true;initial-value:#8b6cff}
 .dw{border-radius:3px;cursor:help;transition:background .12s,box-shadow .12s}
-.dw:hover,.dw.on{background:color-mix(in srgb,var(--pop) 26%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--pop) 26%,transparent)}
-.dict{position:fixed;z-index:10000;box-sizing:border-box;width:min(300px,calc(100vw - 16px));max-height:min(320px,60vh);overflow:auto;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 14px 40px rgba(0,0,0,.35);font-size:13px;line-height:1.45;text-align:left;animation:dictin .14s ease-out;transition:opacity .15s}
+.dw:hover{background:color-mix(in srgb,var(--pop) 26%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--pop) 26%,transparent)}
+.dw.on{--wc:#fff;border-radius:0;background:linear-gradient(100deg,var(--wc) 22%,var(--m1) 42%,var(--m2) 58%,var(--wc) 78%) 100% 0/300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;box-shadow:none;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--m1) 60%,var(--wc));text-decoration-thickness:1.5px;text-underline-offset:.3em;transition:--m1 .6s,--m2 .6s,opacity .3s;animation:dwsweep 1.4s linear infinite}
+.dw.on.ok{background:linear-gradient(90deg,color-mix(in oklab,var(--m1) 62%,var(--wc)),color-mix(in oklab,var(--m2) 62%,var(--wc)));-webkit-background-clip:text;background-clip:text;animation:none}
+.dw.on.say{animation:dwsay .7s ease-in-out infinite alternate}
+.dw.on.fade{opacity:.6;transition:opacity .7s}
+@keyframes dwsweep{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes dwsay{to{filter:brightness(1.35)}}
+.dict{--dm:color-mix(in srgb,var(--ink) 68%,transparent);position:fixed;z-index:10000;isolation:isolate;box-sizing:border-box;display:flex;flex-direction:column;width:min(340px,calc(100vw - 24px));overflow:hidden;border:.75px solid color-mix(in srgb,var(--m1) 34%,var(--line));border-radius:22px;background:color-mix(in srgb,var(--surface) 84%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);color:var(--ink);box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 16%,transparent),0 18px 50px -12px rgba(0,0,0,.55),0 0 44px -14px var(--m1);font-size:15px;line-height:1.45;text-align:left;transform-origin:var(--ox,50%) var(--oy,0%);animation:dictin .26s cubic-bezier(.2,.8,.2,1);transition:opacity .15s,--m1 .7s,--m2 .7s}
 .dict.fade{opacity:0;transition:opacity .7s cubic-bezier(.333,0,.667,.333)}
-.dw.on.fade{background:transparent;box-shadow:0 0 0 2px transparent;transition:background .7s cubic-bezier(.333,0,.667,.333),box-shadow .7s cubic-bezier(.333,0,.667,.333)}
-@keyframes dictin{from{opacity:0;transform:translateY(-4px)}}
-/* no heading with the word again (you've just clicked it): the box starts with how it's said, and the × sits in the corner */
-.dictb>:first-child{margin-top:0;padding-right:24px}
-.dictx{position:absolute;top:7px;right:7px;display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:none;color:var(--mute);font-size:18px;line-height:1;cursor:pointer}
-.dictx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+@keyframes dictin{from{opacity:0;transform:scale(.8)}}
+.dictgl{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.dictgl i{position:absolute;width:78%;aspect-ratio:1;border-radius:50%;filter:blur(36px);opacity:.46}
+.dictgl i:first-child{left:-26%;top:-70%;background:var(--m1);animation:dgA var(--tp,10s) ease-in-out infinite alternate}
+.dictgl i:last-child{right:-28%;bottom:-74%;background:var(--m2);animation:dgB calc(var(--tp,10s) * 1.25) ease-in-out infinite alternate}
+@keyframes dgA{to{transform:translate(46%,16%) scale(1.15)}}
+@keyframes dgB{to{transform:translate(-44%,-18%) scale(1.2)}}
+/* along the top: the word's language and how it sounds, then hear it and close (no heading with the word again: you've just tapped it) */
+.dicth{flex:none;display:flex;align-items:center;gap:8px;padding:10px 10px 0 18px;min-height:32px;font-size:12.5px;line-height:1.25}
+.dictlg{font-weight:600}
+.dictsy{flex:1;min-width:0;color:var(--dm);overflow-wrap:anywhere}
+.dictk{position:relative;flex:none;display:grid;place-items:center;width:30px;height:30px;margin:0;padding:0;border:.75px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:50%;background:none;box-shadow:none;color:var(--ink);cursor:pointer;transition:border-color .2s,color .2s,transform .12s;-webkit-tap-highlight-color:transparent}
+.dictk::after{content:"";position:absolute;inset:-7px -4px}
+.dictk svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dictk:hover,.dictk.on{border-color:color-mix(in srgb,var(--m1) 70%,var(--ink));color:color-mix(in oklab,var(--m1) 60%,var(--ink))}
+.dictk:active{transform:scale(.93)}
+.dictk[hidden]{display:none}
+.dictk.on .w1,.dictk.on .w2{animation:dkw .8s ease-in-out infinite alternate}
+.dictk.on .w2{animation-delay:.18s}
+@keyframes dkw{from{opacity:.25}}
+.dictb{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 18px 16px;scrollbar-width:none}
+.dictb::-webkit-scrollbar{display:none}
+.dict .dictpos{margin:12px 0 1px;color:color-mix(in oklab,var(--m1) 64%,var(--ink));font-size:12.5px;font-weight:500}
+.dict .dictb>:first-child,.dict .dictb>:first-child>:first-child{margin-top:0}
+/* the closest word in your language, for a word that isn't in it */
+.dicttr{width:fit-content;margin:0 0 10px;font-size:26px;font-weight:600;letter-spacing:-.015em;line-height:1.18;overflow-wrap:anywhere;background:linear-gradient(90deg,color-mix(in oklab,var(--m1) 66%,var(--ink)),color-mix(in oklab,var(--m2) 66%,var(--ink)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.dictm.lead .dictd{font-size:19px;font-weight:500;line-height:1.36;letter-spacing:-.008em;text-wrap:pretty}
+.dict .dictd.na{color:var(--dm)}
+/* the whole review in your language */
+.dictln{margin:14px 0 0;padding-top:11px;border-top:.75px solid color-mix(in srgb,var(--ink) 14%,transparent)}
+.dictln span{display:block;margin-bottom:1px;color:var(--dm);font-size:12.5px}
+.dict .dictsrc{margin-top:13px;color:var(--dm);font-size:12px}
+/* while it's looking: lines where the words will be, so the box barely moves when they come */
+.dictsk i{display:block;height:15px;margin:9px 0;border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 9%,transparent) 30%,color-mix(in srgb,var(--ink) 22%,transparent) 50%,color-mix(in srgb,var(--ink) 9%,transparent) 70%) 100% 0/300% 100%;animation:dwsweep 1.4s linear infinite}
+.dictsk i:nth-child(1){width:94%}.dictsk i:nth-child(2){width:80%}.dictsk i:nth-child(3){width:46%}
+/* the meaning arrives a word at a time, quickly */
+.dwt{display:inline-block}
+.dict.in .dwt,.dict.in .dicttr,.dict.in .dictpos,.dict.in .dictln,.dict.in .dictsrc{animation:dwin .34s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(min(var(--i,0),26) * 18ms)}
+@keyframes dwin{from{opacity:0;transform:translateY(7px)}}
+@media (prefers-reduced-motion:reduce){.dict,.dict *,.dw.on,.dictgl i{animation:none!important}}
 .dictph{margin:0;color:var(--mute);font-size:12.5px}
 .dictpos{margin:9px 0 1px;color:var(--pop);font-size:12px;font-weight:600;font-style:italic;letter-spacing:0;text-transform:none}
 .dictd{margin:0}
@@ -886,6 +960,8 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .dw2{border-radius:3px;cursor:help;transition:background .12s}
 .dw2:hover,.dw2.on{background:color-mix(in srgb,var(--pop) 22%,transparent)}
 .dict2{margin:4px 0 2px;padding:2px 0 2px 8px;border-left:2px solid color-mix(in srgb,var(--pop) 70%,transparent);font-size:12px;line-height:1.4;color:var(--mute)}
+.dict .dw2:hover,.dict .dw2.on{background:color-mix(in srgb,var(--m1) 24%,transparent)}
+.dict .dict2{margin:6px 0 4px;padding-left:10px;border-left-color:var(--m1);font-size:14px;font-weight:400;letter-spacing:0;color:var(--dm)}
 .dict2.na{font-style:italic}
 .cvf[data-ax="D1"] .cvbk{transform:rotate3d(1,1,0,180deg)}
 .cvf[data-ax="D2"] .cvbk{transform:rotate3d(1,-1,0,180deg)}
@@ -1134,16 +1210,26 @@ button.orb:hover,button.orb:focus-visible{border-color:var(--pop);color:var(--po
    piece (cropped a little when it isn't square), with thin gaps between, like grout */
 .mosw{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:center}
 .mosh{margin:0 0 10px;font-size:15px;font-weight:600;letter-spacing:.01em;line-height:1.2;text-align:center}
-.mos{--ms:232px;width:var(--ms);aspect-ratio:1;display:flex;flex-direction:column;gap:2px;border-radius:12px;overflow:hidden;background:var(--line)}
-.mrow{flex:1 1 0;min-height:0;display:flex;gap:2px}
-.mt{position:relative;flex:1 1 0;min-width:0;padding:0;border:0;overflow:hidden;cursor:pointer;color:#fff}
-.mt img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s cubic-bezier(.2,.8,.3,1)}
+/* each tile is the artwork, whole and square, with its review underneath on a strip of the artwork's own colours (blurred and darkened,
+   so the words always read). Words grow with the tile, from 11px on the smallest up to 21px; a long word (--l: how wide it is, in ems) shrinks a
+   little to stay in one piece */
+.mos{--ms:340px;width:var(--ms);max-width:100%;display:flex;flex-direction:column;gap:2px;border-radius:14px;overflow:hidden;background:var(--line)}
+.mrow{display:flex;gap:2px}
+.mt{position:relative;isolation:isolate;display:flex;flex-direction:column;flex:1 1 0;min-width:0;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:linear-gradient(135deg,var(--g1),var(--g2));container-type:inline-size;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent}
+.mta{flex:none;display:block;width:100%;aspect-ratio:1;overflow:hidden}
+.mta img{display:block;width:100%;height:100%;object-fit:cover;transition:filter .3s}
 .mt .mi{display:grid;place-items:center;width:100%;height:100%;font-weight:600;font-size:20px}
-.mt:hover img,.mt:focus-visible img{filter:brightness(1.06)}
+.mbg{position:absolute;z-index:-2;left:-15%;bottom:-15%;width:130%;height:75%;object-fit:cover;filter:blur(14px) saturate(1.35);pointer-events:none}
+.mt::before{content:"";position:absolute;z-index:-1;inset:0;background:rgba(11,10,15,.56)}
+.mtx{flex:1;display:flex;align-items:center;justify-content:center;padding:clamp(6px,5cqw,15px) clamp(3px,3.6cqw,18px) clamp(7px,5.5cqw,16px);font-family:"Montserrat",system-ui,sans-serif;font-weight:600;font-size:max(9px,min(clamp(11px,calc(5.5px + 6.5cqw),21px),calc((100cqw - 6px) / var(--l,1))));line-height:1.22;letter-spacing:-.02em;text-align:center}
+.mtx span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}
+.mtx.na{font-weight:400;opacity:.82}
+.mt:hover img,.mt:focus-visible .mta img{filter:brightness(1.06)}
+.mt:hover .mbg{filter:blur(14px) saturate(1.35)}
 .mt:focus-visible{outline:2px solid var(--pop);outline-offset:-2px}
 .mos.empty{display:grid;place-items:center;aspect-ratio:auto;padding:18px;background:none;border:1.5px dashed var(--line);text-align:center}
 .mos.empty p{margin:0;font-size:13px;line-height:1.45;color:var(--mute)}
-@media (max-width:840px){.mosw{flex:0 0 100%;margin:6px 0 0}.mos{--ms:min(300px,100%)}}
+@media (max-width:840px){.mosw{flex:0 0 100%;margin:6px 0 0}.mos{--ms:min(440px,100%)}}
 /* the profile box, compact: the name top left, the picture (and your apps round it) top right with the follow and message buttons
    under it, and the stats in two columns under the name, beside the picture. A smaller mosaic beside it all */
 .prof.ig{gap:22px;padding:16px 20px;align-items:center}
@@ -1162,8 +1248,8 @@ button.orb:hover,button.orb:focus-visible{border-color:var(--pop);color:var(--po
 .prof.ig .ige{margin:0;font-size:13px}
 .prof.ig .mosw{margin-left:auto}
 .prof.ig .mosh{margin-bottom:8px;font-size:14px}
-.prof.ig .mos{--ms:224px}
-@media (max-width:840px){.prof.ig .pmain{flex:1 1 100%}.prof.ig .mos{--ms:min(280px,100%)}}
+.prof.ig .mos{--ms:330px}.prof.ig .mos.empty{--ms:224px}
+@media (max-width:840px){.prof.ig .pmain{flex:1 1 100%}.prof.ig .mos{--ms:min(440px,100%)}.prof.ig .mos.empty{--ms:min(280px,100%)}}
 @media (max-width:520px){.prof.ig{padding:14px}.prof.ig .pmain .pnm{font-size:21px}.prof.ig .pmain .igm{gap:8px 16px}
 .prof.ig .igs.igv b{font-size:16px}.prof.ig .igv>li,.prof.ig .igv>li>span,.prof.ig .igv .fdd,.prof.ig .igv .fddb>span{font-size:13px}}
 /* ---- profile box (pv2) ---- */
@@ -2142,8 +2228,6 @@ header.top #add.skb{width:36px;height:36px}
 .facts dd{min-width:0;overflow-wrap:anywhere}
 .sbox .facts>div{padding:9px 0}
 /* mosaics: a tiled review's writer in the tile's corner; the lock on someone else's before the reveal; the note under yours */
-.mtav{position:absolute;left:5px;bottom:5px;display:grid;line-height:0;border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 2px 6px rgba(0,0,0,.45)}
-.mtav .av{width:20px;height:20px}
 .mos.empty.mlock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:1;color:var(--mute)}
 /* someone else's mosaic before the full moon: tonight's moon, its phase and the full moon's date, then why it's hidden */
 .mlock .mmoon{flex:none}.mlock b{color:var(--ink);font-weight:600}.mlock p{max-width:30ch}
@@ -2164,12 +2248,13 @@ header.top #add.skb{width:36px;height:36px}
 .mtdf{display:flex;justify-content:flex-end;gap:8px}
 /* the reveal page: a card for each person, their mosaic filling it */
 .mospl{margin:-6px 0 16px}
-.mosg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.mosg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start;gap:16px}
 .mosc{padding:14px;display:flex;flex-direction:column;gap:12px}
 .moscH{display:flex;align-items:center;gap:10px;min-width:0}
 .moscH>div{display:flex;flex-direction:column;min-width:0}
 .moscH .ulink{font-weight:600;font-size:15px;text-align:left}
 .mosc .mos{--ms:100%}
+.mosg .mosc{content-visibility:auto;contain-intrinsic-size:auto 460px}
 /* a song's rating graph sits level with the rating beside it: from the top of the number down to the foot of the buttons, so it no
    longer pushes the row taller (no gap above it, none under the buttons); on phones it stays below, as before */
 @media (min-width:521px){.srh2{align-items:stretch}.rdist{align-self:stretch;margin:0 6px 0 0}.rdc{flex:1 1 40px;min-height:0;height:auto;aspect-ratio:auto}}
@@ -2592,17 +2677,20 @@ function mimg(t,px){return t.art&&okArt(t.art)?'<img src="'+esc(t.art.replace(/\
 /* how this month's tiles share the square: about as many rows as the square root of the count, the rows with fewer (bigger) tiles
    first. 1 → one; 2 → side by side; 3 → one over two; 4 → 2×2; 5 → 2 over 3 … 16 → 4×4 */
 function mosRows(n){if(!n)return [];var r=Math.max(1,Math.round(Math.sqrt(n))),b=Math.floor(n/r),x=n-b*r,o=[];for(var i=0;i<r;i++)o.push(b+(i>=r-x?1:0));return o}
-/* one mosaic's grid; a tiled review shows its writer's picture in the tile's corner */
-function mosGridHTML(n,t,lab){var N=t.length,rows=mosRows(N),px=N<=2?600:N<=6?300:200,k=0,h='<div class="mos" role="list" aria-label="'+esc(lab)+'">';
-rows.forEach(function(c){h+='<div class="mrow">';for(var j=0;j<c;j++,k++){var it=t[k],hu=hue(it.title+it.artist),rv=it.rid?revOf(it.rid):null,by=rv?esc(rv.user)+'’s review':'';
-h+='<button type="button" class="mt'+(rv?' mtr':'')+'" role="listitem" data-mo="'+k+'" data-mu="'+esc(n)+'" style="background:linear-gradient(135deg,hsl('+hu+',70%,50%),hsl('+((hu+60)%360)+',75%,38%))" title="'+esc(it.title)+' · '+esc(it.artist)+(rv?' · '+by:'')+'" aria-label="'+esc(it.title)+' by '+esc(it.artist)+(rv?', '+by:'')+'">'+mimg(it,px)+(rv?'<span class="mtav" aria-hidden="true">'+avatar(acct(rv.user),"xs")+'</span>':'')+'</button>'}h+='</div>'});
+/* about how wide a word is in the site's lettering, in ems (languages without spaces can break anywhere, so they never need shrinking) */
+function wordEm(w){if(NOSP.test(w))return 1;var n=0;Array.from(w).forEach(function(c){n+=/[iljI'’.,!:;]/.test(c)?.3:/[tfr]/.test(c)?.41:/[sczJ]/.test(c)?.54:/[mwMW]/.test(c)?1.03:/[A-ZÀ-Þ]/.test(c)?.76:.645});return Math.max(1,n)}
+/* one mosaic's grid: every tile is the artwork with the review under it (a tile from before reviews could be tiled has its song's name) */
+function mosGridHTML(n,t,lab){var N=t.length,rows=mosRows(N),px=N<=2?600:N<=6?400:300,k=0,h='<div class="mos" role="list" aria-label="'+esc(lab)+'">';
+rows.forEach(function(c){h+='<div class="mrow">';for(var j=0;j<c;j++,k++){var it=t[k],hu=hue(it.title+it.artist),rv=it.rid?revOf(it.rid):null,tx=rv&&rv.text?rv.text:"",ll=Math.max.apply(null,String(tx||it.title).split(/[\s-]+/).map(wordEm)).toFixed(2),nm=esc(it.title)+' by '+esc(it.artist),by=rv?esc(rv.user)+'’s review':'';
+h+='<button type="button" class="mt" role="listitem" data-mo="'+k+'" data-mu="'+esc(n)+'" style="--g1:hsl('+hu+',70%,50%);--g2:hsl('+((hu+60)%360)+',75%,38%)" title="'+esc(it.title)+' · '+esc(it.artist)+(rv?' · '+by:'')+'" aria-label="'+(tx?'“'+esc(tx)+'”: ':'')+(rv?by+' of ':'')+nm+'"><span class="mta">'+mimg(it,px)+'</span>'+
+(it.art&&okArt(it.art)?'<img class="mbg" src="'+esc(it.art.replace(/\/\d+x\d+bb\./,"/100x100bb."))+'" alt="" loading="lazy" draggable="false">':'')+'<span class="mtx'+(tx?'':' na')+'" style="--l:'+ll+'"><span>'+esc(tx||it.title)+'</span></span></button>'}h+='</div>'});
 return h+'</div>'}
 var LOCKI='<svg class="mlk" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
 function mosaicHTML(n,own){if(!S.mosOK)return "";var t=mosOf(n).slice(0,MOSN),N=t.length,mn=monthName(),open=mosOpen(),rt=esc(mosRevealTxt());
 var h='<div class="mosw"><h3 class="mosh">'+esc(mn)+'’s mosaic'+(own&&N?'<button type="button" class="skb mosee" data-mosprev="1" aria-label="Preview your mosaic the way everyone will see it" title="Preview it">'+EYEI+'</button>':'')+'</h3>';
 if(!own&&!open){var ph=moonAge(),pn=moonName(ph),mo=mosRevealMoon();if(pn==="Full moon")pn="Almost full";
 return h+'<div class="mos empty mlock">'+moonSVG(ph,40)+'<p><b>'+pn+' · '+(mo?'full moon on '+rt:'no full moon this month')+'</b><br>'+(mo?'Mosaics are hidden until the full moon, when they’re public to everyone.':'Mosaics are hidden until the full moon, but with none this month they go public on '+rt+'.')+'</p></div></div>'}
-if(!N)h+='<div class="mos empty"><p>'+(own?'Tile the songs, albums and reviews you love this month and they’ll build your mosaic here.':'Nothing tiled this month.')+'</p></div>';
+if(!N)h+='<div class="mos empty"><p>'+(own?'Tile the reviews you love this month and they’ll build your mosaic here.':'Nothing tiled this month.')+'</p></div>';
 else h+=mosGridHTML(n,t,(own?'Your':n+'’s')+' '+mn+' mosaic');
 if(own&&!open)h+='<p class="mosn">Only you can see this until '+esc(mosUntilTxt())+', when everyone’s go public</p>';
 else if(open)h+='<button type="button" class="linkbtn mosall" data-tab="mosaics">See everyone’s</button>';
@@ -3164,7 +3252,7 @@ w.style.gridTemplateColumns="repeat("+cols+",1fr)";w.style.gridTemplateRows="rep
 setTimeout(function(){if(w.parentNode)w.parentNode.removeChild(w)},maxD+900);
 document.body.appendChild(w)
 }catch(e){}}
-function authView(){
+function authView(){document.documentElement.classList.remove("logon");
 document.documentElement.classList.remove("pwa","hdc","kbo");
 var mode="in",sel=[];
 function draw(){
@@ -3755,29 +3843,50 @@ function mv(ev){if(ev.pointerId!==id)return;if(!moved&&Math.abs(ev.clientX-x0)<4
 function up(ev){if(ev.pointerId!==id)return;document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);if(moved){box._nc=Date.now();onEnd(row)}}
 document.addEventListener("pointermove",mv,{passive:false});document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up)});
 box.addEventListener("click",function(e){if(box._nc&&Date.now()-box._nc<500&&e.target.closest&&e.target.closest(sel)){e.stopPropagation();e.preventDefault();box._nc=0}},true)}
-/* ---------- the dictionary: in a review, the word under the pointer lights up; click it and a small box opens beside it with what it
-   means (from the Free Dictionary API, which uses Wiktionary). The box floats over the page without moving anything, and goes when
-   you click elsewhere, press Escape or scroll. Words are only split out of a review the first time the pointer passes over it.
-   Phones skip this (no hover there): a long press on a word already offers the phone's own Look Up ---------- */
-var DICT={c:{}},DSEL=".rtx,.lsq",DWORD=/[\p{L}\p{M}][\p{L}\p{M}'’-]*/gu;
+/* ---------- the dictionary: in a review, the word under the pointer lights up; click it and a box opens beside it with what it means,
+   whatever language it's in, in the reader's own language (READ: what their phone or browser is set to). The review goes along with
+   the word, so one that's spelled the same in two languages is read in the right one. For a word that isn't in the reader's language
+   the box also says which language it is, how it sounds (and can say it aloud), the closest word in theirs, and what the whole review
+   says. The box floats over the page without moving anything, and goes when you click elsewhere, press Escape or scroll. Words are
+   only split out of a review the first time the pointer passes over it. Phones skip this in the browser (no hover there): a long press
+   on a word already offers the phone's own Look Up. The home-screen app has it on a tap ---------- */
+var DICT={c:{}},DSEL=".rtx,.lsq",DWORD=/[\p{L}\p{M}][\p{L}\p{M}'’\u200c\u200d-]*/gu,
+READ=(function(){var m=/^[a-z]{2,3}/.exec(String(navigator.language||"en").toLowerCase());return m?m[0]:"en"})(),
+/* languages written without spaces: their words are found with the browser's own word finder */
+NOSP=/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u,
+/* the feeling a word carries: its two colours, and how fast they drift */
+MOODS={joy:["#ffb43a","#ff6f61",6],love:["#ff4f7b","#ff9a8b",9],calm:["#2fc6b0","#5a9dff",15],longing:["#8b6cff","#e58ac8",13],sadness:["#4b7bff","#6fb7d6",15],anger:["#ff4433","#ff9130",5],fear:["#7a3fe0","#2b8f6a",7],wonder:["#c05cff","#3fd0f5",9],energy:["#ff4fa3","#ffb43a",5],neutral:["#ff63ad","#8b6cff",10]};
+/* a text split into words and what's between them: [text, is it a word?] */
+function wordBits(s){var o=[],last=0,m;s=String(s||"");DWORD.lastIndex=0;while((m=DWORD.exec(s))){if(m.index>last)o.push([s.slice(last,m.index),0]);last=m.index+m[0].length;
+if(NOSP.test(m[0])&&window.Intl&&Intl.Segmenter)try{Array.from(new Intl.Segmenter(undefined,{granularity:"word"}).segment(m[0])).forEach(function(x){o.push([x.segment,x.isWordLike===false?0:1])});continue}catch(e){}
+o.push([m[0],1])}if(last<s.length)o.push([s.slice(last),0]);return o}
+/* a language's name, in the reader's language */
+function dictLang(code,nm){if(code)try{var n=new Intl.DisplayNames([READ],{type:"language"}).of(code);if(n&&n!==code)return n.charAt(0).toUpperCase()+n.slice(1)}catch(e){}return nm||""}
 function dictOK(){return matchMedia("(hover:hover) and (pointer:fine)").matches||pwaOn()}
 function dictWrap(el){if(el._dw)return;el._dw=1;var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),ns=[],n;while((n=tw.nextNode()))ns.push(n);
-ns.forEach(function(t){var s=t.nodeValue,f=document.createDocumentFragment(),last=0,m;DWORD.lastIndex=0;if(!/\p{L}/u.test(s))return;
-while((m=DWORD.exec(s))){if(m.index>last)f.appendChild(document.createTextNode(s.slice(last,m.index)));var w=document.createElement("span");w.className="dw";w.textContent=m[0];f.appendChild(w);last=m.index+m[0].length}
-if(last<s.length)f.appendChild(document.createTextNode(s.slice(last)));t.parentNode.replaceChild(f,t)})}
-function dictClose(){clearTimeout(DICT.t);if(DICT.el){DICT.el.remove();DICT.el=null}if(DICT.w){DICT.w.classList.remove("on","fade");DICT.w=null}}
+ns.forEach(function(t){var s=t.nodeValue,f=document.createDocumentFragment();if(!/\p{L}/u.test(s))return;
+wordBits(s).forEach(function(x){if(!x[1]){f.appendChild(document.createTextNode(x[0]));return}var w=document.createElement("span");w.className="dw";w.textContent=x[0];f.appendChild(w)});t.parentNode.replaceChild(f,t)})}
+function dictClose(){clearTimeout(DICT.t);dictHush();if(DICT.el){DICT.el.remove();DICT.el=null}if(DICT.w){DICT.w.classList.remove("on","ok","fade","say");["--m1","--m2","--wc"].forEach(function(v){DICT.w.style.removeProperty(v)});DICT.w=null}}
 /* the moment the pointer leaves the word and its box, the box fades out over 0.7s; coming back before it is gone brings it straight back */
 function dictFade(){var b=DICT.el;if(!b||b.classList.contains("fade"))return;b.classList.add("fade");if(DICT.w)DICT.w.classList.add("fade");DICT.t=setTimeout(dictClose,700)}
 function dictKeep(){var b=DICT.el;if(!b||!b.classList.contains("fade"))return;clearTimeout(DICT.t);b.classList.remove("fade");if(DICT.w)DICT.w.classList.remove("fade")}
 /* inside = on the word, on the box, or in the small gap between them (so crossing from one to the other doesn't count as leaving) */
 function dictOver(x,y){var a=DICT.w.getBoundingClientRect(),c=DICT.el.getBoundingClientRect();
 return (x>=a.left-2&&x<=a.right+2&&y>=a.top-2&&y<=a.bottom+2)||(x>=c.left&&x<=c.right&&y>=c.top&&y<=c.bottom)||(x>=a.left-16&&x<=a.right+16&&y>=Math.min(a.bottom,c.bottom)&&y<=Math.max(a.top,c.top))}
-function dictPlace(b,w){var r=w.getBoundingClientRect(),bw=b.offsetWidth,bh=b.offsetHeight,x=Math.max(8,Math.min(r.left+r.width/2-bw/2,innerWidth-bw-8)),y=r.bottom+8,lim=innerHeight-8-(pwaOn()?pgPbh():0);
-if(y+bh>lim)y=Math.max(8,r.top-bh-8);b.style.left=Math.round(x)+"px";b.style.top=Math.round(y)+"px"}
+/* beside the word: under its review, or over it where there's more room (decided once, so it never jumps across), so the word and
+   the rest of the review stay in view */
+function dictPlace(b,w){var r=w.getBoundingClientRect(),q=(w.closest(DSEL)||w).getBoundingClientRect(),tp=Math.max(q.top,r.top-96),bt=Math.min(q.bottom,r.bottom+96),bw=b.offsetWidth,x=Math.max(12,Math.min(r.left+r.width/2-bw/2,innerWidth-bw-12)),up=tp-18,
+dn=innerHeight-bt-18-(pwaOn()&&!document.documentElement.classList.contains("kbo")?pgPbh():0);
+if(b._up==null)b._up=dn<250&&up>dn;b.style.maxHeight=Math.round(Math.max(150,Math.min(400,b._up?up:dn)))+"px";
+b.style.setProperty("--ox",Math.round(r.left+r.width/2-x)+"px");b.style.setProperty("--oy",b._up?"100%":"0%");
+var y=Math.round(b._up?tp-6-b.offsetHeight:bt+6);x=Math.round(x);
+/* inside an open window (a tiled review): placed from wherever that window measures from */
+if(b.parentNode!==document.body){b.style.left=b.style.top="0px";var a=b.style.animation;b.style.animation="none";var o=b.getBoundingClientRect();b.style.animation=a;x-=Math.round(o.left);y-=Math.round(o.top)}
+b.style.left=x+"px";b.style.top=y+"px"}
 /* a definition, tidied: the dictionary sometimes cuts one off mid-clause ("of or relating to nomads, whether") */
-function dictClean(d){d=String(d||"").replace(/\s+/g," ").trim().replace(/[,;:]?\s*\b(?:whether|or|and|but|such as|especially|including|for example|as)\s*$/i,"");return d&&!/[.!?)”"…]$/.test(d)?d+".":d}
+function dictClean(d){d=String(d||"").replace(/\s+/g," ").trim().replace(/[,;:]?\s*\b(?:whether|or|and|but|such as|especially|including|for example|as)\s*$/i,"");return d&&!/[.!?)”"…。！？।]$/.test(d)&&!NOSP.test(d.slice(-1))?d+".":d}
 /* the words of a definition, each one clickable for a short meaning of its own (dict2) */
-function dw2(t){var o="",last=0,m;t=String(t||"");DWORD.lastIndex=0;while((m=DWORD.exec(t))){o+=esc(t.slice(last,m.index))+'<span class="dw2">'+esc(m[0])+'</span>';last=m.index+m[0].length}return o+esc(t.slice(last))}
+function dw2(t){return wordBits(t).map(function(x){return x[1]?'<span class="dw2">'+esc(x[0])+'</span>':esc(x[0])}).join("")}
 function dictTries(word){var tries=[word],m;if((m=/^(.{3,}?)(?:'s|’s|es|s|ed|d|ing|ly)$/.exec(word)))tries.push(m[1]);if(/ies$/.test(word))tries.push(word.slice(0,-3)+"y");return tries}
 /* names the dictionary doesn't have (places, people, bands): Wikipedia's one-line description, e.g. Detroit → "City in Michigan, United States" */
 function wikiShort(t){t=String(t||"").trim().replace(/^[-'’]+|[-'’]+$/g,"");if(t.length<2)return Promise.resolve(null);t=t.charAt(0).toUpperCase()+t.slice(1);DICT.wk=DICT.wk||{};
@@ -3819,13 +3928,14 @@ ok.push({p:x.p,t:t,ex:x.ex,o:o,circ:(!!stem&&t.toLowerCase().indexOf(stem)>-1)||
 ok.sort(function(a,b){return b.s-a.s||a.o-b.o});return ok.filter(function(x){return !x.circ})}
 /* the plainest k meanings, one per part of speech (technical ones only if there's nothing else) */
 function dPick(c,k,w){var r=dRank(c,1,w);if(!r.length)r=dRank(c,0,w);var out=[],seen={};r.forEach(function(x){if(out.length<k&&!seen[x.p]){seen[x.p]=1;out.push(x)}});return out}
-/* meanings the way Google gives them: Mosaic's server (/api/define, see worker.js) has an AI model write them in plain everyday English
-   from what the dictionaries say ([{p,t,ex}], the most common first). Null when it can't (a name, a typo, no server, too slow); the
-   dictionaries' own meanings are used then */
-function aiDefine(w){DICT.ai=DICT.ai||{};if(DICT.ai[w])return DICT.ai[w];var to=new Promise(function(r){setTimeout(function(){r(null)},10000)});
-return DICT.ai[w]=Promise.race([fetch("/api/define?w="+encodeURIComponent(w)+"&v=2").then(function(r){return r.ok?r.json():null}).then(function(j){
+/* meanings the way Google gives them, for a word in any language: Mosaic's server (/api/define, see worker.js) has an AI model write
+   them in the reader's plain everyday language from what the dictionaries say ([{p,t,ex}], the most fitting first, with the word's
+   language, sound, closest word, whole review and mood alongside). c: the review it's in. Null when it can't (a name, a typo, no
+   server, too slow); the English dictionaries' own meanings are used then */
+function aiDefine(w,c){DICT.ai=DICT.ai||{};c=String(c||"").replace(/\s+/g," ").trim().slice(0,160);var k=w+"|"+c.toLowerCase();if(DICT.ai[k])return DICT.ai[k];var to=new Promise(function(r){setTimeout(function(){r(null)},10000)});
+return DICT.ai[k]=Promise.race([fetch("/api/define?w="+encodeURIComponent(w)+(c?"&c="+encodeURIComponent(c):"")+"&to="+READ+"&v=3").then(function(r){return r.ok?r.json():null}).then(function(j){
 var s=(j&&Array.isArray(j.senses)?j.senses:[]).filter(function(x){return x&&x.def&&!wCirc(w,x.def)}).map(function(x){var d=String(x.def).trim();return {p:String(x.pos||""),t:dictClean(d.charAt(0).toUpperCase()+d.slice(1)),ex:String(x.ex||"").trim()}});
-return s.length?s:null},function(){return null}),to]).then(function(s){if(!s)delete DICT.ai[w];return s})}
+if(!s.length)return null;["code","lang","say","tr","line","mood"].forEach(function(q){s[q]=String(j[q]||"")});return s},function(){return null}),to]).then(function(s){if(!s)delete DICT.ai[k];return s})}
 /* WordNet's meanings for a word (Datamuse works out the base word itself: coasting → coast), or null */
 function dmFetch(w){DICT.dm=DICT.dm||{};return DICT.dm[w]||(DICT.dm[w]=fetch("https://api.datamuse.com/words?sp="+encodeURIComponent(w)+"&md=d&max=1").then(function(r){return r.ok?r.json():null}).then(function(a){
 var x=Array.isArray(a)&&a[0];return x&&String(x.word||"").toLowerCase()===w&&Array.isArray(x.defs)&&x.defs.length?x.defs:null},function(){delete DICT.dm[w];return null}))}
@@ -3837,9 +3947,16 @@ function dict2(b,w,x){var word=x.textContent.toLowerCase().replace(/^[-'’]+|[-
 if(old)old.remove();[].forEach.call(b.querySelectorAll(".dw2.on"),function(y){y.classList.remove("on")});if(was||!word||!p){dictPlace(b,w);return}
 var d=document.createElement("p");d.className="dict2";d.textContent="…";p.parentNode.insertBefore(d,p.nextSibling);x.classList.add("on");dictPlace(b,w);
 dictShort(word,x.textContent).then(function(t){if(!d.isConnected)return;d.textContent=t||"No short meaning found.";d.classList.toggle("na",!t);dictPlace(b,w)})}
-function dictHTML(j,word,ps){var e=j&&j[0]||{},ph=(e.phonetic||((e.phonetics||[]).filter(function(p){return p.text})[0]||{}).text||""),h=ph?'<p class="dictph">'+esc(ph)+'</p>':'';
-ps.forEach(function(x){h+=(x.p?'<p class="dictpos">'+esc(x.p)+'</p>':'')+'<p class="dictd">'+dw2(x.t)+'</p>'});
+function dictHTML(j,word,ps){var e=j&&j[0]||{},h=ps.tr?'<p class="dicttr">'+esc(ps.tr)+'</p>':'';
+ps.forEach(function(x,i){h+='<div class="dictm'+(i||ps.tr?'':' lead')+'">'+(x.p?'<p class="dictpos">'+esc(x.p)+'</p>':'')+'<p class="dictd">'+dw2(x.t)+'</p></div>'});
+if(ps.line)h+='<p class="dictln"><span>In full</span>'+esc(ps.line)+'</p>';
 return h+'<a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(e.word||word)+'" target="_blank" rel="noopener">More on Wiktionary ↗</a>'}
+/* the word said aloud in its own language, by the phone or computer (the button only shows if it has a voice for it) */
+function dictVoice(code){if(!("speechSynthesis" in window)||!window.SpeechSynthesisUtterance||!code)return "";var l=[];try{l=speechSynthesis.getVoices()}catch(e){}
+if(code===READ)return navigator.language||code;var v=l.filter(function(x){return String(x.lang).toLowerCase().split(/[-_]/)[0]===code})[0];return v?String(v.lang).replace("_","-"):l.length?"":code}
+function dictHush(){try{if(DICT.sp){DICT.sp=null;speechSynthesis.cancel()}}catch(e){}}
+function dictSay(b,w,lang){var k=b.querySelector(".dictsp"),off=function(){k.classList.remove("on");w.classList.remove("say");DICT.sp=null};if(DICT.sp){dictHush();off();return}
+try{var u=new SpeechSynthesisUtterance(w.textContent);u.lang=lang;u.rate=.82;u.onend=u.onerror=function(){if(DICT.sp===u)off()};speechSynthesis.cancel();DICT.sp=u;k.classList.add("on");w.classList.add("say");speechSynthesis.speak(u)}catch(e){off()}}
 /* one word, exactly as given: its entries, or null if the dictionary doesn't have it (asked once per word) */
 function dictFetch(w){DICT.j=DICT.j||{};return DICT.j[w]||(DICT.j[w]=fetch("https://api.dictionaryapi.dev/api/v2/entries/en/"+encodeURIComponent(w)).then(function(r){if(r.status===404)return null;if(!r.ok)throw 0;return r.json()}).then(function(j){return Array.isArray(j)&&j.length?j:null},function(e){delete DICT.j[w];throw e}))}
 /* the word it's built on (nomadic → nomad, glamorous → glamour, happiness → happy, movement → move): first a word in its definition
@@ -3854,24 +3971,38 @@ if(!t)return;if(/ies$/.test(t))add(t.slice(0,-3)+"y",1);else if(/[^s]s$/.test(t)
 var a=x.split(":");if(word.length>a[0].length+3&&word.slice(-a[0].length)===a[0])add(word.slice(0,-a[0].length)+a[1],0)});return out.slice(0,3)}
 function dictRootHTML(j,w){var e=j[0],x=dPick(dCands(j,null),1,w)[0];if(!x)return "";
 return '<p class="dictrh">From <b>'+esc(e.word||w)+'</b></p>'+(x.p?'<p class="dictpos">'+esc(x.p)+'</p>':'')+'<p class="dictd">'+dw2(x.t)+'</p>'}
-function dictLook(word,orig){if(DICT.c[word])return Promise.resolve(DICT.c[word]);DICT.rp=DICT.rp||{};
-/* try the word as written, then without a common ending (songs → song, played → play, slowly → slow) */
-var tries=dictTries(word),go=function(i){if(i>=tries.length)return Promise.resolve(null);return dictFetch(tries[i]).then(function(j){return j||go(i+1)})};
-var bad=0;return Promise.all([go(0).catch(function(){bad=1;return null}),dmFetch(word),aiDefine(word)]).then(function(r){var j=r[0],ps=r[2]||dPick(dCands(j,r[1]),3,word);
-if(ps.length)return {j:j,ps:ps,ai:!!r[2]};if(bad)throw 0;var dw=!!(j||r[1]);return wikiShort(orig||word).then(function(wk){return {wk:wk&&!(dw&&wCirc(word,wk.d))?wk:null}})}).then(function(o){var j=o.j,wk=o.wk;
-var h=o.ps?dictHTML(j,word,o.ps):wk?'<p class="dictd">'+dw2(wk.d)+'</p>'+(wk.u?'<a class="dictsrc" href="'+esc(wk.u)+'" target="_blank" rel="noopener">More on Wikipedia ↗</a>':''):'<p class="dictd na">No definition found.</p><a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(word)+'" target="_blank" rel="noopener">Search Wiktionary ↗</a>';DICT.c[word]=h;
+/* everything about a word: {h: the box's insides, m: its language, sound and mood, root: the word it's built on, once found} */
+function dictLook(word,orig,c){var key=word+"|"+c.toLowerCase();if(DICT.c[key])return Promise.resolve(DICT.c[key]);
+/* the English dictionaries try the word as written, then without a common ending (songs → song, played → play, slowly → slow) */
+var en=/^[a-z'’-]+$/.test(word),tries=en?dictTries(word):[],go=function(i){if(i>=tries.length)return Promise.resolve(null);return dictFetch(tries[i]).then(function(j){return j||go(i+1)})};
+var bad=0;return Promise.all([go(0).catch(function(){bad=1;return null}),en?dmFetch(word):null,aiDefine(word,c)]).then(function(r){var ai=r[2],j=ai&&ai.code&&ai.code!=="en"?null:r[0],ps=ai||dPick(dCands(j,r[1]),3,word);
+if(ps.length)return {j:j,ps:ps,ai:!!ai};if(bad)throw 0;var dw=!!(j||r[1]);return wikiShort(orig||word).then(function(wk){return {wk:wk&&!(dw&&wCirc(word,wk.d))?wk:null}})}).then(function(o){var j=o.j,wk=o.wk,ps=o.ps||[],e=j&&j[0]||{},
+code=ps.code||(o.ps?"en":""),m={code:code,lang:code?dictLang(code,ps.lang):"",say:ps.say||(code==="en"?e.phonetic||((e.phonetics||[]).filter(function(p){return p.text})[0]||{}).text||"":""),mood:MOODS[ps.mood]?ps.mood:"neutral"},
+h=ps.length?dictHTML(j,word,ps):wk?'<div class="dictm lead"><p class="dictd">'+dw2(wk.d)+'</p></div>'+(wk.u?'<a class="dictsrc" href="'+esc(wk.u)+'" target="_blank" rel="noopener">More on Wikipedia ↗</a>':''):'<p class="dictd na">No meaning found for this one.</p><a class="dictsrc" href="https://en.wiktionary.org/wiki/'+encodeURIComponent(word)+'" target="_blank" rel="noopener">Search Wiktionary ↗</a>',R={h:h,m:m};
 /* ...and, if it's built on another word, what that one means, shown under it once found (not needed when the meaning was written
    for this word) */
-if(j&&j.length&&!o.ai){var rs=dictRoots(String(j[0].word||word).toLowerCase(),j),tr=function(i){if(i>=rs.length)return Promise.resolve("");return dictFetch(rs[i]).then(function(rj){return rj?dictRootHTML(rj,rs[i]):tr(i+1)},function(){return ""})};DICT.rp[word]=tr(0)}
-return h},
-function(){return '<p class="dictd na">Couldn’t look that up just now.</p>'})}
-function dictOpen(w){var word=w.textContent.toLowerCase().replace(/^[-'’]+|[-'’]+$/g,"");if(!word)return;if(DICT.w===w){dictClose();return}dictClose();
+if(j&&j.length&&!o.ai){var rs=dictRoots(String(j[0].word||word).toLowerCase(),j),tr=function(i){if(i>=rs.length)return Promise.resolve("");return dictFetch(rs[i]).then(function(rj){return rj?dictRootHTML(rj,rs[i]):tr(i+1)},function(){return ""})};R.root=tr(0)}
+return DICT.c[key]=R},
+function(){return {h:'<p class="dictd na">Couldn’t look that up just now. Try again in a moment.</p>',m:{mood:"neutral"}}})}
+/* the meaning, ready to arrive word by word: each one (with any punctuation after it) in a piece of its own, numbered in order */
+function dictLive(bd){var i=0;[].forEach.call(bd.querySelectorAll(".dictd"),function(p){[].slice.call(p.childNodes).forEach(function(n){var pv=n.previousSibling,m;
+if(n.nodeType===3){m=/^(\S+)([\s\S]*)$/.exec(n.nodeValue);if(m&&pv&&pv.className==="dwt"){pv.appendChild(document.createTextNode(m[1]));n.nodeValue=m[2]}return}
+var t=document.createElement("span");t.className="dwt";p.insertBefore(t,n);t.appendChild(n)})});
+[].forEach.call(bd.querySelectorAll(".dicttr,.dictpos,.dwt,.dictln,.dictsrc"),function(x){x.style.setProperty("--i",i++)})}
+var DSPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8h3.4L12 18.2V5.8L7.4 9.6z"/><path class="w1" d="M15.2 9.4a3.8 3.8 0 0 1 0 5.2"/><path class="w2" d="M17.9 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>',DCRS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+function dictMood(m,els){var c=MOODS[m]||MOODS.neutral;els.forEach(function(x){x.style.setProperty("--m1",c[0]);x.style.setProperty("--m2",c[1]);x.style.setProperty("--tp",c[2]+"s")})}
+function dictOpen(w){var word=w.textContent.toLowerCase().replace(/^[-'’]+|[-'’]+$/g,""),rv=w.closest(DSEL),c=rv?rv.textContent.replace(/^[“"\s]+|[”"\s]+$/g,""):"";if(!word)return;if(DICT.w===w){dictClose();return}dictClose();
 var b=document.createElement("div");b.className="dict";b.setAttribute("role","dialog");b.setAttribute("aria-label","What “"+word+"” means");
-b.innerHTML='<button type="button" class="dictx" aria-label="Close">×</button><div class="dictb"><p class="dictd na">Looking it up…</p></div>';
-document.body.appendChild(b);DICT.el=b;DICT.w=w;w.classList.add("on");dictPlace(b,w);b.querySelector(".dictx").onclick=dictClose;
+b.innerHTML='<span class="dictgl" aria-hidden="true"><i></i><i></i></span><div class="dicth"><b class="dictlg"></b><span class="dictsy" aria-live="polite">Looking it up</span><button type="button" class="dictk dictsp" aria-label="Hear it" title="Hear it" hidden>'+DSPK+'</button><button type="button" class="dictk dictx" aria-label="Close">'+DCRS+'</button></div><div class="dictb"><div class="dictsk" aria-hidden="true"><i></i><i></i><i></i></div></div>';
+w.style.setProperty("--wc",getComputedStyle(w).color);(w.closest("dialog[open]")||document.body).appendChild(b);DICT.el=b;DICT.w=w;w.classList.add("on");dictPlace(b,w);b.querySelector(".dictx").onclick=dictClose;
 b.addEventListener("click",function(e){var x=e.target.closest&&e.target.closest(".dw2");if(x)dict2(b,w,x)});
-dictLook(word,w.textContent).then(function(h){if(DICT.el!==b)return;var bd=b.querySelector(".dictb");bd.innerHTML=h;dictPlace(b,w);
-var rp=DICT.rp&&DICT.rp[word];if(rp)rp.then(function(rh){if(DICT.el!==b||!rh)return;var d=document.createElement("div"),src=bd.querySelector(".dictsrc");d.className="dictroot";d.innerHTML=rh;bd.insertBefore(d,src);dictPlace(b,w)})})}
+try{if("speechSynthesis" in window)speechSynthesis.getVoices()}catch(e){}
+dictLook(word,w.textContent,c).then(function(o){if(DICT.el!==b)return;var bd=b.querySelector(".dictb"),h0=b.offsetHeight,m=o.m,sp=b.querySelector(".dictsp"),v=dictVoice(m.code);
+b.querySelector(".dictlg").textContent=m.lang||"";b.querySelector(".dictsy").textContent=m.say||"";if(v){sp.hidden=false;sp.onclick=function(){dictSay(b,w,v)}}
+bd.innerHTML=o.h;dictLive(bd);dictMood(m.mood,[b,w]);w.classList.add("ok");b.classList.add("in");b.style.height="";dictPlace(b,w);
+/* the box grows (or shrinks) smoothly to fit what came */
+var h1=b.offsetHeight,y1=parseFloat(b.style.top),y0=b._up?y1+h1-h0:y1;if(b.animate&&Math.abs(h1-h0)>3&&!matchMedia("(prefers-reduced-motion:reduce)").matches)b.animate([{height:h0+"px",top:y0+"px"},{height:h1+"px",top:y1+"px"}],{duration:280,easing:"cubic-bezier(.2,.75,.2,1)"});
+if(o.root)o.root.then(function(rh){if(DICT.el!==b||!rh)return;var d=document.createElement("div"),src=bd.querySelector(".dictsrc");d.className="dictroot";d.innerHTML=rh;bd.insertBefore(d,src);dictPlace(b,w)})})}
 document.addEventListener("mouseover",function(e){if(!dictOK())return;var el=e.target.closest&&e.target.closest(DSEL);if(el)dictWrap(el)},true);
 /* the home-screen app: there's no pointer passing over a review, so its words are split out the moment a finger touches it, ready for
    the tap to open the word's meaning */
@@ -4274,7 +4405,7 @@ var sc=$("#sc");if(sc){if(S.scope==="unl"&&!S.user)S.scope="all";sc.value=S.scop
 $("#t").onchange=function(e){S.type=e.target.value;$("#list").innerHTML=listHTML();bind()};
 $("#s").onchange=function(e){S.sort=e.target.value;$("#list").innerHTML=listHTML();bind()};
 bind()}
-if(S.tab==="review"){var pre=S.pre;S.pre=null;openForm(null,$("#rvhost"),pre)}
+if(S.tab==="review"){var pre=S.pre;S.pre=null;openForm(null,$("#rvhost"),pre)}else document.documentElement.classList.remove("logon")
 /* back to the results you picked from (as you left them), or, from the search box, to the results for what you typed */
 var tq=$("#tsq");if(tq){tq.oninput=function(){clearTimeout(tq._t);var v=tq.value;tq._t=setTimeout(function(){tileFind(v)},320)};tq.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();clearTimeout(tq._t);addRecent(tq.value);tileFind(tq.value)}}}
 document.querySelectorAll("[data-trq]").forEach(function(b){b.onclick=function(){var q=b.dataset.trq,ti=$("#tsq");if(ti)ti.value=q;addRecent(q);tileFind(q)}});
@@ -4373,6 +4504,15 @@ t.remove()},true);
 /* (load events never reach the window, so this listens on the document) */
 document.addEventListener("load",function(e){var t=e.target;if(t&&t.tagName==="IMG"&&t.hasAttribute("data-try"))t.style.visibility=""},true);
 
+var SAYS=/[\p{L}\p{N}\p{Extended_Pictographic}]/u;
+/* the Log page holds still: it's fitted to the screen a step at a time (a smaller cover, tighter gaps) until everything on it shows, so
+   there's nothing to scroll. An album's tracks get the height that's left, and scroll inside their own box. Only a screen too short for
+   even the tightest fit can still scroll, so the Log button is never out of reach */
+function logFit(){var host=$("#rvhost"),root=document.documentElement;if(S.tab!=="review"||!host){root.classList.remove("logon");return}
+if(root.classList.contains("kbo"))return;var sc=scEl(),trk=$("#trk",host),sec=host.closest("section")||host,top=host.getBoundingClientRect().top+winY(),
+room=(sc?sc.clientHeight-(parseFloat(getComputedStyle(sc).paddingBottom)||0)+sc.getBoundingClientRect().top:innerHeight-18)-top,ok=false,alb=trk&&!trk.hidden;
+for(var i=0;i<4&&!ok;i++){host.setAttribute("data-fit",i);if(alb){trk.style.maxHeight="0px";var left=room-host.offsetHeight-2;if(left>=(i<3?190:76)){trk.style.maxHeight=Math.round(left)+"px";ok=true}}else ok=host.offsetHeight<=room}
+if(alb&&!ok)trk.style.maxHeight="";root.classList.toggle("logon",ok);if(ok)winTo(0,0)}
 function openForm(r,host,pre){
 var d=host||$("#dlg"),rating=r?rnum(r.rating):0,results=[],tm=null,ac=null,dupOn=false;
 var chosen=r&&r.art&&okArt(r.art)?{title:r.title,artist:r.artist,art:r.art,tid:r.tid,type:r.type}:null;
@@ -4389,8 +4529,8 @@ var UPI='<svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="curre
 if(!host)d.className="rvd";
 d.innerHTML='<form id="rf" method="dialog" class="rvgrid">'+(host?'':'<h2 class="rvh" style="font-size:20px">'+(r?"Edit review":"Feel it")+'</h2>')+'<div id="sel" class="rvl"></div><div class="rvr">'+
 '<div class="rrw"><div class="rrow"><div class="rate" role="group" aria-labelledby="rl"></div><label id="rl" class="rlab">Rating</label></div></div>'+
-'<div class="txh"><label for="tx" id="txl">Your thoughts</label><span class="rnw"><button type="button" class="rnb" id="rnb" aria-pressed="false" title="Say what you think it should have been called">rename?</button><button type="button" class="rnq2" aria-label="What does the green glow mean?" aria-expanded="false">?</button></span></div><textarea id="tx" rows="2" maxlength="120" placeholder="Five words or fewer" aria-describedby="wc">'+(r?esc(r.text):"")+'</textarea><p class="meta wc" id="wc" aria-live="polite"></p><div id="clpa"></div>'+
-'<p class="err" id="re" role="alert"></p><div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px"><label class="anonsw" title="Your name stays off it: no one else can see it’s yours"><input type="checkbox" id="anon"'+(r&&r.anon?' checked':'')+'><span>Post anonymously</span></label>'+(r&&!host?'<button type="button" class="linkbtn rdel" id="rdl">Delete review</button>':'')+'<button type="button" class="btn ghost" id="cx">Cancel</button><button class="btn" id="sv" value="x">'+(r?"Save changes":"Feel it")+'</button></div></div><div class="trk" id="trk" hidden></div></form>';
+'<div class="txh"><label for="tx" id="txl">Your thoughts</label><span class="rnw"><button type="button" class="rnb" id="rnb" aria-pressed="false" title="Say what you think it should have been called">rename?</button><button type="button" class="rnq2" aria-label="What does the green glow mean?" aria-expanded="false">?</button></span></div><textarea id="tx" rows="2" maxlength="120" placeholder="How does this make you feel?" aria-required="true" aria-describedby="wc">'+(r?esc(r.text):"")+'</textarea><p class="meta wc" id="wc" aria-live="polite"></p><div id="clpa"></div>'+
+'<p class="err" id="re" role="alert"></p><div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:8px"><label class="anonsw" title="Your name stays off it: no one else can see it’s yours"><input type="checkbox" id="anon"'+(r&&r.anon?' checked':'')+'><span class="anw">Post anonymously</span><span class="ann">Anonymous</span></label>'+(r&&!host?'<button type="button" class="linkbtn rdel" id="rdl">Delete review</button>':'')+'<button type="button" class="btn ghost" id="cx">Cancel</button><button class="btn" id="sv" value="x">'+(r?"Save changes":"Feel it")+'</button></div></div><div class="trk" id="trk" hidden></div></form>';
 function err(t){$("#re",d).textContent=t;var e2=$("#re2",d);if(e2)e2.textContent=t}
 function dupNote(x){[$("#re",d),$("#re2",d)].forEach(function(e){if(!e)return;e.innerHTML='You’ve already reviewed this '+(x&&x.type==="Album"?"album":"song")+'. <button type="button" class="linkbtn" data-dupe="1">Edit that review</button>';
 e.querySelector("[data-dupe]").onclick=function(){if(host){S.tab="profile";S.stack=[];appView()}else if(d.open)d.close();openForm(x)}})}
@@ -4412,14 +4552,14 @@ if(!tk.ready){el.innerHTML=trkHead()+'<p class="meta" style="margin:0">Couldn’
 var multi=tk.list.some(function(x){return x.d>1}),disc=0,h='<ol class="tracks trate">';
 tk.list.forEach(function(x,i){if(multi&&x.d!==disc){disc=x.d;h+='<li class="disc">Disc '+x.d+'</li>'}h+='<li data-ti="'+i+'"'+(tk.rt[i]>0?' class="on"':'')+'>'+rowIn(i)+'</li>'});
 el.innerHTML=trkHead()+h+'</ol><p class="err" id="re2" role="alert"></p><div class="tfoot"><button type="button" class="btn" id="sv2">'+(r?"Save changes":"Feel it")+'</button></div>';
-$("#sv2",d).onclick=doSave;el.querySelector(".trate").onclick=onTrk;
+$("#sv2",d).onclick=doSave;el.querySelector(".trate").onclick=onTrk;if(host)logFit();
 starDrag(el.querySelector(".trate"),"[data-ts]",function(v,row){var li=row.closest("li[data-ti]");if(!li)return;tk.rt[+li.dataset.ti]=v;var tv=li.querySelector(".tval");if(tv)tv.textContent=v.toFixed(1)},
 function(row){var li=row.closest("li[data-ti]");if(!li)return;var i=+li.dataset.ti;li.className=tk.rt[i]>0?"on":"";li.innerHTML=rowIn(i);var c=$("#tcnt",d);if(c)c.textContent=trkCount()})}
 function trkSync(){var el=$("#trk",d),alb=!!chosen&&chosen.type==="Album",rl=$("#rl",d);if(rl){rl.textContent=alb?"Album rating":"Rating";rl.parentNode.classList.toggle("alb",alb)}if(!el)return;
 if(!alb){tk.tok++;tk.src=null;tk.list=null;tk.rt=[];tk.ready=false;el.hidden=true;el.innerHTML="";return}
 el.hidden=false;if(tk.src===chosen)return;
 tk.src=chosen;tk.list=null;tk.rt=[];tk.ready=false;var my=++tk.tok;
-el.innerHTML=trkHead()+'<p class="meta" style="margin:0">Loading the tracklist…</p>';
+el.innerHTML=trkHead()+'<p class="meta" style="margin:0">Loading the tracklist…</p>';if(host)logFit();
 albumInfo(chosen).then(function(o){if(my===tk.tok){setList(o&&o.tracks);drawTrk()}},function(){if(my===tk.tok){setList([]);drawTrk()}})}
 function onTrk(e){var b=e.target.closest&&e.target.closest("button"),li=b&&b.closest("li[data-ti]");if(!li)return;
 var i=+li.dataset.ti,v=tk.rt[i]||0,f;
@@ -4460,7 +4600,7 @@ function paint(fid){var h="";for(var i=1;i<=5;i++){var f=Math.max(0,Math.min(1,r
 h+='<span class="step"><button type="button" id="rup" aria-label="Raise rating by 0.1"><svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5.5 5 1.5l4 4"/></svg></button><button type="button" id="rdn" aria-label="Lower rating by 0.1"><svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4"/></svg></button></span><b class="rval" aria-live="polite">'+rating.toFixed(1)+'</b>';
 $(".rate",d).innerHTML=h;d.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(e){var i=+b.dataset.r,bx=b.getBoundingClientRect();rating=(e.detail>0&&bx.width&&e.clientX-bx.left<bx.width/2)?i-0.5:i;paint()}});
 $("#rup",d).onclick=function(){rating=rnum(rating+0.1);paint("rup")};$("#rdn",d).onclick=function(){rating=rnum(rating-0.1);paint("rdn")};
-if(fid)$("#"+fid,d).focus()}
+if(fid)$("#"+fid,d).focus();if(rating>0&&/star rating/.test($("#re",d).textContent))err("")}
 paint();
 starDrag($(".rate",d),"[data-r]",function(v){rating=v;var rv=$(".rval",d);if(rv)rv.textContent=v.toFixed(1)},function(){paint()});
 $("#cx",d).onclick=function(){if(host){if(S.bq){var bk=$("#bks");if(bk){bk.click();return}}if(S.stack.length){goBack();return}S.tab="feed";appView()}else d.close()};
@@ -4468,27 +4608,32 @@ var rdl=$("#rdl",d);if(rdl)rdl.onclick=function(){if(!confirm("Delete this revie
 var txa=$("#tx",d),wcn=$("#wc",d),rename=!!(r&&r.rename);
 /* rename?: the review becomes what you think it should have been called (still five words), in glowing green */
 function rnPaint(){var w=$(".rnw",d),b=$("#rnb",d),l=$("#txl",d),ty=chosen&&chosen.type==="Album"?"album":"song";if(!w)return;w.classList.toggle("on",rename);b.setAttribute("aria-pressed",String(rename));b.textContent=rename?"rename":"rename?";
-l.textContent=rename?"Your rename":"Your thoughts";txa.classList.toggle("rn",rename);txa.placeholder=rename?"What should this "+ty+" have been called?":"Five words or fewer"}
+l.textContent=rename?"Your rename":"Your thoughts";txa.classList.toggle("rn",rename);txa.placeholder=rename?"What should this "+ty+" have been called?":"How does this make you feel?"}
 $("#rnb",d).onclick=function(){rename=!rename;rnPaint();txa.focus()};
 rnPaint();
 function wcount(){var v=txa.value,n=wordsOf(v);wcn.textContent=n+" / 5 words"+(n>5&&chained(v)?" · joined-up words count separately":"");wcn.classList.toggle("over",n>5)}
-txa.oninput=function(){var v=txa.value,c=clipWords(v,5);if(c!==v){var p=Math.min(txa.selectionStart,c.length);txa.value=c;try{txa.setSelectionRange(p,p)}catch(e){}}wcount()};
+function fixed(){if(!dupOn&&$("#re",d).textContent)err("")}
+txa.oninput=function(){fixed();var v=txa.value,c=clipWords(v,5);if(c!==v){var p=Math.min(txa.selectionStart,c.length);txa.value=c;try{txa.setSelectionRange(p,p)}catch(e){}}wcount()};
 wcount();
 function doSave(ev){if(ev)ev.preventDefault();var o,fromEnd=!!(ev&&ev.currentTarget&&ev.currentTarget.id==="sv2");
 if(chosen){o={title:chosen.title,artist:chosen.artist,type:chosen.type||"Song",art:chosen.art,tid:chosen.tid}}
 else if(manual){var t=$("#ti",d).value.trim(),a=$("#ar",d).value.trim();if(!t||!a){err("Add a title and an artist.");return}o={title:t,artist:a,type:$("#ty",d).value,art:"",tid:null}}
 else{err("Search for music and choose it, or enter it yourself.");return}
 var dx=dupSong(o,r&&r.id);if(dx){dupNote(dx);dupOn=true;toTop(fromEnd);return}
+/* a review has to say something: a word in any language, a number or an emoji (a lone full stop doesn't count) */
+if(!SAYS.test(txa.value)){err(rename?"Write what it should have been called first.":"Say how it makes you feel first.");toTop(fromEnd);txa.focus({preventScroll:true});return}
 if(!(rating>0)){err(o.type==="Album"?"Choose a star rating for the whole album.":"Choose a star rating.");toTop(fromEnd);return}
 o.rating=rating;o.text=$("#tx",d).value.trim();o.rename=rename&&!!o.text;o.anon=!!($("#anon",d)&&$("#anon",d).checked);if(wordsOf(o.text)>5){err(chained(o.text)?"Reviews are limited to 5 words, and joined-up words like best-album-ever count separately. Shorten it to save.":"Reviews are limited to 5 words. Shorten it to save.");toTop(fromEnd);return}
 o.tracks=o.type==="Album"&&chosen?trkOut():null;o.clip=o.type==="Song"&&chosen&&clip!=null?clip:null;
 var bs=[$("#sv",d),$("#sv2",d)].filter(Boolean);bs.forEach(function(x){x.disabled=true});
 var wasL=S.laterOK&&inLater(o);api.saveReview(o,r).then(function(res){if(res&&res.error){bs.forEach(function(x){x.disabled=false});err(res.error);return}if(wasL)toggleLater(o,function(){});else if(REMOTE&&S.laterOK&&!r)loadLater().then(syncLaterCount);if(!r)toast(wasL?"Felt, and taken off your listen later.":"Felt.");if(host){S.tab="profile";appView()}else{d.close();appView()}}).catch(function(){bs.forEach(function(x){x.disabled=false});err("Couldn't save. Check your connection and try again.")})}
 $("#sv",d).onclick=doSave;
+if(host){logFit();if(window.ResizeObserver){if(S.logRO)S.logRO.disconnect();S.logRO=new ResizeObserver(function(){requestAnimationFrame(logFit)});[".rvl",".rvr"].forEach(function(q){var e=$(q,host);if(e)S.logRO.observe(e)})}}
 if(!host){d.addEventListener("close",clipStop,{once:true});d.showModal()}}
+window.addEventListener("resize",logFit);
 
 /* ---------- Song of the Day ----------
-   One song a day, picked by an admin. Everyone can review it (five words or fewer); saving a review of the day's song enters it.
+   One song a day, picked by an admin. Everyone can say how it makes them feel; saving a review of the day's song enters it.
    The entry with the most likes by midnight UK time wins the day.
    Only likes given on the day count, and not your own. Ties go to whoever entered first. */
 var SDT=0,SDDAY="";
@@ -4793,7 +4938,7 @@ h+='<div class="sdbg" aria-hidden="true"><i style="background:linear-gradient(16
 '<div class="sdaw'+(S.sdIntroOn?' sdpre':'')+'"><button type="button" class="sdart'+(S.sdIntroOn?' sdhide':'')+'" data-sdsong="1" aria-label="About “'+esc(s.title)+'”">'+heroCover(s)+'</button>'+earHTML(sdPv(s,today),sdPlats(),1)+'</div>'+
 '<h2 class="sdt"><a class="tlink" href="#" data-sdsong="1">'+esc(s.title)+'</a></h2><p class="sdby">'+esc(s.artist)+'</p>'+
 '<div class="sbtns">'+cta+'</div>'+
-'<p class="meta sdst"><span id="sdstat">'+esc(sdStat(today,s,st))+'</span> Review it in five words or fewer; the most-liked review by midnight wins. Closes in <span id="sdleft">'+leftText()+'</span>.</p>'+
+'<p class="meta sdst"><span id="sdstat">'+esc(sdStat(today,s,st))+'</span> How does this make you feel? The most-liked review by midnight wins. Closes in <span id="sdleft">'+leftText()+'</span>.</p>'+
 '<button type="button" class="sdcue" id="sdcue" aria-label="Scroll to popular reviews">'+CAR+'</button></div>'+
 '<h3 class="sdh" id="sdpop">Popular reviews'+(st.length?' <span class="meta">'+st.length+'</span>':'')+'</h3><div class="sdrows" id="list">'+listHTML()+'</div>'}
 var yd=dayAdd(today,-1),ys=S.sotd.days[yd];
@@ -5048,6 +5193,8 @@ pb.onclick=function(){if(au.paused)go(false);else au.pause()};
 sl.onpointerdown=function(e){var x=at(e),L=len();drag={off:x>=st&&x<=st+L?x-st:L/2};st=x-drag.off;lay();try{sl.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()};
 sl.onpointermove=function(e){if(!drag)return;st=at(e)-drag.off;lay()};
 sl.onpointerup=sl.onpointercancel=function(){if(!drag)return;drag=null;go(true)};
+/* a finger on it only ever moves the window: the page can't scroll, and the phone can't take it for a swipe back */
+["touchstart","touchmove"].forEach(function(t){sl.addEventListener(t,function(e){if(e.cancelable)e.preventDefault()},{passive:false})});
 sl.onkeydown=function(e){var k=e.key;if(k==="ArrowRight"||k==="ArrowUp")st+=1;else if(k==="ArrowLeft"||k==="ArrowDown")st-=1;else if(k==="Home")st=0;else if(k==="End")st=dur;else return;e.preventDefault();lay();go(true)};
 au.oncanplay=function(){au.oncanplay=null;if(a.isConnected)go(false)};
 au.preload="auto";au.src=url;lay()}
@@ -5896,7 +6043,7 @@ document.addEventListener("touchend",end,{passive:true});document.addEventListen
 /* the keyboard: while you type in the bottom bar's search box the bar rides up on top of it; while you type anywhere else the bar
    steps aside so it never covers what you're writing */
 (function(){var vv=window.visualViewport;if(!vv)return;
-function kb(){var d=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)),r=document.documentElement;r.style.setProperty("--kb",d+"px");r.style.setProperty("--vvh",Math.round(vv.height)+"px");r.classList.toggle("kbo",d>80)}
+function kb(){var d=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)),r=document.documentElement;r.style.setProperty("--kb",d+"px");r.style.setProperty("--vvh",Math.round(vv.height)+"px");var k=r.classList.contains("kbo");r.classList.toggle("kbo",d>80);if(k&&d<=80)logFit()}
 vv.addEventListener("resize",kb);vv.addEventListener("scroll",kb);kb()})();
 /* turning the phone (or resizing) between the app's layout and the website's redraws the page in the other one */
 window.addEventListener("resize",function(){if(!$("#app .wrap")||LS||PG.busy||PG.drag)return;if(pwaPhone()!==pwaOn()){var y=winY();appView();winTo(0,y)}else if(pwaOn())pgSize()});

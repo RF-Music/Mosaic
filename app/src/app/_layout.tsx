@@ -135,11 +135,15 @@ function Shell() {
       {/* any touch starting anywhere (a scroll, another button) fades out the label under a tapped ? */}
       <View style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={hideTip}>
         <StatusBar style={t.dark || (onListen && inApp) ? 'light' : 'dark'} />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
+          {/* iPhones take a slide to the right, anywhere on a page, as "go back": on the Log page that would be the stars or the part
+              that plays being slid along, so it's off there (Back and Cancel leave it) */}
+          <Stack.Screen name="log" options={{ gestureEnabled: false, fullScreenGestureEnabled: false }} />
+        </Stack>
         {inApp && !onListen ? <TopBar /> : null}
         {inApp ? <NotesPop /> : null}
         {inApp ? <BottomBar onSignOut={signOut} hidden={UI.noBar} /> : null}
-        <WordBoxHost />
+        <WordBoxHost bar={inApp && !UI.noBar} />
         <ToastHost bottom={inApp && !UI.noBar ? Math.max(8, insets.bottom - 10) + BAR_H + 12 : insets.bottom + 20} />
         <TipHost />
         {wall ? <AuthScreen wall={wall} form={phase === 'out' && wall === 'idle'} onSignedIn={signedIn} onWallDone={wallDone} /> : null}

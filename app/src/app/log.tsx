@@ -32,7 +32,6 @@ import { useChrome } from '@/components/page';
 import * as api from '@/lib/api';
 import { useInfo } from '@/lib/info';
 import { prevFor, pvStop } from '@/lib/preview';
-import { useHideOnScroll } from '@/lib/scroll';
 import { S, emit, inLater, loadLater, myReview, revOf, revSong, useStore, type SongRef } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
@@ -41,13 +40,17 @@ import { artAt, chained, clipWords, hueGrad, okArt, rnum, starPct, STAR_PATH, wo
 
 // The Log page, laid out like Listen: behind it the artwork, blurred and as wide as the screen, spreading out from the cover; the
 // stars (press on them and slide along: they follow in tenths of a star; a plain tap gives a half or whole star) and the name above
-// a big cover, the part of a song that plays in Listen right under it, then five words or fewer (as big as the name, as in Listen),
-// an album's tracks to rate, posting anonymously, and deleting a review you're editing. A tap on the cover plays the part you've
-// picked. Sliding along the stars or the part that plays holds the page still. A tap on the words box brings up the writer, docked
-// on top of the keyboard, so the page never has to move.
+// a big cover, the part of a song that plays in Listen right under it, then how it makes you feel (as big as the name, as in Listen):
+// up to five words, and it can't be left out. Then an album's tracks to rate, posting anonymously, and deleting a review you're
+// editing. A tap on the cover plays the part you've picked. A tap on the words box brings up the writer, docked on top of the keyboard.
+// The page never moves: it doesn't scroll (the cover takes whatever height the rest leaves, and only an album's tracks scroll, in
+// their own space), and it can't be swiped away (_layout.tsx), so sliding along the stars or the part that plays is only ever that.
 
 const CLIPW = 15;
 const STAR_W = 190;
+const ASK = 'How does this make you feel?';
+// a review has to say something: a word in any language, a number or an emoji (a lone full stop doesn't count)
+const SAYS = /[\p{L}\p{N}\u203c-\u2bff\u{1f000}-\u{1faff}]/u;
 const STRIP_H = 34;
 
 // a thin edge that shows on the blur in either look
@@ -58,7 +61,6 @@ export default function LogScreen() {
   useStore();
   const c = useChrome();
   const { width: W, height: SH } = useWindowDimensions();
-  const onScroll = useHideOnScroll();
   const p = useLocalSearchParams<Record<string, string>>();
   const r = p.id ? revOf(p.id) || null : null;
   const s: SongRef | null = useMemo(() => (r ? revSong(r) : songFromParams(p)), [r, p]);
@@ -76,32 +78,46 @@ export default function LogScreen() {
   const [err, setErr] = useState('');
   const [dupe, setDupe] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [lines, setLines] = useState(1);
+  // how tall the back link and everything above and below the cover are, once laid out; the cover gets the rest
+  const [hs, setHs] = useState({ k: 0, a: 0, b: 0 });
   // writing your words (the writer is up, over the keyboard)
   const [writing, setWriting] = useState(false);
-  // a finger sliding along the stars or the part that plays holds the page still
+  // a finger sliding along a track's stars holds the tracks still
   const still = useStill();
   // the middle of the cover, so the blur behind it spreads out from it
   const [mid, setMid] = useState<number | null>(null);
   const info = useInfo(alb ? s : null);
   const cp = useClip(song ? s : null);
   const n = wordsOf(text);
+  // putting something right takes its message away
+  const rate = (v: number | ((x: number) => number)) => {
+    setRating(v);
+    setErr('');
+  };
+  const write = (v: string) => {
+    setText(v);
+    if (SAYS.test(v)) setErr('');
+  };
 
   if (!s) return null;
   const art = okArt(s.art) ? s.art! : '';
-  // the cover: as big as fits on the screen along with everything else, as in Listen (never smaller than 200)
-  const rest = 32 + 46 + 10 + 27 * lines + 38 + (song ? 70 : 0) + 67 + 31 + 48 + (r ? 30 : 0) + 6;
-  const cw = Math.round(Math.max(200, Math.min(W - 80, 340, SH - c.top - c.bottom - rest)));
+  // the cover: as big as the rest of the page leaves room for (an album's is kept small, so its tracks get the room). Until the rest has
+  // been laid out, about what it will be
+  const room = SH - c.top - c.bottom;
+  const big = Math.min(W - 80, 340);
+  const used = hs.a && hs.b ? hs.k + hs.a + hs.b : 372;
+  const cw = Math.round(alb ? Math.max(64, Math.min(132, room * 0.19)) : Math.max(56, Math.min(big, room - used)));
   const L = Math.min(CLIPW, cp.dur);
   const from = Math.min(clip ?? 0, Math.max(0, cp.dur - L));
   const canPlay = song && !!cp.url;
   const edge = edgeOf(t);
-  // what the words box says while it's empty
-  const hint = 'Five words or fewer';
+  // what the words box asks while it's empty
+  const hint = ASK;
+  const tall = (k: 'k' | 'a' | 'b', h: number) => setHs((x) => (Math.abs(x[k] - h) < 1 ? x : { ...x, [k]: h }));
   // the rating a tenth up or down
   const nudge = (d: number) => {
     Haptics.selectionAsync().catch(() => {});
-    setRating((x) => rnum(x + d));
+    rate((x) => rnum(x + d));
   };
 
   async function save() {
@@ -112,8 +128,13 @@ export default function LogScreen() {
       setDupe(true);
       return;
     }
-    if (!(rating > 0)) return setErr(alb ? 'Choose a star rating for the whole album.' : 'Choose a star rating.');
     const txt = text.trim();
+    if (!SAYS.test(txt)) {
+      setErr('Say how it makes you feel first.');
+      setWriting(true);
+      return;
+    }
+    if (!(rating > 0)) return setErr(alb ? 'Choose a star rating for the whole album.' : 'Choose a star rating.');
     if (wordsOf(txt) > 5)
       return setErr(
         chained(txt) ? 'Reviews are limited to 5 words, and joined-up words like best-album-ever count separately. Shorten it to save.' : 'Reviews are limited to 5 words. Shorten it to save.',
@@ -160,20 +181,18 @@ export default function LogScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {art ? <ArtBlur art={art} t={t} cy={mid ?? undefined} /> : null}
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 20 }}
-        scrollEnabled={!still}
-        keyboardShouldPersistTaps="handled"
-        onScroll={onScroll}
-        scrollEventThrottle={32}>
-        <BackLink />
+      <View style={{ flex: 1, paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 20 }}>
+        <View onLayout={(e) => tall('k', e.nativeEvent.layout.height)}>
+          <BackLink />
+        </View>
+        {/* on a tall screen the spare room goes above and below, a touch more below */}
+        {alb ? null : <View style={{ flexGrow: 1 }} />}
 
         {/* above the cover: the stars, then the name */}
-        <View style={st.above}>
+        <View style={st.above} onLayout={(e) => tall('a', e.nativeEvent.layout.height)}>
           <View style={st.rate}>
             <View style={st.side} />
-            <Stars value={rating} onChange={setRating} size={STAR_W / 5} />
+            <Stars value={rating} onChange={rate} size={STAR_W / 5} />
             <View style={[st.side, st.sideR]}>
               <Text style={[st.rval, { color: t.ink }]}>{rating.toFixed(1)}</Text>
               {/* a tenth up or down: one thin two-part button, each half big enough to hit without aiming, with a tick you can feel */}
@@ -198,7 +217,7 @@ export default function LogScreen() {
               </View>
             </View>
           </View>
-          <Text style={[st.title, { color: t.ink }]} numberOfLines={2} onTextLayout={(e) => setLines(Math.min(2, Math.max(1, e.nativeEvent.lines.length)))}>
+          <Text style={[st.title, { color: t.ink }]} numberOfLines={2}>
             {s.title}
           </Text>
           <Text style={[st.artist, { color: t.soft }]} numberOfLines={1}>
@@ -228,12 +247,12 @@ export default function LogScreen() {
         </View>
 
         {/* under it: the part that plays, your words, then post */}
-        <View style={st.below}>
+        <View style={alb ? { flex: 1, minHeight: 0 } : null} onLayout={alb ? undefined : (e) => tall('b', e.nativeEvent.layout.height)}>
           {song ? (
             cp.url === '' ? (
               <Text style={[st.none, { color: t.soft }]}>No preview for this one</Text>
             ) : (
-              <ClipStrip s={s} w={cw} clip={clip} setClip={setClip} cp={cp} />
+              <ClipStrip s={s} w={big} clip={clip} setClip={setClip} cp={cp} />
             )
           ) : null}
 
@@ -241,52 +260,22 @@ export default function LogScreen() {
           <Pressable
             onPress={() => setWriting(true)}
             accessibilityRole="button"
-            accessibilityLabel={text ? `Your words: ${text}` : 'Write five words or fewer'}
-            accessibilityHint="Opens the keyboard to write"
+            accessibilityLabel={text ? `Your words: ${text}` : ASK}
+            accessibilityHint="Opens the keyboard to write, up to five words"
             style={({ pressed }) => [st.tx, { borderColor: edge, backgroundColor: t.dark ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.55)', opacity: pressed ? 0.75 : 1 }]}>
-            <Text style={[st.txT, { color: text ? t.ink : t.faint }]}>{text || hint}</Text>
+            {text ? (
+              <Text style={[st.txT, { color: t.ink }]}>{text}</Text>
+            ) : (
+              <Text style={[st.txT, { color: t.soft, fontSize: 19 }]} numberOfLines={1} adjustsFontSizeToFit>
+                {hint}
+              </Text>
+            )}
           </Pressable>
           {writing ? (
-            <Writer s={s} art={art} text={text} setText={setText} hint={hint} onClose={() => setWriting(false)} />
+            <Writer s={s} art={art} text={text} setText={write} hint={hint} onClose={() => setWriting(false)} />
           ) : null}
           <View style={st.under}>
-            <Text style={[st.wc, { color: n > 5 ? t.bad : t.soft }]}>{n} / 5 words</Text>
-          </View>
-          {n > 5 && chained(text) ? <Text style={[st.note, { color: t.bad }]}>Joined-up words count separately</Text> : null}
-
-          {alb && info?.tracks?.length ? (
-            <View style={{ marginTop: 20 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={[st.label, { color: t.ink }]}>Rate the tracks</Text>
-                <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft }}>
-                  {Object.values(rt).filter((v) => v > 0).length} of {info.tracks.length} rated
-                </Text>
-              </View>
-              <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: t.soft, marginTop: 4 }}>
-                Optional. Rate as many songs as you like, in any order. Your rating above is for the album as a whole.
-              </Text>
-              {info.tracks.map((x, i) => {
-                const k = x.title.toLowerCase();
-                return (
-                  <View key={i} style={st.trk}>
-                    <Text style={{ fontFamily: F.medium, fontSize: 12, color: t.soft, width: 20, textAlign: 'right' }}>{x.n || ''}</Text>
-                    <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 14, color: t.ink }} numberOfLines={1}>
-                      {x.title}
-                    </Text>
-                    <Stars value={rt[k] || 0} onChange={(v) => setRt((o) => ({ ...o, [k]: v }))} size={18} />
-                    {rt[k] ? (
-                      <Pressable onPress={() => setRt((o) => ({ ...o, [k]: 0 }))} hitSlop={6} accessibilityLabel={`Clear rating for ${x.title}`}>
-                        <Text style={{ color: t.soft, fontSize: 15 }}>×</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
-
-          {err || dupe ? (
-            <Text style={[st.err, { color: t.bad }]}>
+            <Text style={[st.err, { color: t.bad }]} accessibilityLiveRegion="polite">
               {dupe ? (
                 <>
                   You’ve already reviewed this {alb ? 'album' : 'song'}.{' '}
@@ -301,9 +290,43 @@ export default function LogScreen() {
                   </Text>
                 </>
               ) : (
-                err
+                err || (n > 5 && chained(text) ? 'Joined-up words count separately' : '')
               )}
             </Text>
+            <Text style={[st.wc, { color: n > 5 ? t.bad : t.soft }]}>{n} / 5 words</Text>
+          </View>
+
+          {/* an album's tracks: the only thing here that scrolls, in the space between your words and posting */}
+          {alb && info?.tracks?.length ? (
+            <View style={{ flex: 1, minHeight: 0, marginTop: 8 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={[st.label, { color: t.ink }]}>Rate the tracks</Text>
+                <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft }}>
+                  {Object.values(rt).filter((v) => v > 0).length} of {info.tracks.length} rated
+                </Text>
+              </View>
+              <ScrollView style={{ flex: 1, marginTop: 6 }} scrollEnabled={!still} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
+                {info.tracks.map((x, i) => {
+                  const k = x.title.toLowerCase();
+                  return (
+                    <View key={i} style={st.trk}>
+                      <Text style={{ fontFamily: F.medium, fontSize: 12, color: t.soft, width: 20, textAlign: 'right' }}>{x.n || ''}</Text>
+                      <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 14, color: t.ink }} numberOfLines={1}>
+                        {x.title}
+                      </Text>
+                      <Stars value={rt[k] || 0} onChange={(v) => setRt((o) => ({ ...o, [k]: v }))} size={18} />
+                      {rt[k] ? (
+                        <Pressable onPress={() => setRt((o) => ({ ...o, [k]: 0 }))} hitSlop={6} accessibilityLabel={`Clear rating for ${x.title}`}>
+                          <Text style={{ color: t.soft, fontSize: 15 }}>×</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          ) : alb ? (
+            <View style={{ flex: 1 }} />
           ) : null}
 
           <View style={st.acts}>
@@ -332,7 +355,8 @@ export default function LogScreen() {
             </Text>
           ) : null}
         </View>
-      </ScrollView>
+        {alb ? null : <View style={{ flexGrow: 1.3 }} />}
+      </View>
     </View>
   );
 }
@@ -399,7 +423,7 @@ function Writer({
             keyboardAppearance={t.dark ? 'dark' : 'light'}
             selectionColor={t.pop}
             accessibilityLabel="Your thoughts"
-            style={[st.wIn, { color: t.ink }]}
+            style={[st.wIn, { color: t.ink }, !text && { fontSize: 19 }]}
           />
           <View style={[st.wLine, { backgroundColor: edge }]} />
           <View style={[st.under, { marginTop: 10 }]}>
@@ -710,8 +734,7 @@ function fmt(x: number) {
 }
 
 const st = StyleSheet.create({
-  above: { flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  below: { flexGrow: 1.3 },
+  above: { alignItems: 'center' },
   rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
   side: { flex: 1 },
   sideR: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 10 },
@@ -753,13 +776,13 @@ const st = StyleSheet.create({
   wDoneT: { fontFamily: F.semibold, fontSize: 12.5 },
   wIn: { minHeight: 62, paddingTop: 18, paddingBottom: 14, paddingHorizontal: 4, fontFamily: F.regular, fontSize: 22, lineHeight: 27, textAlign: 'center' },
   wLine: { height: StyleSheet.hairlineWidth },
-  under: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginTop: 8, minHeight: 25 },
-  wc: { fontFamily: F.regular, fontSize: 12.5 },
+  under: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 12, marginTop: 8, minHeight: 25 },
+  wc: { fontFamily: F.regular, fontSize: 12.5, lineHeight: 17 },
   note: { fontFamily: F.medium, fontSize: 12, marginTop: 6 },
   label: { fontFamily: F.semibold, fontSize: 14 },
   trk: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  err: { fontFamily: F.medium, fontSize: 13.5, lineHeight: 19, marginTop: 14, textAlign: 'center' },
-  acts: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
+  err: { flex: 1, fontFamily: F.medium, fontSize: 13, lineHeight: 17 },
+  acts: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   anon: { height: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', alignItems: 'center', gap: 6 },
   anonT: { fontFamily: F.semibold, fontSize: 12.5 },
   del: { fontFamily: F.semibold, fontSize: 13, textAlign: 'center', marginTop: 14, textDecorationLine: 'underline' },

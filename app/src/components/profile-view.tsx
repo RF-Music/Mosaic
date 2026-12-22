@@ -370,8 +370,7 @@ function Stat({ n, w, many, onPress }: { n: number | null; w: string; many?: str
   );
 }
 
-// this month's mosaic on a profile: a compact collage of the covers tiled into it (no pictures of who wrote what), with its words
-// beside it. Your own shows straight away (only you can see it until the month's full moon, when everyone's go public); someone
+// this month's mosaic on a profile, as wide as the box: each tile the artwork with its review under it. Your own shows straight away (only you can see it until the month's full moon, when everyone's go public); someone
 // else's, until then, shows tonight's moon, its phase and when the full moon is
 function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: number }) {
   const { t } = useTheme();
@@ -386,15 +385,15 @@ function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: nu
   const ph = moonAge();
   // the day before, it already looks full: it isn't quite yet
   const phase = moonName(ph) === 'Full moon' ? 'Almost full' : moonName(ph);
-  // the collage: a little under half the box's width
+  // an empty one's box: a little under half the width, with its words beside it
   const cs = Math.round(Math.min(size * 0.46, 190));
   return (
     <View style={{ marginTop: 18 }}>
       <Text style={{ fontFamily: F.bold, fontSize: 16, color: t.ink, marginBottom: 10 }}>{mn}’s mosaic</Text>
       {own || open ? (
-        <View style={st.mrow}>
+        <View style={tiles.length ? { gap: 10 } : st.mrow}>
           {tiles.length ? (
-            <MosaicGrid tiles={tiles} size={cs} />
+            <MosaicGrid tiles={tiles} size={size} />
           ) : (
             <View style={[st.lock, { width: cs, height: cs, borderColor: t.line, paddingHorizontal: 12 }]}>
               <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: t.soft, textAlign: 'center' }}>
@@ -402,7 +401,7 @@ function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: nu
               </Text>
             </View>
           )}
-          <View style={{ flex: 1 }}>
+          <View style={tiles.length ? null : { flex: 1 }}>
             {open ? (
               <Text onPress={nav.mosaics} style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink, textDecorationLine: 'underline' }}>
                 See everyone’s
