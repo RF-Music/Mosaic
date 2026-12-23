@@ -46,8 +46,8 @@ import { artAt, numS, rnum } from '@/lib/util';
 
 // Listen, as in the home-screen app: swipe up through tiles. Behind each cover is the same artwork, blurred and as wide as the
 // screen, its top and bottom edges carried on up and down, a touch brighter the higher the stars. Each plays its preview (the
-// 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it and their stars (in a
-// flat line) sit at the top, the song's name above the cover and the review under it. Just off the cover's top corners: the i on the
+// 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it, their stars (in a flat
+// line) and the review under them sit above the cover, and the song's name at the bottom. Just off the cover's top corners: the i on the
 // left, the only way to turn the cover over (a tap on it pauses), showing the rating graph and the details (you can still swipe on
 // to the next song, or across to another page, with it turned over, except while a finger slides along the graph, which holds
 // everything still), and the ear on the right, its arrow under it, which drops
@@ -337,6 +337,11 @@ export function ListenPage({ active }: { active: boolean }) {
 
   const bottom = Math.max(8, insets.bottom - 10) + BAR_H + 8;
 
+  // on a short phone a long song name, or a line under it, comes down as far as the hint, so the hint steps aside for it
+  const at = items?.[cur];
+  const under = at && notes[at.id];
+  const hintFits = (H - cw) / 2 - bottom > 170 || !(at && (at.title.length > 26 || under?.none || under?.track));
+
   return (
     <View style={s.page} onLayout={(e) => setH(Math.round(e.nativeEvent.layout.height))}>
       {items === null || !H ? (
@@ -409,9 +414,11 @@ export function ListenPage({ active }: { active: boolean }) {
               </Glass>
             </Pressable>
           </View>
-          <Animated.Text style={[s.hint, { bottom: bottom + 4, opacity: hint }]} pointerEvents="none">
-            Swipe up for the next one
-          </Animated.Text>
+          {hintFits ? (
+            <Animated.Text style={[s.hint, { bottom: bottom + 4, opacity: hint }]} pointerEvents="none">
+              Swipe up for the next one
+            </Animated.Text>
+          ) : null}
         </>
       ) : null}
       {heart ? <Heart key={heart.k} x={heart.x} y={heart.y} onDone={() => setHeart(null)} /> : null}
@@ -449,8 +456,10 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
   const gh = nAct * BEAD + (nAct - 1) * GAP;
   // the room between the ear and like, comment and share, for the ear's apps
   const room = cw - gh - BEAD - 2 * EAR_GAP;
-  // the review sits a way under Felt: as far as 40 down, if three lines of it still clear the bar at the bottom
-  const revTop = Math.max(10, Math.min(40, Math.floor((H - cw) / 2 - bottom - 125)));
+  // the song's name sits a little under Felt: up to 22 down, less where two lines of it would reach the bar at the bottom. On the
+  // shortest phones it keeps to one line when there's another line to fit under it
+  const under = (H - cw) / 2 - bottom;
+  const nameTop = Math.max(10, Math.min(22, Math.floor(under - 120)));
   const song = revSong(r);
   const mine = myReview(song);
   // posted anonymously (yours too): the ? picture and no name
@@ -459,8 +468,8 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
     <Pressable onPress={(e) => onTap(i, e)} style={{ width: W, height: H, overflow: 'hidden', backgroundColor: BG }} accessibilityLabel={`${r.title} by ${r.artist}`} accessibilityHint={held ? 'Plays the preview' : 'Pauses the preview'}>
       <ArtBlur art={r.art} t={LISTEN_THEME} w={W} h={H} cy={H / 2} dim={0.46 - 0.12 * gl} />
 
-      {/* the cover sits in the very middle of the screen: who logged it, the stars and the name stack up from its top edge, and
-          the rest hangs down from its bottom edge */}
+      {/* the cover sits in the very middle of the screen: who logged it, the stars and the review stack up from its top edge, and
+          the rest, down to the song's name, hangs from its bottom edge */}
       <View style={s.inner}>
         <View style={s.above}>
         <Pressable style={s.by} onPress={() => !an && nav.user(r.user, S.user)} disabled={an}>
@@ -480,13 +489,11 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
           </View>
         </View>
 
-        <Text style={s.title} numberOfLines={2} onPress={() => nav.song(song)} suppressHighlighting>
-          {r.title}
-        </Text>
-        <Text style={s.artist} numberOfLines={1}>
-          {r.artist}
-          {r.type === 'Album' ? ' · Album' : ''}
-        </Text>
+        {r.text ? (
+          <View style={{ width: Math.min(440, W - 40), marginTop: 12 }}>
+            <WordText text={r.text} style={s.quote} lines={3} />
+          </View>
+        ) : null}
         </View>
 
         <View style={[s.coverRow, { height: cw }]}>
@@ -554,11 +561,13 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
           ) : null}
         </View>
 
-        {r.text ? (
-          <View style={{ width: Math.min(440, W - 40), marginTop: revTop }}>
-            <WordText text={r.text} style={s.quote} lines={3} />
-          </View>
-        ) : null}
+        <Text style={[s.title, { marginTop: nameTop }]} numberOfLines={under < 155 && (note?.none || note?.track) ? 1 : 2} onPress={() => nav.song(song)} suppressHighlighting>
+          {r.title}
+        </Text>
+        <Text style={s.artist} numberOfLines={1}>
+          {r.artist}
+          {r.type === 'Album' ? ' · Album' : ''}
+        </Text>
         {note?.track ? <Text style={s.small}>Playing “{note.track}”</Text> : null}
         {note?.none ? <Text style={s.small}>{note.bad ? 'Couldn’t load the preview' : 'No preview for this one'}</Text> : null}
         </View>
@@ -783,15 +792,15 @@ const s = StyleSheet.create({
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30, gap: 14 },
   noteText: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.72)', textAlign: 'center' },
   inner: { flex: 1 },
-  above: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  above: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 18 },
   below: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
   by: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '80%' },
   byName: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
   rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: 10 },
   rateSide: { flex: 1, alignItems: 'flex-start' },
   rateNum: { fontFamily: F.bold, fontSize: 21, color: '#fff', marginLeft: 18 },
-  title: { fontFamily: F.semibold, fontSize: 22, lineHeight: 27, color: '#fff', textAlign: 'center', marginTop: 12, paddingHorizontal: 24 },
-  artist: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.75)', textAlign: 'center', marginTop: 3, marginBottom: 18, paddingHorizontal: 24 },
+  title: { fontFamily: F.semibold, fontSize: 22, lineHeight: 27, color: '#fff', textAlign: 'center', paddingHorizontal: 24 },
+  artist: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.75)', textAlign: 'center', marginTop: 3, paddingHorizontal: 24 },
   coverRow: { flexDirection: 'row', alignSelf: 'stretch' },
   gutter: { flex: 1 },
   cover: { borderRadius: 10 },

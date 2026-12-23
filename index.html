@@ -1039,7 +1039,7 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lscv .lstk{display:flex;align-items:center;gap:6px;margin:10px 0 0;padding:0;border:0;background:none;font:inherit;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.75);cursor:pointer}
 .lscv .lstk:hover{color:#fff}
 /* above the cover: who wrote it, the review in large type, then big gold stars across the top of the cover */
-.lstop{width:100%;margin:0 0 14px}
+.lstop{width:100%;margin:0 0 18px}
 .lsti{font-size:18px}
 .lsar{font-size:13.5px;color:rgba(255,255,255,.65)}
 .lsrate{display:flex;align-items:center;justify-content:center;gap:12px;margin:14px 0 0;line-height:1}
@@ -1059,7 +1059,7 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsn .lsact .tray::before{display:none}
 .lsn .lsear .bead{transform:translate(var(--bxl),var(--by))}
 .lsn .lsear .bead:hover,.lsn .lsear .bead:focus-visible{transform:translate(var(--bxl),var(--by)) scale(1.1)}
-.lsq{width:min(440px,calc(100vw - 40px));position:relative;left:50%;transform:translateX(-50%);font-size:16px;-webkit-line-clamp:3;line-clamp:3}
+.lsq{width:min(440px,calc(100vw - 40px));position:relative;left:50%;transform:translateX(-50%);font-size:19px;line-height:1.35;-webkit-line-clamp:3;line-clamp:3}
 .lsrate .stars{width:160px}.lsrate .stars.s5{width:179px}
 .lsrate b{font-size:21px}
 .lsib{left:calc(50% - var(--chw) - 43px);width:33px;height:33px}
@@ -1074,6 +1074,8 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsx:hover{background:rgba(255,255,255,.24)}
 .lshint{position:fixed;left:50%;bottom:16px;z-index:2;margin:0;transform:translateX(-50%);font-size:12px;color:rgba(255,255,255,.65);pointer-events:none;transition:opacity .5s}
 .lsn.moved .lshint,.lsn:has(.lscm:not([hidden])) .lshint,.lsn:has(.lss.gopen) .lshint{opacity:0}
+/* on a short phone a line under the song's name comes down as far as the hint, so the hint steps aside for it */
+@media (max-height:700px){.lsn:has(.lss.cur :is(.lsno,.lstn):not([hidden])) .lshint{opacity:0}}
 .lsheart{position:absolute;z-index:5;width:96px;height:96px;margin:-48px 0 0 -48px;pointer-events:none;animation:lsheart .85s ease-out forwards}
 .lsheart svg{width:100%;height:100%;fill:#ff5c8a;stroke:#ff5c8a;filter:drop-shadow(0 6px 16px rgba(0,0,0,.4))}
 @keyframes lsheart{0%{transform:scale(.6);opacity:0}15%{transform:scale(1);opacity:1}30%{transform:scale(1)}100%{transform:translateY(-46px) scale(1);opacity:0}}
@@ -1210,24 +1212,26 @@ button.orb:hover,button.orb:focus-visible{border-color:var(--pop);color:var(--po
    piece (cropped a little when it isn't square), with thin gaps between, like grout */
 .mosw{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:center}
 .mosh{margin:0 0 10px;font-size:15px;font-weight:600;letter-spacing:.01em;line-height:1.2;text-align:center}
-/* each tile is the artwork, whole and square, with its review underneath on a strip of the artwork's own colours (blurred and darkened,
-   so the words always read). Words grow with the tile, from 11px on the smallest up to 21px; a long word (--l: how wide it is, in ems) shrinks a
-   little to stay in one piece */
-.mos{--ms:340px;width:var(--ms);max-width:100%;display:flex;flex-direction:column;gap:2px;border-radius:14px;overflow:hidden;background:var(--line)}
-.mrow{display:flex;gap:2px}
-.mt{position:relative;isolation:isolate;display:flex;flex-direction:column;flex:1 1 0;min-width:0;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:linear-gradient(135deg,var(--g1),var(--g2));container-type:inline-size;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent}
-.mta{flex:none;display:block;width:100%;aspect-ratio:1;overflow:hidden}
-.mta img{display:block;width:100%;height:100%;object-fit:cover;transition:filter .3s}
-.mt .mi{display:grid;place-items:center;width:100%;height:100%;font-weight:600;font-size:20px}
-.mbg{position:absolute;z-index:-2;left:-15%;bottom:-15%;width:130%;height:75%;object-fit:cover;filter:blur(14px) saturate(1.35);pointer-events:none}
-.mt::before{content:"";position:absolute;z-index:-1;inset:0;background:rgba(11,10,15,.56)}
-.mtx{flex:1;display:flex;align-items:center;justify-content:center;padding:clamp(6px,5cqw,15px) clamp(3px,3.6cqw,18px) clamp(7px,5.5cqw,16px);font-family:"Montserrat",system-ui,sans-serif;font-weight:600;font-size:max(9px,min(clamp(11px,calc(5.5px + 6.5cqw),21px),calc((100cqw - 6px) / var(--l,1))));line-height:1.22;letter-spacing:-.02em;text-align:center}
-.mtx span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance}
-.mtx.na{font-weight:400;opacity:.82}
-.mt:hover img,.mt:focus-visible .mta img{filter:brightness(1.06)}
-.mt:hover .mbg{filter:blur(14px) saturate(1.35)}
-.mt:focus-visible{outline:2px solid var(--pop);outline-offset:-2px}
-.mos.empty{display:grid;place-items:center;aspect-ratio:auto;padding:18px;background:none;border:1.5px dashed var(--line);text-align:center}
+/* each tile is the artwork, whole, square and gently rounded, with its review straight under it: nothing behind the words (no strip, no
+   box, no blur), every review starting level with its artwork's left edge, and closer to its own artwork than to the next row's. The
+   words are one size across tiles of the same width, from 11px on the smallest up to 17px; --l is the longest word that has to stay in
+   one piece (in ems), and it takes them all down a touch together rather than just its own tile */
+.mos{--ms:340px;width:var(--ms);max-width:100%;display:flex;flex-direction:column;gap:14px}
+.mrow{display:flex;gap:7px}
+.mt{display:flex;flex-direction:column;justify-content:flex-start;flex:1 1 0;min-width:0;margin:0;padding:0;border:0;border-radius:0;background:none;container-type:inline-size;cursor:pointer;color:var(--ink);text-align:left;-webkit-tap-highlight-color:transparent}
+.mta{position:relative;flex:none;display:block;width:100%;aspect-ratio:1;overflow:hidden;border-radius:clamp(6px,6.5cqw,13px);background:linear-gradient(135deg,var(--g1),var(--g2));transition:filter .2s,transform .2s}
+/* a hairline round the artwork, so a dark cover keeps its edge on a dark page and a white one on a white page */
+.mta::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 11%,transparent)}
+.mta img{display:block;width:100%;height:100%;object-fit:cover}
+.mt .mi{display:grid;place-items:center;width:100%;height:100%;color:#fff;font-weight:600;font-size:20px}
+.mtx{display:block;padding-top:clamp(6px,5cqw,10px);font-family:"Montserrat",system-ui,sans-serif;font-weight:500;font-size:max(9px,min(clamp(11px,calc(7px + 4.4cqw),17px),calc(100cqw / var(--l,1))));line-height:1.28;letter-spacing:-.015em}
+.mtx span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;overflow-wrap:anywhere}
+.mtx.na{font-weight:400;opacity:.62}
+.mt:hover .mta{filter:brightness(1.07)}
+.mt:active .mta{transform:scale(.97)}
+.mt:focus-visible{outline:none}
+.mt:focus-visible .mta{outline:2px solid var(--pop);outline-offset:2px}
+.mos.empty{display:grid;place-items:center;aspect-ratio:auto;padding:18px;border:1.5px dashed var(--line);border-radius:14px;text-align:center}
 .mos.empty p{margin:0;font-size:13px;line-height:1.45;color:var(--mute)}
 @media (max-width:840px){.mosw{flex:0 0 100%;margin:6px 0 0}.mos{--ms:min(440px,100%)}}
 /* the profile box, compact: the name top left, the picture (and your apps round it) top right with the follow and message buttons
@@ -2231,7 +2235,7 @@ header.top #add.skb{width:36px;height:36px}
 .mos.empty.mlock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;aspect-ratio:1;color:var(--mute)}
 /* someone else's mosaic before the full moon: tonight's moon, its phase and the full moon's date, then why it's hidden */
 .mlock .mmoon{flex:none}.mlock b{color:var(--ink);font-weight:600}.mlock p{max-width:30ch}
-.mosn{margin:8px auto 0;max-width:230px;font-size:12px;line-height:1.4;color:var(--mute);text-align:center}
+.mosn{margin:16px auto 0;max-width:230px;font-size:12px;line-height:1.4;color:var(--mute);text-align:center}
 .mosall{margin-top:8px;font-size:13px}
 /* a tiled review, opened from a mosaic */
 .mtd{width:min(420px,92vw);padding:18px}
@@ -2471,14 +2475,11 @@ html.pwa .lsn .lsear .ear.open .earc{transform:rotate(180deg)}
 html.pwa .lsn .lsact{transition:top .2s,opacity .2s}
 html.pwa .lss:has(.lsear .ear.open) .lsact:not(.lsal){opacity:0;pointer-events:none}
 /* Listen in the app: the bar always shows, so the comments rise above it (and drop to the bottom while you type); the ear's apps
-   let taps through to the ear, so a second tap folds them away; the song's name above the cover, the written review under it */
+   let taps through to the ear, so a second tap folds them away */
 html.pwa .lsn .lscm{bottom:calc(var(--pbh) + 8px);width:calc(100vw - 20px);max-height:calc(100dvh - var(--pbh) - 140px);border-radius:20px}
 html.pwa.kbo .lsn .lscm{bottom:0;max-height:62vh;border-radius:16px 16px 0 0}
 html.pwa .lsn .lsear .beads{pointer-events:none}
 html.pwa .lsn .lsear .bead{pointer-events:auto}
-html.pwa .lstop .lsh{margin:12px 0 0;line-height:1.2}
-html.pwa .lstop .lsar{margin:3px 0 0}
-html.pwa .lsmeta .lsq{margin:0}
 /* Word of the Day's reviews that use the word, in the app: one to a row, the cover on the left and the review beside it */
 html.pwa #app .wdrl{grid-template-columns:minmax(0,1fr);gap:8px}
 html.pwa #app .wdrl .ri.click{flex-direction:row;align-items:center;gap:14px;padding:10px}
@@ -2679,11 +2680,15 @@ function mimg(t,px){return t.art&&okArt(t.art)?'<img src="'+esc(t.art.replace(/\
 function mosRows(n){if(!n)return [];var r=Math.max(1,Math.round(Math.sqrt(n))),b=Math.floor(n/r),x=n-b*r,o=[];for(var i=0;i<r;i++)o.push(b+(i>=r-x?1:0));return o}
 /* about how wide a word is in the site's lettering, in ems (languages without spaces can break anywhere, so they never need shrinking) */
 function wordEm(w){if(NOSP.test(w))return 1;var n=0;Array.from(w).forEach(function(c){n+=/[iljI'’.,!:;]/.test(c)?.3:/[tfr]/.test(c)?.41:/[sczJ]/.test(c)?.54:/[mwMW]/.test(c)?1.03:/[A-ZÀ-Þ]/.test(c)?.76:.645});return Math.max(1,n)}
-/* one mosaic's grid: every tile is the artwork with the review under it (a tile from before reviews could be tiled has its song's name) */
-function mosGridHTML(n,t,lab){var N=t.length,rows=mosRows(N),px=N<=2?600:N<=6?400:300,k=0,h='<div class="mos" role="list" aria-label="'+esc(lab)+'">';
-rows.forEach(function(c){h+='<div class="mrow">';for(var j=0;j<c;j++,k++){var it=t[k],hu=hue(it.title+it.artist),rv=it.rid?revOf(it.rid):null,tx=rv&&rv.text?rv.text:"",ll=Math.max.apply(null,String(tx||it.title).split(/[\s-]+/).map(wordEm)).toFixed(2),nm=esc(it.title)+' by '+esc(it.artist),by=rv?esc(rv.user)+'’s review':'';
+/* one mosaic's grid: every tile is the artwork with the review under it (a tile from before reviews could be tiled has its song's name).
+   lc: the longest word that still fits the smallest tile at a size you can read, which sets every tile's words; one longer than that
+   only shrinks its own */
+function mosGridHTML(n,t,lab){var N=t.length,rows=mosRows(N),px=N<=2?600:N<=6?400:300,k=0,h='<div class="mos" role="list" aria-label="'+esc(lab)+'">',
+T=t.map(function(it){var rv=it.rid?revOf(it.rid):null,tx=rv&&rv.text?rv.text:"";return {rv:rv,tx:tx,l:Math.max.apply(null,String(tx||it.title).split(/[\s-]+/).map(wordEm))}}),
+lc=Math.max.apply(null,[1].concat(T.map(function(x){return x.l<=7.6?x.l:1})));
+rows.forEach(function(c){h+='<div class="mrow">';for(var j=0;j<c;j++,k++){var it=t[k],hu=hue(it.title+it.artist),rv=T[k].rv,tx=T[k].tx,nm=esc(it.title)+' by '+esc(it.artist),by=rv?esc(rv.user)+'’s review':'';
 h+='<button type="button" class="mt" role="listitem" data-mo="'+k+'" data-mu="'+esc(n)+'" style="--g1:hsl('+hu+',70%,50%);--g2:hsl('+((hu+60)%360)+',75%,38%)" title="'+esc(it.title)+' · '+esc(it.artist)+(rv?' · '+by:'')+'" aria-label="'+(tx?'“'+esc(tx)+'”: ':'')+(rv?by+' of ':'')+nm+'"><span class="mta">'+mimg(it,px)+'</span>'+
-(it.art&&okArt(it.art)?'<img class="mbg" src="'+esc(it.art.replace(/\/\d+x\d+bb\./,"/100x100bb."))+'" alt="" loading="lazy" draggable="false">':'')+'<span class="mtx'+(tx?'':' na')+'" style="--l:'+ll+'"><span>'+esc(tx||it.title)+'</span></span></button>'}h+='</div>'});
+'<span class="mtx'+(tx?'':' na')+'" style="--l:'+Math.max(lc,T[k].l).toFixed(2)+'"><span>'+esc(tx||it.title)+'</span></span></button>'}h+='</div>'});
 return h+'</div>'}
 var LOCKI='<svg class="mlk" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
 function mosaicHTML(n,own){if(!S.mosOK)return "";var t=mosOf(n).slice(0,MOSN),N=t.length,mn=monthName(),open=mosOpen(),rt=esc(mosRevealTxt());
@@ -5312,7 +5317,7 @@ return pool.slice(0,100).map(function(x){return x.r})}
    (--gl lifts the cover's glow and the background) */
 function lsGlow(v){var g=Math.pow(Math.max(0,Math.min(1,(v-3)/2)),1.3);return g?' style="--gl:'+g.toFixed(3)+'"':''}
 function lsSlide(r,i){var s=revSong(r),done=!!dupSong(s),v=rnum(r.rating),what=r.type==="Album"?"album":"song",
-/* the home-screen app swaps two things round: the song's name sits above the cover and the written review under it; and it has no
+/* who felt it, their stars and the review sit above the cover, and the song's name at the bottom, everywhere. The home-screen app has no
    genre panel (the i just turns the cover over) */
 app=pwaOn(),q=r.text?'<p class="lsq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</p>'+(r.rename?rnOrbHTML():''):'',
 nm='<h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p>';
@@ -5320,10 +5325,10 @@ return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label=""'+esc(r.ti
 '<div class="lsbg" aria-hidden="true"><canvas class="soft" width="48" height="48" data-soft="'+esc(r.art)+'" data-blur="2.4"></canvas></div>'+
 '<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p>'+
 '<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars" style="--p:'+starPct(v)+'%"></span><b>'+v.toFixed(1)+'</b></div>'+
-(app?nm:q)+'</div>'+
+q+'</div>'+
 '<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div><span class="lsst" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div><div class="lspb" aria-hidden="true"><i></i></div>'+
 '<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve felt this"':' not" title="You haven’t felt this yet"')+'><i aria-hidden="true"></i>'+(done?'Felt':'Not felt')+'</p>'+(done?tAct(1,what,1):'')+'</div></div>'+
-'<div class="lsmeta">'+(app?q:nm)+'<p class="lstn" hidden></p>'+
+'<div class="lsmeta">'+nm+'<p class="lstn" hidden></p>'+
 '<p class="lsno" hidden>No preview for this one</p></div></div>'+
 '<button type="button" class="lsib" aria-expanded="false" aria-label="Details and genres" title="Details and genres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 9.8H12v7.9"/><path d="M9.9 17.7h4.2"/><path d="M12 6.2h.01" stroke-width="2.8"/></svg></button><div class="lsear">'+lsEar(r)+'</div><div class="lsact" data-li="'+i+'">'+lsActs(r)+'</div><div class="lsact lsal" data-li="'+i+'">'+lsActs(r,1)+'</div><div class="lscm" hidden></div>'+(app?'':genHTML(r))+'</section>'}
 /* Listen's buttons: down the cover's right, like, comment, repost and share; on its left (left), listen later and tile */

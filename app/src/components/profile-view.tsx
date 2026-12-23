@@ -391,7 +391,7 @@ function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: nu
     <View style={{ marginTop: 18 }}>
       <Text style={{ fontFamily: F.bold, fontSize: 16, color: t.ink, marginBottom: 10 }}>{mn}’s mosaic</Text>
       {own || open ? (
-        <View style={tiles.length ? { gap: 10 } : st.mrow}>
+        <View style={tiles.length ? { gap: 16 } : st.mrow}>
           {tiles.length ? (
             <MosaicGrid tiles={tiles} size={size} />
           ) : (
