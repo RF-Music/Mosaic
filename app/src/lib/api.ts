@@ -2,6 +2,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
 import { kvGet, kvSet } from './kv';
+import { ease } from './motion';
 import { validPlats } from './plat';
 import {
   DMC,
@@ -341,6 +342,7 @@ export async function addComment(rid: number | string, text: string) {
     text,
     date: String((r.data as any).created_at).slice(0, 10),
   });
+  ease();
   emit();
   return {};
 }
@@ -353,6 +355,7 @@ export async function delComment(cid: number, rid: number | string) {
   S.mut++;
   const l = S.comments[rid];
   if (l) S.comments[rid] = l.filter((c) => String(c.id) !== String(cid));
+  ease();
   emit();
 }
 

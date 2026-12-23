@@ -1,12 +1,14 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Glass } from '@/components/glass';
+import { Glass, GLASS_GIVE } from '@/components/glass';
 import { Logo } from '@/components/logo';
-import { S, dmUnread, me, useStore } from '@/lib/store';
+import { Press } from '@/components/press';
+import { tick } from '@/lib/motion';
+import { S, dmUnread, me, useSel } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
-import { UI, goPage, nav, uiEmit, useUI } from '@/lib/ui';
+import { UI, goPage, nav, uiEmit, useUISel } from '@/lib/ui';
 
 export const TOP_H = 54;
 
@@ -15,11 +17,10 @@ export const TOP_H = 54;
 export function TopBar() {
   const { t } = useTheme();
   const insets = useSafeAreaInsets();
-  useStore();
-  useUI();
-  const a = me();
-  const unread = ((a && a.notes) || []).filter((n) => !n.read).length;
-  const munread = S.user ? dmUnread() : 0;
+  const unread = useSel(() => (me()?.notes || []).filter((n) => !n.read).length);
+  const munread = useSel(() => (S.user ? dmUnread() : 0));
+  const msgs = useSel(() => S.msgOK);
+  const bell = useUISel(() => UI.bell);
   const h = insets.top + TOP_H;
   return (
     <Animated.View
@@ -32,15 +33,16 @@ export function TopBar() {
         <Round
           icon="bell"
           label={unread ? `Notifications, ${unread} new` : 'Notifications'}
-          on={UI.bell}
+          on={bell}
           onPress={() => {
+            tick();
             UI.bell = !UI.bell;
             UI.menu = false;
             uiEmit();
           }}>
           {unread ? <View style={[s.dot, { backgroundColor: t.pop }]} /> : null}
         </Round>
-        {S.msgOK ? (
+        {msgs ? (
           <Round icon="message" label={munread ? `Messages, ${munread} unread` : 'Messages'} onPress={() => nav.messages()}>
             {munread ? (
               <View style={[s.badge, { backgroundColor: t.pop }]}>
@@ -50,9 +52,9 @@ export function TopBar() {
           </Round>
         ) : null}
       </View>
-      <Pressable onPress={() => goPage(0)} accessibilityRole="button" accessibilityLabel="Mosaic home" hitSlop={8}>
+      <Press onPress={() => goPage(0)} accessibilityLabel="Mosaic home" hitSlop={8} give={0.94}>
         <Logo height={22} wave />
-      </Pressable>
+      </Press>
       <View style={[s.side, { justifyContent: 'flex-end' }]}>
         <Round icon="plus" label="Feel something" accent onPress={() => nav.logSearch()} />
       </View>
@@ -77,12 +79,12 @@ function Round({
 }) {
   const { t } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}>
+    <Press onPress={onPress} accessibilityLabel={label} hitSlop={6} give={GLASS_GIVE}>
       <Glass radius={21} interactive style={[s.btn, accent && { borderWidth: 1, borderColor: 'rgba(255,99,173,0.75)' }, on && { borderWidth: 1, borderColor: t.ink }]}>
         <SymbolView name={icon} size={18} weight="light" tintColor={t.ink} />
       </Glass>
       {children}
-    </Pressable>
+    </Press>
   );
 }
 

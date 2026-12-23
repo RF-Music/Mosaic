@@ -8,16 +8,17 @@ import { ListenPage } from '@/components/pages/listen';
 import { ProfilePage } from '@/components/pages/profile';
 import { SearchPage } from '@/components/pages/search';
 import { showTopBar } from '@/lib/scroll';
-import { S, useStore } from '@/lib/store';
+import { S, useSel } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
-import { P, PageCtx, UI, closePops, uiEmit, useUI } from '@/lib/ui';
+import { P, PageCtx, UI, closePops, uiEmit, useUISel } from '@/lib/ui';
 
 // The app's five pages side by side: Home, Listen, Search, the day (Song and Word of the Day) and your profile. Swipe left or
-// right to move between them, the page following your finger, or tap one in the bottom bar.
+// right to move between them, the page following your finger, or tap one in the bottom bar. (Each page looks after itself: this only
+// follows which one is showing, so changing page redraws no more than it has to)
 export default function Main() {
   const { t } = useTheme();
-  useStore();
-  useUI();
+  const user = useSel(() => !!S.user);
+  const at = useUISel(() => (UI.depth === 0 ? UI.page : -1));
   const ref = useRef<PagerView>(null);
 
   useEffect(() => {
@@ -31,7 +32,7 @@ export default function Main() {
     };
   }, []);
 
-  if (!S.user) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!user) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   return (
     <PagerView
       ref={ref}
@@ -60,12 +61,12 @@ export default function Main() {
       </View>
       <View key="listen" style={{ flex: 1 }}>
         <PageCtx.Provider value={P.listen}>
-          <ListenPage active={UI.page === P.listen && UI.depth === 0} />
+          <ListenPage active={at === P.listen} />
         </PageCtx.Provider>
       </View>
       <View key="search" style={{ flex: 1 }}>
         <PageCtx.Provider value={P.search}>
-          <SearchPage on={UI.page === P.search && UI.depth === 0} />
+          <SearchPage on={at === P.search} />
         </PageCtx.Provider>
       </View>
       <View key="day" style={{ flex: 1 }}>

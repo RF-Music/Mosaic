@@ -33,6 +33,8 @@ export function Vivid({ children, amount = VIVID }: { children: ReactNode; amoun
 // the colour it was at the edge. A flat shade over all of it keeps the words readable (dim: how dark, in the dark looks); in the
 // light look it's a pale wash instead. Then the artwork's colours go back over the shade (Vivid), so the glow is rich and bright in
 // colour while staying just as dark underneath the words.
+// (It's half a dozen layers blended together, so the phone keeps the finished picture of it: sliding it, or scrolling over it, only
+// moves that.)
 export const ArtBlur = memo(function ArtBlur({ art, t, w, h, cy, dim = 0.46 }: { art: string; t: Theme; w?: number; h?: number; cy?: number; dim?: number }) {
   const win = useWindowDimensions();
   const W = w ?? win.width;
@@ -47,7 +49,7 @@ export const ArtBlur = memo(function ArtBlur({ art, t, w, h, cy, dim = 0.46 }: {
     </>
   );
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, overflow: 'hidden' }]}>
+    <View pointerEvents="none" collapsable={false} shouldRasterizeIOS style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, overflow: 'hidden' }]}>
       {layers}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: see(t.bg, t.dark ? dim : 0.5) }]} />
       <Vivid>{layers}</Vivid>

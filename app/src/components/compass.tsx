@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Line, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
+import { tick } from '@/lib/motion';
 import { F, type Theme } from '@/lib/theme';
 import { lockPager } from '@/lib/ui';
 
@@ -17,31 +18,47 @@ const Q = 0.56; // how squashed the face looks
 const SEG = 360 / KINDS.length;
 const angOf = (i: number) => (i - 2) * SEG; // Songs at the top
 
-export function Compass({ value, onChange, t, size = 230 }: { value: Kind; onChange: (k: Kind) => void; t: Theme; size?: number }) {
+// where things are on a face this big
+function face(size: number) {
   const R = size / 2 - 14;
   const cx = size / 2,
     cy = R * Q + 16;
   const H = cy + R * Q + 26;
+  const pt = (deg: number, r: number) => [cx + r * Math.sin((deg * Math.PI) / 180), cy - r * Math.cos((deg * Math.PI) / 180) * Q];
+  return { R, cx, cy, H, pt };
+}
+
+export function Compass({ value, onChange, t, size = 230 }: { value: Kind; onChange: (k: Kind) => void; t: Theme; size?: number }) {
+  const { R, cx, cy, H, pt } = face(size);
   const idx = KINDS.indexOf(value);
   const [ang] = useState(() => new Animated.Value(angOf(idx)));
   const cur = useRef(angOf(idx));
   const [hover, setHover] = useState(idx);
+  // your finger's on the needle: it clicks round, a light tick at each kind
+  const held = useRef(false);
+  const at = useRef(idx);
   useEffect(() => {
     const id = ang.addListener(({ value: v }) => {
       cur.current = v;
       const k = (((Math.round(v / SEG) + 2) % 6) + 6) % 6;
-      setHover((h) => (h === k ? h : k));
+      if (k === at.current) return;
+      at.current = k;
+      if (held.current) tick();
+      setHover(k);
     });
     return () => ang.removeListener(id);
   }, [ang]);
 
+  const aim = useRef(idx);
   const swing = (i: number) => {
+    aim.current = i;
     const target = angOf(i);
     const d = ((((target - cur.current) % 360) + 540) % 360) - 180;
     Animated.spring(ang, { toValue: cur.current + d, friction: 5, tension: 38, useNativeDriver: true }).start();
   };
+  // (picked some other way than with the needle)
   useEffect(() => {
-    swing(idx);
+    if (aim.current !== idx) swing(idx);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
 
@@ -62,6 +79,7 @@ export function Compass({ value, onChange, t, size = 230 }: { value: Kind; onCha
         onPanResponderMove: (e, g) => {
           if (Math.abs(g.dx) + Math.abs(g.dy) < 6) return;
           start.current.moved = true;
+          held.current = true;
           const deg = dirOf(start.current.x + g.dx, start.current.y + g.dy);
           // the needle trails your finger the short way round
           const d = ((((deg - cur.current) % 360) + 540) % 360) - 180;
@@ -69,13 +87,18 @@ export function Compass({ value, onChange, t, size = 230 }: { value: Kind; onCha
         },
         onPanResponderRelease: (e, g) => {
           lockPager(false);
+          held.current = false;
           const deg = start.current.moved ? dirOf(start.current.x + g.dx, start.current.y + g.dy) : dirOf(start.current.x, start.current.y);
           const k = nearest(deg);
-          if (KINDS[k] === value) swing(k);
-          else onChange(KINDS[k]);
+          // off it swings at once; what it's pointing at follows a frame later, so drawing that can't hold it up
+          swing(k);
+          if (KINDS[k] === value) return;
+          if (!start.current.moved) tick();
+          requestAnimationFrame(() => onChange(KINDS[k]));
         },
         onPanResponderTerminate: () => {
           lockPager(false);
+          held.current = false;
           swing(idx);
         },
       }),
@@ -83,45 +106,13 @@ export function Compass({ value, onChange, t, size = 230 }: { value: Kind; onCha
     [value, idx, size],
   );
 
-  const pt = (deg: number, r: number) => [cx + r * Math.sin((deg * Math.PI) / 180), cy - r * Math.cos((deg * Math.PI) / 180) * Q];
-  const ticks = [];
-  for (let d = 0; d < 360; d += 6) {
-    const onKind = Math.abs(((d - angOf(0) + 360) % SEG)) < 0.01;
-    const border = Math.abs(((d - angOf(0) + SEG / 2 + 360) % SEG)) < 0.01;
-    const len = onKind ? 9 : border ? 6 : 3;
-    const [x1, y1] = pt(d, R - 2),
-      [x2, y2] = pt(d, R - 2 - len);
-    const k = nearest(d);
-    ticks.push(<Line key={d} x1={x1} y1={y1} x2={x2} y2={y2} stroke={onKind && k === hover ? '#ff63ad' : t.dark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)'} strokeWidth={onKind ? 1.6 : 1} />);
-  }
   const ink = t.dark ? '#fff' : '#000';
   return (
     <View style={{ width: size, height: H, alignSelf: 'center' }} {...pan.panHandlers} accessibilityRole="adjustable" accessibilityLabel={`Search ${LAB[value]}`}>
-      <Svg width={size} height={H}>
-        <Defs>
-          <RadialGradient id="face" cx="50%" cy="40%" r="60%">
-            <Stop offset="0" stopColor={t.dark ? '#2a2830' : '#ffffff'} />
-            <Stop offset="1" stopColor={t.dark ? '#131217' : '#e6e5de'} />
-          </RadialGradient>
-          <LinearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={t.dark ? '#5a5862' : '#d9d8d0'} />
-            <Stop offset="1" stopColor={t.dark ? '#1c1b21' : '#a9a8a0'} />
-          </LinearGradient>
-        </Defs>
-        {/* its shadow on the page, the case's side, the rim, then the sunken face */}
-        <Ellipse cx={cx} cy={cy + 14} rx={R + 6} ry={(R + 6) * Q} fill="rgba(0,0,0,0.25)" />
-        <Ellipse cx={cx} cy={cy + 8} rx={R + 2} ry={(R + 2) * Q} fill={t.dark ? '#0b0a0e' : '#8e8d86'} />
-        <Ellipse cx={cx} cy={cy} rx={R + 2} ry={(R + 2) * Q} fill="url(#rim)" />
-        <Ellipse cx={cx} cy={cy} rx={R - 4} ry={(R - 4) * Q} fill="url(#face)" />
-        {KINDS.map((k, i) => {
-          const a0 = angOf(i) - SEG / 2;
-          const [x, y] = pt(a0, R - 4),
-            [xi, yi] = pt(a0, 18);
-          return <Line key={k} x1={xi} y1={yi} x2={x} y2={y} stroke={t.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'} strokeWidth={1} />;
-        })}
-        <G>{ticks}</G>
-        {/* the glass over it all */}
-        <Ellipse cx={cx} cy={cy - R * Q * 0.35} rx={R * 0.75} ry={R * Q * 0.4} fill="rgba(255,255,255,0.06)" />
+      <Face size={size} dark={t.dark} />
+      {/* the mark of the kind it's pointing at, in pink */}
+      <Svg width={size} height={H} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Mark d={angOf(hover)} size={size} len={9} w={1.6} c="#ff63ad" />
       </Svg>
       {KINDS.map((k, i) => {
         const [x, y] = pt(angOf(i), R * 0.66);
@@ -148,6 +139,52 @@ export function Compass({ value, onChange, t, size = 230 }: { value: Kind; onCha
     </View>
   );
 }
+
+// one of the marks round the edge
+function Mark({ d, size, len, w, c }: { d: number; size: number; len: number; w: number; c: string }) {
+  const { R, pt } = face(size);
+  const [x1, y1] = pt(d, R - 2),
+    [x2, y2] = pt(d, R - 2 - len);
+  return <Line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeWidth={w} />;
+}
+// the compass itself, without its needle: drawn once
+const Face = memo(function Face({ size, dark }: { size: number; dark: boolean }) {
+  const { R, cx, cy, H, pt } = face(size);
+  const ticks = [];
+  for (let d = 0; d < 360; d += 6) {
+    const onKind = Math.abs((d - angOf(0) + 360) % SEG) < 0.01;
+    const border = Math.abs((d - angOf(0) + SEG / 2 + 360) % SEG) < 0.01;
+    ticks.push(<Mark key={d} d={d} size={size} len={onKind ? 9 : border ? 6 : 3} w={onKind ? 1.6 : 1} c={dark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)'} />);
+  }
+  return (
+    <Svg width={size} height={H}>
+      <Defs>
+        <RadialGradient id="face" cx="50%" cy="40%" r="60%">
+          <Stop offset="0" stopColor={dark ? '#2a2830' : '#ffffff'} />
+          <Stop offset="1" stopColor={dark ? '#131217' : '#e6e5de'} />
+        </RadialGradient>
+        <LinearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={dark ? '#5a5862' : '#d9d8d0'} />
+          <Stop offset="1" stopColor={dark ? '#1c1b21' : '#a9a8a0'} />
+        </LinearGradient>
+      </Defs>
+      {/* its shadow on the page, the case's side, the rim, then the sunken face */}
+      <Ellipse cx={cx} cy={cy + 14} rx={R + 6} ry={(R + 6) * Q} fill="rgba(0,0,0,0.25)" />
+      <Ellipse cx={cx} cy={cy + 8} rx={R + 2} ry={(R + 2) * Q} fill={dark ? '#0b0a0e' : '#8e8d86'} />
+      <Ellipse cx={cx} cy={cy} rx={R + 2} ry={(R + 2) * Q} fill="url(#rim)" />
+      <Ellipse cx={cx} cy={cy} rx={R - 4} ry={(R - 4) * Q} fill="url(#face)" />
+      {KINDS.map((k, i) => {
+        const a0 = angOf(i) - SEG / 2;
+        const [x, y] = pt(a0, R - 4),
+          [xi, yi] = pt(a0, 18);
+        return <Line key={k} x1={xi} y1={yi} x2={x} y2={y} stroke={dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'} strokeWidth={1} />;
+      })}
+      <G>{ticks}</G>
+      {/* the glass over it all */}
+      <Ellipse cx={cx} cy={cy - R * Q * 0.35} rx={R * 0.75} ry={R * Q * 0.4} fill="rgba(255,255,255,0.06)" />
+    </Svg>
+  );
+});
 
 const st = StyleSheet.create({
   lab: { position: 'absolute', width: 80, textAlign: 'center', fontSize: 11.5 },

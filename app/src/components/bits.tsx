@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -23,6 +23,8 @@ import { onTip, showTip, tipJustShut, type Tip } from '@/lib/tip';
 import { onToast } from '@/lib/toast';
 import { nav } from '@/lib/ui';
 import { okPic, STAR_PATH, starPct } from '@/lib/util';
+
+import { Press } from './press';
 
 /* ---------- someone's picture, or the plain grey figure ---------- */
 // A ring given through style (a border) takes its room from inside the circle, so the picture fills whatever is left inside it,
@@ -49,7 +51,7 @@ export function Avatar({ a, size = 30, style }: { a?: Acct | null; size?: number
    Tapped, "Anonymous review" fades in just under it (see TipHost) ---------- */
 let ANID = 0;
 export function AnonAvatar({ size = 30, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ComponentRef<typeof View>>(null);
   const [id] = useState(() => ++ANID);
   return (
     <Pressable
@@ -129,12 +131,14 @@ export function Btn({
   const bg = kind === 'ink' ? t.accent : kind === 'danger' ? t.bad : kind === 'pop' ? t.pop : 'transparent';
   const fg = kind === 'ink' ? t.accentInk : kind === 'danger' ? '#fff' : kind === 'pop' ? t.popInk : t.ink;
   return (
-    <Pressable
-      onPress={disabled || busy ? undefined : onPress}
-      accessibilityRole="button"
+    <Press
+      onPress={onPress}
+      disabled={disabled || busy}
+      give={0.95}
+      box={style}
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [
+      style={[
         {
           height: small ? 32 : 40,
           paddingHorizontal: small ? 14 : 18,
@@ -146,10 +150,8 @@ export function Btn({
           backgroundColor: bg,
           borderWidth: kind === 'ghost' ? StyleSheet.hairlineWidth * 2 : 0,
           borderColor: t.dark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.2)',
-          opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
-          transform: [{ scale: pressed ? 0.97 : 1 }],
+          opacity: disabled ? 0.45 : 1,
         },
-        style,
       ]}>
       {busy ? (
         <ActivityIndicator size="small" color={fg} />
@@ -159,7 +161,7 @@ export function Btn({
           <Text style={{ fontFamily: F.semibold, fontSize: small ? 12.5 : 14, color: fg }}>{label}</Text>
         </>
       )}
-    </Pressable>
+    </Press>
   );
 }
 

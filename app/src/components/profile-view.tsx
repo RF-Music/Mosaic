@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
   useWindowDimensions,
+  type ListRenderItem,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -23,23 +24,26 @@ import { Pick } from '@/components/home-tools';
 import { MoonFace } from '@/components/moon-face';
 import { MosaicGrid } from '@/components/mosaic-grid';
 import { useChrome } from '@/components/page';
+import { PopIn, Press } from '@/components/press';
 import { ReviewCard } from '@/components/review-card';
+import { Sheet } from '@/components/sheet';
 import { TOP_H } from '@/components/top-bar';
 import * as api from '@/lib/api';
+import { knock, tick } from '@/lib/motion';
 import { useHideOnScroll } from '@/lib/scroll';
 import { moonAge, moonName } from '@/lib/moon';
-import { S, acct, followersOf, isFol, likeN, mosOf, mosOpen, mosRevealDay, mosRevealMoon, sortRevs, useStore, MOSN, type Kind } from '@/lib/store';
+import { S, acct, followersOf, isFol, likeN, mosOf, mosOpen, mosRevealDay, mosRevealMoon, sortRevs, useSel, useStore, useStoreOn, MOSN, type Kind, type Review } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
-import { UI, nav, useUI } from '@/lib/ui';
+import { UI, nav, useShowing, useUISel } from '@/lib/ui';
 import { fold, monthName, numS, okPic, pl } from '@/lib/util';
 
 // Someone's profile (or your own): the picture (tap to see it bigger) with their followers and following (tap for the lists), reviews
 // and likes in a column beside it; under the picture the name and when they joined, with the Follow button on someone else's and
 // your pencil on yours; the month's mosaic (yours behind the eye); then their reviews, with a magnifying glass to search them.
-export function ProfileView({ name, own }: { name: string; own: boolean }) {
+export const ProfileView = memo(function ProfileView({ name, own }: { name: string; own: boolean }) {
   const { t } = useTheme();
-  const v = useStore();
-  useUI();
+  const v = useStoreOn(useShowing());
+  const top = useUISel(() => UI.profTop);
   const c = useChrome();
   const insets = useSafeAreaInsets();
   const { height: SH } = useWindowDimensions();
@@ -58,8 +62,8 @@ export function ProfileView({ name, own }: { name: string; own: boolean }) {
   const [sort, setSort] = useState<'new' | 'top' | 'hot'>('new');
   // tapping Profile while you're on it goes back to the top
   useEffect(() => {
-    if (own && UI.profTop) list.current?.scrollToOffset({ offset: 0, animated: true });
-  }, [own, UI.profTop]);
+    if (own && top) list.current?.scrollToOffset({ offset: 0, animated: true });
+  }, [own, top]);
 
   // the search box opens: once the keyboard's coming up, the list moves so the box sits in the middle of what's left of the screen
   // above it (under the top bar if that's showing), ready to type into
@@ -118,13 +122,16 @@ export function ProfileView({ name, own }: { name: string; own: boolean }) {
       ref={list}
       style={{ flex: 1, backgroundColor: t.bg }}
       data={items}
-      extraData={v}
-      keyExtractor={(r) => String(r.id)}
-      renderItem={({ item }) => <ReviewCard r={item} v={v} />}
-      ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
+      keyExtractor={revKey}
+      renderItem={card}
+      ItemSeparatorComponent={Gap}
+      initialNumToRender={4}
+      windowSize={7}
       contentContainerStyle={{ paddingTop: c.top, paddingBottom: c.bottom + (finding ? SH : 0), paddingHorizontal: 12 }}
       onScroll={onScroll}
       scrollEventThrottle={32}
+      // (a comment being typed stays above the keyboard; the search box looks after itself)
+      automaticallyAdjustKeyboardInsets={!finding}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
         <View>
@@ -157,6 +164,13 @@ export function ProfileView({ name, own }: { name: string; own: boolean }) {
       }
     />
   );
+});
+
+// (the list's pieces are the same ones every time, so redrawing the page leaves the cards already on it alone)
+const revKey = (r: Review) => String(r.id);
+const card: ListRenderItem<Review> = ({ item }) => <ReviewCard r={item} />;
+function Gap() {
+  return <View style={{ height: 14 }} />;
 }
 
 // Over someone's reviews, one row: on your own profile the type (All) on the left and the order (Newest) on the right, and between
@@ -290,10 +304,27 @@ function RevTools({
   );
 }
 
-function ProfileBox({ name, own }: { name: string; own: boolean }) {
+const ProfileBox = memo(function ProfileBox({ name, own }: { name: string; own: boolean }) {
   const { t } = useTheme();
   const { width } = useWindowDimensions();
-  const a = acct(name)!;
+  // (its counts and who follows who are all it follows, so the mosaic in it isn't drawn again for anything else)
+  useSel(() => {
+    const x = acct(name);
+    if (!x) return '';
+    let n = 0,
+      k = 0;
+    S.reviews.forEach((r) => {
+      if (r.user !== name || r.anon) return;
+      n++;
+      const v = likeN(r.id);
+      if (v !== Infinity) k += v;
+    });
+    return [x.pic, x.created, x.following.join(), followersOf(name).join(), n, k, S.user, isFol(name), S.accts.length].join('|');
+  });
+  const a = acct(name);
+  const [zoom, setZoom] = useState(false);
+  const [list, setList] = useState<null | 'fl' | 'fg'>(null);
+  if (!a) return null;
   const rs = S.reviews.filter((r) => r.user === name && !r.anon),
     lk = rs.reduce((x, r) => {
       const v = likeN(r.id);
@@ -301,8 +332,6 @@ function ProfileBox({ name, own }: { name: string; own: boolean }) {
     }, 0);
   const fgl = a.following.filter((n) => acct(n)),
     fll = followersOf(name);
-  const [zoom, setZoom] = useState(false);
-  const [list, setList] = useState<null | 'fl' | 'fg'>(null);
   const est = a.created ? new Date(a.created).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
   const pic = okPic(a.pic);
   const mos = width - 24 - 32;
@@ -310,9 +339,9 @@ function ProfileBox({ name, own }: { name: string; own: boolean }) {
     <View style={[st.box, { backgroundColor: t.surface, borderColor: t.line }]}>
       {/* the picture, and beside it the counts in two columns: followers and following, then further across reviews and likes */}
       <View style={st.phd}>
-        <Pressable onPress={() => pic && setZoom(true)} disabled={!pic} accessibilityLabel={pic ? 'See the picture bigger' : undefined}>
+        <Press onPress={() => pic && setZoom(true)} disabled={!pic} give={0.94} accessibilityLabel={pic ? 'See the picture bigger' : undefined}>
           <Avatar a={a} size={72} />
-        </Pressable>
+        </Press>
         <View style={st.stats}>
           <View style={st.statCol}>
             <Stat n={fll.length} w="follower" onPress={() => setList('fl')} />
@@ -333,25 +362,36 @@ function ProfileBox({ name, own }: { name: string; own: boolean }) {
           {est ? <Text style={[st.est, { color: t.soft }]}>Est. {est}</Text> : null}
         </View>
         {own ? (
-          <Pressable onPress={nav.editProfile} hitSlop={8} accessibilityLabel="Edit profile" style={[st.pen, { borderColor: t.dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.16)' }]}>
+          <Press onPress={nav.editProfile} hitSlop={8} accessibilityLabel="Edit profile" style={[st.pen, { borderColor: t.dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.16)' }]}>
             <SymbolView name="pencil" size={14} weight="light" tintColor={t.ink} />
-          </Pressable>
+          </Press>
         ) : S.user ? (
-          <Btn label={isFol(name) ? 'Following' : 'Follow'} kind={isFol(name) ? 'ghost' : 'ink'} small onPress={() => api.toggleFol(name)} />
+          <Btn
+            label={isFol(name) ? 'Following' : 'Follow'}
+            kind={isFol(name) ? 'ghost' : 'ink'}
+            small
+            onPress={() => {
+              if (isFol(name)) tick();
+              else knock();
+              api.toggleFol(name);
+            }}
+          />
         ) : null}
       </View>
       <MosaicBlock name={name} own={own} size={mos} />
       {zoom && pic ? (
         <Modal transparent animationType="fade" onRequestClose={() => setZoom(false)}>
           <Pressable style={st.zoom} onPress={() => setZoom(false)}>
-            <Image source={{ uri: a.pic! }} style={{ width: 300, height: 300, borderRadius: 150 }} />
+            <PopIn>
+              <Image source={{ uri: a.pic! }} style={{ width: 300, height: 300, borderRadius: 150 }} />
+            </PopIn>
           </Pressable>
         </Modal>
       ) : null}
       {list ? <PeopleSheet title={list === 'fl' ? 'Followers' : 'Following'} names={list === 'fl' ? fll : fgl} onClose={() => setList(null)} /> : null}
     </View>
   );
-}
+});
 
 function Stat({ n, w, many, onPress }: { n: number | null; w: string; many?: string; onPress?: () => void }) {
   const { t } = useTheme();
@@ -362,9 +402,9 @@ function Stat({ n, w, many, onPress }: { n: number | null; w: string; many?: str
     </Text>
   );
   return onPress ? (
-    <Pressable onPress={onPress} hitSlop={6}>
+    <Press onPress={onPress} hitSlop={6} give={0.95}>
       {body}
-    </Pressable>
+    </Press>
   ) : (
     body
   );
@@ -374,8 +414,19 @@ function Stat({ n, w, many, onPress }: { n: number | null; w: string; many?: str
 // else's, until then, shows tonight's moon, its phase and when the full moon is
 function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: number }) {
   const { t } = useTheme();
+  const sig = useSel(
+    () =>
+      S.mosOK +
+      '|' +
+      mosOpen() +
+      '|' +
+      mosOf(name)
+        .map((x) => x.rid + ',' + x.title + ',' + x.artist)
+        .join('|'),
+  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const tiles = useMemo(() => mosOf(name).slice(0, MOSN), [name, sig]);
   if (!S.mosOK) return null;
-  const tiles = mosOf(name).slice(0, MOSN);
   const mn = monthName(),
     open = mosOpen(),
     moon = mosRevealMoon(),
@@ -434,32 +485,25 @@ function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: nu
 // a list of people (followers, following): tap one for their profile
 export function PeopleSheet({ title, names, onClose }: { title: string; names: string[]; onClose: () => void }) {
   const { t } = useTheme();
-  useStore();
-  const insets = useSafeAreaInsets();
+  const v = useStore();
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={st.sheetBack} onPress={onClose} />
-      <View style={[st.sheet, { backgroundColor: t.surface, paddingBottom: insets.bottom + 12 }]}>
-        <View style={st.sheetHead}>
-          <Text style={{ fontFamily: F.bold, fontSize: 17, color: t.ink }}>{title}</Text>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
-            <Text style={{ fontSize: 24, color: t.soft }}>×</Text>
-          </Pressable>
-        </View>
+    <Sheet title={title} bg={t.surface} ink={t.ink} soft={t.soft} onClose={onClose}>
+      {({ max, close }) => (
         <FlatList
           data={names}
+          extraData={v}
           keyExtractor={(n) => n}
-          style={{ maxHeight: 420 }}
+          style={{ maxHeight: max }}
           ListEmptyComponent={<Text style={{ fontFamily: F.regular, fontSize: 14, color: t.soft, padding: 16 }}>No one yet.</Text>}
           renderItem={({ item: n }) => {
             const cnt = S.reviews.filter((r) => r.user === n && !r.anon).length;
             return (
               <Pressable
                 onPress={() => {
-                  onClose();
+                  close();
                   nav.user(n, S.user);
                 }}
-                style={st.person}>
+                style={({ pressed }) => [st.person, pressed && { backgroundColor: t.dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }]}>
                 <Avatar a={acct(n)} size={38} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: F.semibold, fontSize: 15, color: t.ink }}>{n}</Text>
@@ -472,8 +516,8 @@ export function PeopleSheet({ title, names, onClose }: { title: string; names: s
             );
           }}
         />
-      </View>
-    </Modal>
+      )}
+    </Sheet>
   );
 }
 
@@ -495,8 +539,5 @@ const st = StyleSheet.create({
   findBtn: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   searchIn: { flex: 1, fontFamily: F.regular, fontSize: 15, height: '100%' },
   zoom: { flex: 1, backgroundColor: 'rgba(0,0,0,0.8)', alignItems: 'center', justifyContent: 'center' },
-  sheetBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 14 },
-  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingBottom: 8 },
   person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 9 },
 });

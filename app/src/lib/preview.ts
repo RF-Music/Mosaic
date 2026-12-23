@@ -177,7 +177,6 @@ export const PV = { key: null as string | null, busy: null as string | null, lon
 let player: AudioPlayer | null = null;
 let stopAt = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
-let v = 0;
 
 /* ---------- a preview started from an ear plays only while what the ear belongs to is still on screen: a review's card (scroll it
    away, swipe to another page, open a page over it or close it, and the song stops), or a song's own page or Song of the Day.
@@ -216,19 +215,17 @@ function watch(k: string) {
 }
 const subs = new Set<() => void>();
 function bump() {
-  v++;
   subs.forEach((f) => f());
 }
-export function usePV() {
-  return useSyncExternalStore(
-    (f) => {
-      subs.add(f);
-      return () => {
-        subs.delete(f);
-      };
-    },
-    () => v,
-  );
+function sub(f: () => void) {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+}
+// what one ear is up to: it redraws as its own song starts, loads or stops, and not for anyone else's
+export function usePV(k: string): 'idle' | 'busy' | 'playing' {
+  return useSyncExternalStore(sub, () => (PV.key === k ? 'playing' : PV.busy === k ? 'busy' : 'idle'));
 }
 
 export function pvStop() {

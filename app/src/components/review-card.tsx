@@ -10,27 +10,13 @@ import { AnonAvatar, Avatar, StarBar } from '@/components/bits';
 import { CoverBack, type Fact } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
+import { Pop, Press } from '@/components/press';
 import { ShareTray } from '@/components/share-tray';
 import { WordText } from '@/components/word-box';
 import * as api from '@/lib/api';
 import { fmtDay, fmtLen, fmtRel, fmtTotal, useInfo } from '@/lib/info';
-import {
-  ANON,
-  S,
-  acct,
-  cmN,
-  emit,
-  inLater,
-  likeN,
-  liked,
-  logged,
-  mosHasRev,
-  revSong,
-  shN,
-  songReviews,
-  tileN,
-  type Review,
-} from '@/lib/store';
+import { ease, knock, tick } from '@/lib/motion';
+import { ANON, S, acct, cardSig, cmN, emit, inLater, likeN, liked, logged, mosHasRev, revSong, shN, songReviews, tileN, useSel, type Review } from '@/lib/store';
 import { F } from '@/lib/theme';
 import { nav } from '@/lib/ui';
 import { artAt, hueGrad, numS, okArt, pl, rnum } from '@/lib/util';
@@ -39,7 +25,9 @@ import { artAt, hueGrad, numS, okArt, pl, rnum } from '@/lib/util';
 // song's details), the song and the review on the right, the ear at the top right (tap to hear it; your apps drop down) with your
 // pencil on your own, and along the bottom who logged it, the stars, and tile, like, comment, share and listen later. Behind it all,
 // a soft blur of the artwork (light enough that its colours and shapes still show). Words are white on every look, as on the website.
-export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?: number; hl?: boolean }) {
+// Each card keeps an eye on what it shows (cardSig) and redraws itself only when that changes: a like redraws the one you liked.
+export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: boolean }) {
+  useSel(() => cardSig(r));
   // the card itself: its song plays from the ear only while some of it is on screen
   const card = useRef<ComponentRef<typeof View>>(null);
   const [flip, setFlip] = useState(false);
@@ -53,18 +41,22 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
   const g = hueGrad(r.title + r.artist, 34, 24);
   return (
     <View ref={card} style={[st.card, hl && st.hl]}>
-      {okArt(r.art) ? (
-        <Image source={{ uri: artAt(r.art, 200) }} style={[StyleSheet.absoluteFill, st.glow]} contentFit="cover" blurRadius={20} />
-      ) : (
-        <LinearGradient colors={g} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      )}
-      <LinearGradient colors={['rgba(12,11,15,0.26)', 'rgba(12,11,15,0.56)', 'rgba(12,11,15,0.84)']} style={StyleSheet.absoluteFill} />
-      {/* the artwork's colours back over the shade: a vivid glow, no lighter under the words */}
-      {okArt(r.art) ? (
-        <Vivid>
+      {/* the glow is several layers blended together, which is slow to draw: the phone keeps the finished picture of it (rasterized),
+          so scrolling only moves that along */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none" collapsable={false} shouldRasterizeIOS renderToHardwareTextureAndroid>
+        {okArt(r.art) ? (
           <Image source={{ uri: artAt(r.art, 200) }} style={[StyleSheet.absoluteFill, st.glow]} contentFit="cover" blurRadius={20} />
-        </Vivid>
-      ) : null}
+        ) : (
+          <LinearGradient colors={g} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        )}
+        <LinearGradient colors={['rgba(12,11,15,0.26)', 'rgba(12,11,15,0.56)', 'rgba(12,11,15,0.84)']} style={StyleSheet.absoluteFill} />
+        {/* the artwork's colours back over the shade: a vivid glow, no lighter under the words */}
+        {okArt(r.art) ? (
+          <Vivid>
+            <Image source={{ uri: artAt(r.art, 200) }} style={[StyleSheet.absoluteFill, st.glow]} contentFit="cover" blurRadius={20} />
+          </Vivid>
+        ) : null}
+      </View>
 
       {r.via ? <Text style={st.via}>↻ {r.via} reposted</Text> : null}
       <View style={st.top}>
@@ -87,7 +79,11 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
                 </Text>
                 {r.type === 'Album' ? (
                   <Pressable
-                    onPress={() => r.tracks && setTracks((x) => !x)}
+                    onPress={() => {
+                      if (!r.tracks) return;
+                      ease();
+                      setTracks((x) => !x);
+                    }}
                     style={st.albTag}
                     hitSlop={6}
                     accessibilityLabel={r.tracks ? `Show the ${pl(r.tracks.length, 'song')} ${r.user} rated on this album` : 'Album'}>
@@ -100,9 +96,9 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
             <View style={st.tr}>
               <Ear k={'rv:' + r.id} song={{ ...s, tracks: r.tracks }} clip={r.clip} size={21} within={card} />
               {own ? (
-                <Pressable onPress={() => nav.log({ id: r.id })} hitSlop={8} accessibilityLabel="Edit your review" style={{ marginTop: 10 }}>
+                <Press onPress={() => nav.log({ id: r.id })} hitSlop={8} accessibilityLabel="Edit your review" box={{ marginTop: 10 }}>
                   <SymbolView name="pencil" size={15} weight="light" tintColor="#fff" />
-                </Pressable>
+                </Press>
               ) : null}
             </View>
           </View>
@@ -123,16 +119,24 @@ export const ReviewCard = memo(function ReviewCard({ r, v, hl }: { r: Review; v?
             <AnonAvatar size={30} />
           </View>
         ) : (
-          <Pressable onPress={() => nav.user(r.user, S.user)} accessibilityLabel={r.user + "'s profile"} style={{ marginRight: 8 }}>
+          <Press onPress={() => nav.user(r.user, S.user)} accessibilityLabel={r.user + "'s profile"} box={{ marginRight: 8 }}>
             <Avatar a={acct(r.user)} size={30} />
-          </Pressable>
+          </Press>
         )}
         <View style={st.rate}>
           <StarBar value={r.rating} width={90} color="#fff" empty="rgba(255,255,255,0.22)" />
           <Text style={st.rateNum}>{rnum(r.rating).toFixed(1)}</Text>
         </View>
         <View style={{ flex: 1 }} />
-        <Acts r={r} open={open} share={share} onShare={() => setShare((x) => !x)} />
+        <Acts
+          r={r}
+          open={open}
+          share={share}
+          onShare={() => {
+            ease();
+            setShare((x) => !x);
+          }}
+        />
       </View>
 
       {share ? <ShareTray r={r} /> : null}
@@ -159,6 +163,11 @@ function Cover({ r }: { r: Review }) {
 // two lines, then the rest in a two-by-two grid; the details fill in as they arrive (a song's own page has the same back, bigger)
 function Back({ r }: { r: Review }) {
   const s = revSong(r);
+  useSel(() =>
+    songReviews(s)
+      .map((x) => x.rating)
+      .join(),
+  );
   const o = useInfo(s) || {};
   const rs = songReviews(s),
     n = rs.length,
@@ -238,19 +247,36 @@ function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: bo
   return (
     <View style={st.acts}>
       {S.user && S.mosOK ? (
-        <Act label={tl ? 'Tiled: take this review out of your mosaic' : 'Tile this review'} n={tileN(r.id)} onPress={() => api.tileToggle(s, r.id)}>
-          {tl ? GRID_ON : GRID}
+        <Act
+          label={tl ? 'Tiled: take this review out of your mosaic' : 'Tile this review'}
+          n={tileN(r.id)}
+          onPress={() => {
+            if (tl) tick();
+            else knock();
+            api.tileToggle(s, r.id);
+          }}>
+          <Pop on={tl}>{tl ? GRID_ON : GRID}</Pop>
         </Act>
       ) : null}
       {S.social ? (
         <>
-          <Act label="Like" n={likeN(r.id)} onPress={() => api.toggleLike(r.id)}>
-            <SymbolView name={lk ? 'heart.fill' : 'heart'} size={21} weight="light" tintColor={lk ? '#ff63ad' : '#fff'} />
+          <Act
+            label="Like"
+            n={likeN(r.id)}
+            onPress={() => {
+              if (lk) tick();
+              else knock();
+              api.toggleLike(r.id);
+            }}>
+            <Pop on={lk}>
+              <SymbolView name={lk ? 'heart.fill' : 'heart'} size={21} weight="light" tintColor={lk ? '#ff63ad' : '#fff'} />
+            </Pop>
           </Act>
           <Act
             label="Comments"
             n={cmN(r.id)}
             onPress={() => {
+              ease();
               S.cm[r.id] = !open;
               emit();
             }}>
@@ -262,8 +288,15 @@ function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: bo
         <SymbolView name={share ? 'paperplane.fill' : 'paperplane'} size={20} weight="light" tintColor="#fff" />
       </Act>
       {S.laterOK && !logged(s) ? (
-        <Act label={inLater(s) ? 'Remove from listen later' : 'Listen later'} onPress={() => api.toggleLater(s)}>
-          <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={19} weight="light" tintColor="#fff" />
+        <Act
+          label={inLater(s) ? 'Remove from listen later' : 'Listen later'}
+          onPress={() => {
+            tick();
+            api.toggleLater(s);
+          }}>
+          <Pop on={inLater(s)}>
+            <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={19} weight="light" tintColor="#fff" />
+          </Pop>
         </Act>
       ) : null}
     </View>
@@ -272,15 +305,16 @@ function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: bo
 
 function Act({ label, n, onPress, children }: { label: string; n?: number; onPress: () => void; children: React.ReactNode }) {
   return (
-    <Pressable onPress={onPress} hitSlop={4} style={({ pressed }) => [st.act, { opacity: pressed ? 0.6 : 1 }]} accessibilityRole="button" accessibilityLabel={n ? `${label}: ${numS(n)}` : label}>
+    <Press onPress={onPress} hitSlop={4} style={st.act} accessibilityLabel={n ? `${label}: ${numS(n)}` : label}>
       {children}
       {n ? <Text style={[st.count, n === Infinity && { fontSize: 15, marginTop: -6 }]}>{numS(n)}</Text> : null}
-    </Pressable>
+    </Press>
   );
 }
 
 // the comments under a review: read them, add yours, take yours away
 export function Comments({ r }: { r: Review }) {
+  useSel(() => (S.comments[r.id] || []).map((c) => c.id).join());
   const cm = S.comments[r.id] || [];
   const [txt, setTxt] = useState(S.draft[r.id] || '');
   const [busy, setBusy] = useState(false);
@@ -327,9 +361,9 @@ export function Comments({ r }: { r: Review }) {
           returnKeyType="send"
           onSubmitEditing={post}
         />
-        <Pressable onPress={post} style={[st.post, (!txt.trim() || busy) && { opacity: 0.5 }]} accessibilityRole="button">
+        <Press onPress={post} give={0.93} style={[st.post, (!txt.trim() || busy) && { opacity: 0.5 }]}>
           <Text style={st.postT}>Post</Text>
-        </Pressable>
+        </Press>
       </View>
     </View>
   );

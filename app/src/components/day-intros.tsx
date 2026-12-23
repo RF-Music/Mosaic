@@ -2,164 +2,23 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Vivid } from '@/components/art-blur';
-import { loadPool, mGrid, spread } from '@/components/mosaic-wall';
-import { S, type SdSong } from '@/lib/store';
+import type { Rect } from '@/components/sd-intro';
 import { F, useTheme } from '@/lib/theme';
-import { artAt, bigArt, hue, okArt, shuffle } from '@/lib/util';
+import { artAt, hue, okArt, shuffle } from '@/lib/util';
 
-export type Rect = { x: number; y: number; w: number; h: number };
 const EASE = Easing.bezier(0.2, 0.7, 0.2, 1);
 
-/* ---------- Song of the Day intro ----------
-   As on the website: a wall of covers like the sign-in page, some flipping at random; they stop, one near the middle turns over to
-   today's song, and that tile grows to exactly where the page's cover sits as the rest fade out from it into the song's glow. The
-   song's preview starts straight away and fades in under the flipping covers, so you hear it before you see what it is. It plays
-   through (about five seconds). */
-type Q = { x: number; y: number; w: number; h: number };
-export function SdIntro({ song, target, onReveal, onDone }: { song: SdSong; target: () => Promise<Rect | null>; onReveal: () => void; onDone: () => void }) {
-  const { t } = useTheme();
-  const { width: W, height: H } = useWindowDimensions();
-  const G = useMemo(() => mGrid(W, H, 200), [W, H]);
-  const [arts, setArts] = useState<string[] | null>(null);
-  const [hero, setHero] = useState<number | null>(null);
-  const [rect, setRect] = useState<Rect | null>(null);
-  const reg = useRef<Record<number, (u: string) => boolean>>({});
-  const cur = useRef<string[]>([]);
-  const busy = useRef<Record<number, number>>({});
-  const prog = useRef(new Animated.Value(0)).current;
-  const grow = useRef(new Animated.Value(0)).current;
-  const shut = useRef(new Animated.Value(1)).current;
-  const hu = hue(song.title + song.artist);
-  const done = useRef(false);
-
-  useEffect(() => {
-    let live = true;
-    loadPool().then(
-      (p) => {
-        if (!live) return;
-        const k = artAt(song.art, 100);
-        const pool = shuffle([...new Set(p.concat(S.reviews.map((r) => r.art).filter(okArt)))].filter((u) => artAt(u, 100) !== k));
-        if (pool.length < 4) return finish();
-        const a = spread(G.t.length, G.cols, pool);
-        cur.current = a.slice();
-        setArts(a);
-        run(pool);
-      },
-      () => finish(),
-    );
-    Image.prefetch(bigArt(song.art)).catch(() => {});
-    const safety = setTimeout(finish, 12000);
-    return () => {
-      live = false;
-      clearTimeout(safety);
-      done.current = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const later = (f: () => void, ms: number) => timers.current.push(setTimeout(f, ms));
-  function finish() {
-    if (done.current) return;
-    done.current = true;
-    timers.current.forEach(clearTimeout);
-    onReveal();
-    Animated.timing(shut, { toValue: 0, duration: 260, useNativeDriver: true }).start(() => onDone());
-  }
-  function run(pool: string[]) {
-    // about eleven tiles mid-turn at any moment, for 2.8 seconds; then a beat while the last ones settle, and the reveal
-    const iv = setInterval(() => {
-      if (done.current) return clearInterval(iv);
-      const i = Math.floor(Math.random() * G.t.length);
-      if (busy.current[i]) return;
-      const u = pool[Math.floor(Math.random() * pool.length)];
-      if (!u || u === cur.current[i]) return;
-      if (reg.current[i]?.(u)) {
-        busy.current[i] = 1;
-        cur.current[i] = u;
-        later(() => delete busy.current[i], 800);
-      }
-    }, 65);
-    later(() => clearInterval(iv), 2800);
-    later(reveal, 3600);
-  }
-  // one more tile, near the middle, turns over to today's song
-  function reveal() {
-    if (done.current) return;
-    let best = -1,
-      bd = 1e18;
-    G.t.forEach((q, i) => {
-      const dx = q.x + q.w / 2 - W / 2,
-        dy = q.y + q.h / 2 - H / 2,
-        d = dx * dx + dy * dy + Math.random() * q.w * q.w * 8;
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    });
-    if (best < 0) return finish();
-    setHero(best);
-    // (if that tile is still finishing a turn, it tries again a moment later)
-    const go = () => {
-      if (done.current) return;
-      if (!reg.current[best]?.(bigArt(song.art))) return later(go, 100);
-      later(() => growTo(best), 1000);
-    };
-    later(go, 40);
-  }
-  // it grows to where the page's cover is, while the rest fade out from it and the glow shows through
-  async function growTo(i: number) {
-    if (done.current) return;
-    let r = await target().catch(() => null);
-    if (!r || !r.w) {
-      const z = Math.min(W * 0.66, H * 0.46, 400);
-      r = { x: (W - z) / 2, y: (H - z) / 2, w: z, h: z };
-    }
-    setRect(r);
-    Animated.parallel([
-      Animated.timing(prog, { toValue: 1100, duration: 1100, easing: Easing.linear, useNativeDriver: true }),
-      Animated.timing(grow, { toValue: 1, duration: 1000, easing: EASE, useNativeDriver: false }),
-    ]).start();
-    later(finish, 1200);
-  }
-
-  const hq = hero != null ? G.t[hero] : null;
-  return (
-    <Modal transparent animationType="none" visible onRequestClose={() => {}} statusBarTranslucent>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, opacity: shut }]}>
-        {/* the song's glow, showing through as the covers fade */}
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: prog.interpolate({ inputRange: [0, 900], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
-          <SdGlow song={song} hu={hu} />
-        </Animated.View>
-        {arts
-          ? G.t.map((q, i) => (
-              <IntroTile
-                key={i}
-                q={q}
-                i={i}
-                art={arts[i]}
-                px={Math.ceil(Math.max(q.w, q.h) * 2)}
-                reg={reg}
-                prog={prog}
-                fd={hq && i !== hero ? Math.round(Math.min(650, Math.hypot(q.x + q.w / 2 - hq.x - hq.w / 2, q.y + q.h / 2 - hq.y - hq.h / 2) * 0.55)) : null}
-                hero={i === hero ? { rect, grow } : null}
-              />
-            ))
-          : null}
-      </Animated.View>
-    </Modal>
-  );
-}
-
-// the page's backdrop: the song's colours with its cover softly blurred over them, fading into the page at the top and bottom
+// the page's backdrop: the song's colours with its cover softly blurred over them, fading into the page at the top and bottom. (It's
+// several layers blended together, so the phone keeps the finished picture of it: whatever moves over it costs no more than over a plain
+// page)
 export function SdGlow({ song, hu }: { song: { art?: string }; hu: number }) {
   const { t } = useTheme();
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg }]} pointerEvents="none" collapsable={false} shouldRasterizeIOS>
       <LinearGradient colors={[`hsl(${hu},70%,34%)`, `hsl(${(hu + 60) % 360},74%,24%)`]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[StyleSheet.absoluteFill, { opacity: 0.62 }]} />
       {song.art && okArt(song.art) ? <Image source={{ uri: artAt(song.art, 100) }} blurRadius={36} contentFit="cover" style={[StyleSheet.absoluteFill, { opacity: 0.62 }]} /> : null}
       <LinearGradient colors={[t.bg + 'aa', t.bg + '00']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 170 }} />
@@ -173,85 +32,6 @@ export function SdGlow({ song, hu }: { song: { art?: string }; hu: number }) {
     </View>
   );
 }
-
-const IntroTile = memo(function IntroTile({
-  q,
-  i,
-  art,
-  px,
-  reg,
-  prog,
-  fd,
-  hero,
-}: {
-  q: Q;
-  i: number;
-  art: string;
-  px: number;
-  reg: { current: Record<number, (u: string) => boolean> };
-  prog: Animated.Value;
-  fd: number | null;
-  hero: { rect: Rect | null; grow: Animated.Value } | null;
-}) {
-  const [front, setFront] = useState(art);
-  const [back, setBack] = useState<string | null>(null);
-  const [flip] = useState(() => new Animated.Value(0));
-  const how = useRef<{ ax: 'X' | 'Y'; sg: number }>({ ax: 'Y', sg: 1 });
-  useEffect(() => {
-    reg.current[i] = (u: string) => {
-      if (back) return false;
-      how.current = { ax: Math.random() < 0.5 ? 'X' : 'Y', sg: Math.random() < 0.5 ? 1 : -1 };
-      setBack(u);
-      return true;
-    };
-  }, [back, i, reg]);
-  useEffect(() => {
-    if (!back) return;
-    flip.setValue(0);
-    Animated.timing(flip, { toValue: 1, duration: 750, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }).start(() => {
-      setFront(back);
-      setBack(null);
-      flip.setValue(0);
-    });
-  }, [back, flip]);
-
-  const g = (i * 47) % 360;
-  const face = { position: 'absolute' as const, left: 0, top: 0, right: 0, bottom: 0, borderRadius: hero ? 6 : 3, overflow: 'hidden' as const, backfaceVisibility: 'hidden' as const, backgroundColor: `hsl(${g},45%,32%)` };
-  const { ax, sg } = how.current;
-  const rk = ax === 'X' ? 'rotateX' : 'rotateY';
-  const fr = flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', 180 * sg + 'deg'] });
-  const br = flip.interpolate({ inputRange: [0, 1], outputRange: [-180 * sg + 'deg', '0deg'] });
-  const src = (u: string) => (/\/\d+x\d+bb\./.test(u) && hero ? u : artAt(u, px));
-  // the tile that becomes today's song grows from its place to the page's cover
-  const r = hero?.rect;
-  const box = r
-    ? {
-        left: hero!.grow.interpolate({ inputRange: [0, 1], outputRange: [q.x + 1, r.x] }),
-        top: hero!.grow.interpolate({ inputRange: [0, 1], outputRange: [q.y + 1, r.y] }),
-        width: hero!.grow.interpolate({ inputRange: [0, 1], outputRange: [q.w - 2, r.w] }),
-        height: hero!.grow.interpolate({ inputRange: [0, 1], outputRange: [q.h - 2, r.h] }),
-      }
-    : { left: q.x + 1, top: q.y + 1, width: q.w - 2, height: q.h - 2 };
-  return (
-    <Animated.View style={[{ position: 'absolute', zIndex: hero ? 5 : 0 }, box]}>
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          fd != null ? { opacity: prog.interpolate({ inputRange: [fd, fd + 450], outputRange: [1, 0], extrapolate: 'clamp' }) } : null,
-          hero ? { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 18 } } : null,
-        ]}>
-        <Animated.View style={[face, back ? { transform: [{ perspective: 600 }, { [rk]: fr } as any] } : null]}>
-          {front ? <Image source={{ uri: src(front) }} style={StyleSheet.absoluteFill} /> : null}
-        </Animated.View>
-        {back ? (
-          <Animated.View style={[face, { transform: [{ perspective: 600 }, { [rk]: br } as any] }]}>
-            <Image source={{ uri: src(back) }} style={StyleSheet.absoluteFill} />
-          </Animated.View>
-        ) : null}
-      </Animated.View>
-    </Animated.View>
-  );
-});
 
 /* ---------- Word of the Day intro ----------
    As on the website: a row of slot-machine reels. The lever is hauled down against its ratchet and springs back; the reels spin

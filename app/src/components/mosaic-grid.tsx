@@ -5,10 +5,11 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TipHost } from '@/components/bits';
+import { PopIn, Press } from '@/components/press';
 import { ReviewCard } from '@/components/review-card';
 import { WordBoxHost } from '@/components/word-box';
 import { NOSP } from '@/lib/dict';
-import { S, mosRows, revOf, useStore, type Review, type Tile } from '@/lib/store';
+import { mosRows, revOf, useSel, type Review, type Tile } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { hideTip } from '@/lib/tip';
 import { nav } from '@/lib/ui';
@@ -24,6 +25,7 @@ const ROW = 14;
 export const MosaicGrid = memo(function MosaicGrid({ tiles, size }: { tiles: Tile[]; size: number }) {
   const { t } = useTheme();
   const [rev, setRev] = useState<Review | null>(null);
+  useSel(() => tiles.map((x) => (x.rid ? revOf(x.rid)?.text : '')).join('|'));
   const rows = mosRows(tiles.length);
   const px = tiles.length <= 2 ? 600 : tiles.length <= 6 ? 400 : 300;
   const all = tiles.map((it) => {
@@ -45,11 +47,11 @@ export const MosaicGrid = memo(function MosaicGrid({ tiles, size }: { tiles: Til
               const art = okArt(it.art) ? it.art : '';
               const fs = Math.max(9, Math.min(17, Math.max(11, 7 + 0.044 * w), w / Math.max(common, em)));
               return (
-                <Pressable
+                <Press
                   key={j}
-                  style={({ pressed }) => ({ width: w, opacity: pressed ? 0.7 : 1 })}
+                  give={0.95}
+                  style={{ width: w }}
                   onPress={() => (rv ? setRev(rv) : nav.song({ title: it.title, artist: it.artist, type: it.type, art: it.art, tid: it.tid }))}
-                  accessibilityRole="button"
                   accessibilityLabel={`${words ? `“${words}”: ` : ''}${rv ? rv.user + '’s review of ' : ''}${it.title} by ${it.artist}`}>
                   <View style={{ width: w, height: w, borderRadius: round, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
                     <LinearGradient colors={hueGrad(it.title + it.artist, 50, 38)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -61,7 +63,7 @@ export const MosaicGrid = memo(function MosaicGrid({ tiles, size }: { tiles: Til
                   <Text allowFontScaling={false} numberOfLines={4} style={{ marginTop: Math.max(6, Math.min(10, w * 0.05)), fontFamily: words ? F.medium : F.regular, fontSize: fs, lineHeight: fs * 1.28, letterSpacing: -0.015 * fs, color: t.ink, opacity: words ? 1 : 0.62 }}>
                     {words || it.title}
                   </Text>
-                </Pressable>
+                </Press>
               );
             })}
           </View>
@@ -83,29 +85,26 @@ function wordEm(word: string) {
 
 // a tiled review, opened from a mosaic: its card, just as the home page draws it, over the page
 export function RevSheet({ r, onClose }: { r: Review; onClose: () => void }) {
-  const v = useStore();
   const insets = useSafeAreaInsets();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       {/* a sheet sits over the app's own touches, so it closes the ?'s label itself, and draws it over itself */}
       <Pressable style={[s.back, { paddingTop: insets.top + 30 }]} onPress={onClose} onTouchStart={hideTip}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} keyboardShouldPersistTaps="handled">
-          <Pressable onPress={() => {}}>
-            <Pressable onPress={onClose} style={s.x} hitSlop={10} accessibilityLabel="Close">
-              <Text style={{ color: '#fff', fontSize: 26 }}>×</Text>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
+          <PopIn>
+            <Pressable onPress={() => {}}>
+              <Pressable onPress={onClose} style={s.x} hitSlop={10} accessibilityLabel="Close">
+                <Text style={{ color: '#fff', fontSize: 26 }}>×</Text>
+              </Pressable>
+              <ReviewCard r={r} />
             </Pressable>
-            <ReviewCard r={r} v={v} />
-          </Pressable>
+          </PopIn>
         </ScrollView>
       </Pressable>
       <TipHost />
       <WordBoxHost />
     </Modal>
   );
-}
-
-export function useMosaicVersion() {
-  return useStore() + (S.mosOK ? 1 : 0);
 }
 
 const s = StyleSheet.create({

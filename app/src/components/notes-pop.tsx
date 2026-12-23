@@ -1,55 +1,79 @@
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, Ico } from '@/components/bits';
 import { Glass } from '@/components/glass';
+import { usePresence } from '@/components/press';
 import { PushRow } from '@/components/push-row';
 import { TOP_H } from '@/components/top-bar';
 import * as api from '@/lib/api';
 import { S, acct, me, revOf, revSong, useStore, type Note } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { UI, nav, uiEmit, useUI } from '@/lib/ui';
+import { UI, nav, uiEmit, useUISel } from '@/lib/ui';
 
 // The bell's notifications: likes, comments, follows, and your logs being tiled into someone's
-// mosaic (who tiled stays private). Opening it marks them read; tapping one goes to the review.
+// mosaic (who tiled stays private). It springs out of the bell, and opening it marks them read; tapping one goes to the review.
 export function NotesPop() {
-  const { t } = useTheme();
-  useStore();
-  useUI();
   const insets = useSafeAreaInsets();
-  const a = me();
-  const notes = (a && a.notes) || [];
-  const open = UI.bell;
-
-  useEffect(() => {
-    if (open && notes.some((n) => !n.read)) api.markRead();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-
-  if (!open) return null;
+  const open = useUISel(() => UI.bell);
+  const { here, a } = usePresence(open);
+  if (!here) return null;
   const close = () => {
     UI.bell = false;
     uiEmit();
   };
   return (
     <>
-      <Pressable style={[StyleSheet.absoluteFill, { zIndex: 46 }]} onPress={close} />
-      <Glass radius={20} style={[s.pop, { top: insets.top + TOP_H + 4 }]}>
-        <Text style={[s.h, { color: t.ink }]}>Notifications</Text>
-        <PushRow />
-        {notes.length ? (
-          <ScrollView style={{ maxHeight: 300 }}>
-            {notes.slice(0, 30).map((n) => (
-              <NoteRow key={n.id} n={n} close={close} />
-            ))}
-          </ScrollView>
-        ) : (
-          <Text style={[s.meta, { color: t.soft }]}>Nothing new yet.</Text>
-        )}
-      </Glass>
+      {open ? <Pressable style={[StyleSheet.absoluteFill, { zIndex: 46 }]} onPress={close} /> : null}
+      <Animated.View
+        pointerEvents={open ? 'auto' : 'none'}
+        style={[
+          s.pop,
+          {
+            top: insets.top + TOP_H + 4,
+            transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-22, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.08, 1] }) }],
+          },
+        ]}>
+        <Notes close={close} />
+      </Animated.View>
     </>
+  );
+}
+
+function Notes({ close }: { close: () => void }) {
+  const { t } = useTheme();
+  useStore();
+  const notes = me()?.notes || [];
+  useEffect(() => {
+    if (!(me()?.notes || []).some((n) => !n.read)) return;
+    // (a moment after it's opened: marking them redraws it, and it's still springing open)
+    let done = false;
+    const mark = () => {
+      if (!done) api.markRead();
+      done = true;
+    };
+    const tm = setTimeout(mark, 420);
+    return () => {
+      clearTimeout(tm);
+      mark();
+    };
+  }, []);
+  return (
+    <Glass radius={20} style={{ padding: 14 }}>
+      <Text style={[s.h, { color: t.ink }]}>Notifications</Text>
+      <PushRow />
+      {notes.length ? (
+        <ScrollView style={{ maxHeight: 300 }}>
+          {notes.slice(0, 30).map((n) => (
+            <NoteRow key={n.id} n={n} close={close} />
+          ))}
+        </ScrollView>
+      ) : (
+        <Text style={[s.meta, { color: t.soft }]}>Nothing new yet.</Text>
+      )}
+    </Glass>
   );
 }
 
@@ -138,7 +162,8 @@ function NoteRow({ n, close }: { n: Note; close: () => void }) {
 }
 
 const s = StyleSheet.create({
-  pop: { position: 'absolute', left: 10, right: 10, zIndex: 47, padding: 14, maxWidth: 440 },
+  // (out of the bell, just over its top-left corner)
+  pop: { position: 'absolute', left: 10, right: 10, zIndex: 47, maxWidth: 440, transformOrigin: [23, 0, 0] },
   h: { fontFamily: F.bold, fontSize: 16, marginBottom: 10 },
   meta: { fontFamily: F.regular, fontSize: 13.5 },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 12 },

@@ -1,6 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { BlurView } from 'expo-blur';
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -29,8 +28,10 @@ import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 import { ArtBlur } from '@/components/art-blur';
 import { BackLink, Btn } from '@/components/bits';
 import { useChrome } from '@/components/page';
+import { Pop, Press, usePresence } from '@/components/press';
 import * as api from '@/lib/api';
 import { useInfo } from '@/lib/info';
+import { knock, tick } from '@/lib/motion';
 import { prevFor, pvStop } from '@/lib/preview';
 import { S, emit, inLater, loadLater, myReview, revOf, revSong, useStore, type SongRef } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
@@ -88,6 +89,8 @@ export default function LogScreen() {
   const [mid, setMid] = useState<number | null>(null);
   const info = useInfo(alb ? s : null);
   const cp = useClip(song ? s : null);
+  // the play button on the cover, while there's something to play and it isn't playing
+  const idle = usePresence(song && !!cp.url && !cp.playing);
   const n = wordsOf(text);
   // putting something right takes its message away
   const rate = (v: number | ((x: number) => number)) => {
@@ -116,7 +119,7 @@ export default function LogScreen() {
   const tall = (k: 'k' | 'a' | 'b', h: number) => setHs((x) => (Math.abs(x[k] - h) < 1 ? x : { ...x, [k]: h }));
   // the rating a tenth up or down
   const nudge = (d: number) => {
-    Haptics.selectionAsync().catch(() => {});
+    tick();
     rate((x) => rnum(x + d));
   };
 
@@ -228,22 +231,34 @@ export default function LogScreen() {
 
         {/* the cover, in the middle (a touch above it): a tap plays the part that plays, round and round, and stops it */}
         <View style={{ width: cw, height: cw, alignSelf: 'center' }} onLayout={(e) => setMid(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height / 2))}>
-          <Pressable
+          <Press
             disabled={!canPlay}
-            onPress={() => (cp.playing ? cp.stop() : cp.play(from))}
-            accessibilityRole="button"
+            onPress={() => {
+              tick();
+              if (cp.playing) cp.stop();
+              else cp.play(from);
+            }}
+            give={0.965}
             accessibilityLabel={canPlay ? (cp.playing ? 'Stop' : 'Play the part that plays in Listen') : s.title}
             style={[st.cover, { width: cw, height: cw }]}>
             <LinearGradient colors={hueGrad(s.title + s.artist)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
             {art ? <Image source={{ uri: artAt(art, 600) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={160} /> : null}
-            {canPlay && !cp.playing ? (
-              <View style={st.playAt} pointerEvents="none">
+            {idle.here ? (
+              <Animated.View
+                style={[
+                  st.playAt,
+                  {
+                    opacity: idle.a.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
+                    transform: [{ scale: idle.a.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
+                  },
+                ]}
+                pointerEvents="none">
                 <View style={st.playDot}>
                   <SymbolView name="play.fill" size={18} tintColor="#fff" />
                 </View>
-              </View>
+              </Animated.View>
             ) : null}
-          </Pressable>
+          </Press>
         </View>
 
         {/* under it: the part that plays, your words, then post */}
@@ -330,9 +345,11 @@ export default function LogScreen() {
           ) : null}
 
           <View style={st.acts}>
-            <Pressable
+            <Press
               onPress={() => {
                 const v = !anon;
+                if (v) knock();
+                else tick();
                 setAnon(v);
                 if (v) toast('Posting anonymously: your name stays off it, so no one else can see it’s yours.');
               }}
@@ -341,10 +358,13 @@ export default function LogScreen() {
               accessibilityState={{ checked: anon }}
               accessibilityLabel="Post anonymously"
               accessibilityHint="Your name stays off it: no one else can see it’s yours"
-              style={({ pressed }) => [st.anon, { borderColor: anon ? t.pop : edge, backgroundColor: anon ? 'rgba(255,99,173,0.14)' : 'transparent', opacity: pressed ? 0.75 : 1 }]}>
-              <SymbolView name={anon ? 'eye.slash.fill' : 'eye.slash'} size={13} weight="regular" tintColor={anon ? t.pop : t.ink} />
+              give={0.94}
+              style={[st.anon, { borderColor: anon ? t.pop : edge, backgroundColor: anon ? 'rgba(255,99,173,0.14)' : 'transparent' }]}>
+              <Pop on={anon}>
+                <SymbolView name={anon ? 'eye.slash.fill' : 'eye.slash'} size={13} weight="regular" tintColor={anon ? t.pop : t.ink} />
+              </Pop>
               <Text style={[st.anonT, { color: anon ? t.pop : t.ink }]}>Anonymous</Text>
-            </Pressable>
+            </Press>
             <View style={{ flex: 1 }} />
             <Btn label="Cancel" kind="ghost" small onPress={() => (router.canGoBack() ? router.back() : goPage(0))} />
             <Btn label={r ? 'Save changes' : 'Feel it'} small onPress={save} busy={busy} />
@@ -405,9 +425,9 @@ function Writer({
                 {s.artist}
               </Text>
             </View>
-            <Pressable onPress={done} hitSlop={8} accessibilityRole="button" style={({ pressed }) => [st.wDone, { borderColor: edge, opacity: pressed ? 0.6 : 1 }]}>
+            <Press onPress={done} hitSlop={8} give={0.93} style={[st.wDone, { borderColor: edge }]}>
               <Text style={[st.wDoneT, { color: t.ink }]}>Done</Text>
-            </Pressable>
+            </Press>
           </View>
           <TextInput
             ref={inp}
@@ -444,6 +464,7 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
   const box = useRef(W);
   const moved = useRef(false);
   const startX = useRef(0);
+  const last = useRef(-1);
   // the latest onChange, so the slide keeps going through every re-render it causes
   const cb = useRef(onChange);
   cb.current = onChange;
@@ -466,10 +487,17 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
         hold(true);
         moved.current = false;
         startX.current = e.nativeEvent.locationX;
+        last.current = -1;
       },
       onPanResponderMove: (_, g) => {
         if (Math.abs(g.dx) > 4) moved.current = true;
-        if (moved.current) cb.current(from(startX.current + g.dx));
+        if (!moved.current) return;
+        const v = from(startX.current + g.dx);
+        if (v === last.current) return;
+        // a tick you can feel at every half star
+        if (Math.round(v * 2) !== Math.round(last.current * 2)) tick();
+        last.current = v;
+        cb.current(v);
       },
       onPanResponderRelease: () => {
         hold(false);
@@ -477,6 +505,7 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
           // a tap: the left half of a star gives a half star, the right half the whole star
           const u = (startX.current / box.current) * 5;
           const i = Math.min(5, Math.floor(u) + 1);
+          tick();
           cb.current(u - (i - 1) < 0.5 ? i - 0.5 : i);
         }
       },
@@ -659,7 +688,7 @@ function ClipStrip({ s, w, clip, setClip, cp }: { s: SongRef; w: number; clip: n
         const sec = Math.round(q.v);
         if (sec !== q.sec) {
           q.sec = sec;
-          Haptics.selectionAsync().catch(() => {});
+          tick();
         }
       },
       onPanResponderRelease: () => {

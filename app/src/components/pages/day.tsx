@@ -3,25 +3,29 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
-import React, { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import React, { memo, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Alert, Animated, Easing, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient as SvgGrad, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 
+import { Arrive, Lines, Rise } from '@/components/arrive';
 import { AnonAvatar, Avatar, Btn, Count } from '@/components/bits';
-import { SdGlow, SdIntro, WdIntro, type Rect } from '@/components/day-intros';
+import { SdGlow, WdIntro } from '@/components/day-intros';
 import { Ear } from '@/components/ear';
 import { useChrome } from '@/components/page';
+import { Pop, Press } from '@/components/press';
 import { Comments } from '@/components/review-card';
+import { sdAfter, sdAhead, sdCool, sdCover, sdGo, sdRunning, sdTarget, sdWarm, useSdPhase, type Rect } from '@/components/sd-intro';
 import * as api from '@/lib/api';
 import { cleanWord, dictFull, dictRoot, dictShort, DWORD, type Full, type Sense } from '@/lib/dict';
 import { kvGet, kvSet } from '@/lib/kv';
-import { PV, pvStop, pvToggle, usePV } from '@/lib/preview';
+import { ease, knock, tick } from '@/lib/motion';
+import { PV, pvStop, pvToggle } from '@/lib/preview';
 import { showTopBar, useHideOnScroll } from '@/lib/scroll';
 import { searchItunes, type Hit } from '@/lib/search';
-import { ANON, acct, cmN, emit, likeN, liked, myReview, revSong, S, standings, useStore, type Review, type SdSong, type SongRef } from '@/lib/store';
+import { ANON, acct, cmN, emit, likeN, liked, myReview, revSong, S, standings, useStoreOn, type Review, type SdSong, type SongRef } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { nav, openDay, P, UI, useUI } from '@/lib/ui';
+import { nav, openDay, P, UI, useUISel } from '@/lib/ui';
 import { artAt, bigArt, dayAdd, dayName, dayNum, hue, leftText, nth, okArt, pl, reEsc, rnum, ukDay, weekdayName } from '@/lib/util';
 
 /* The day page, as on the website: a yin and yang to choose between today's Song of the Day and Word of the Day. Fred (the admin)
@@ -63,20 +67,28 @@ const measure = (v: ComponentRef<typeof View> | null) =>
     v.measureInWindow((x, y, w, h) => res({ x, y, w, h }));
   });
 
-export function DayPage() {
-  useStore();
-  useUI();
-  usePV();
-  const on = UI.page === P.day && UI.depth === 0;
+export const DayPage = memo(function DayPage() {
+  const on = useUISel(() => UI.page === P.day && UI.depth === 0);
+  useUISel(() => UI.day + UI.dayKey);
+  useStoreOn(on);
   const part = UI.day === 'sotd' && S.sotdOK ? 'sotd' : UI.day === 'wotd' && S.wotdOK ? 'wotd' : 'today';
   // the Song of the Day's song stops when you leave it
   useEffect(() => {
     if ((part !== 'sotd' || !on) && PV.key && PV.key.startsWith('sotd:')) pvStop();
   }, [part, on]);
+  // if Song of the Day's opening is due, its covers are fetched ahead of time: a moment after the app opens, or now if you're here already
+  const song = S.sotdOK ? S.sotd.days[ukDay()] : undefined;
+  const art = song && song.art;
+  useEffect(() => {
+    if (!song || !sdIntroDue(song)) return;
+    const tm = setTimeout(() => sdAhead(song), on ? 0 : 1500);
+    return () => clearTimeout(tm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [art, on]);
   if (part === 'sotd') return <Sotd key={'s' + UI.dayKey} on={on} />;
   if (part === 'wotd') return <Wotd key={'w' + UI.dayKey} on={on} />;
   return <Today key={'t' + UI.dayKey} on={on} />;
-}
+});
 
 /* ---------- the choice: a yin and yang in black glass, Song of the Day on one side and Word of the Day on the other ---------- */
 function Today({ on }: { on: boolean }) {
@@ -86,6 +98,7 @@ function Today({ on }: { on: boolean }) {
   const today = ukDay();
   const size = Math.min(360, W * 0.86);
   const spin = useRef(new Animated.Value(CALM ? 1 : 0)).current;
+  const yy = useRef<ComponentRef<typeof View>>(null);
   const [press, setPress] = useState<'sotd' | 'wotd' | null>(null);
   useEffect(() => {
     if (!on) return;
@@ -93,9 +106,41 @@ function Today({ on }: { on: boolean }) {
     spin.setValue(0);
     Animated.timing(spin, { toValue: 1, duration: 800, easing: EASE, useNativeDriver: true }).start();
   }, [on, spin]);
+  // while you're choosing, both are got ready: the song's wall of covers (if its opening will play), to start from the Song side the
+  // moment you tap it, and what the word means
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    const a = setTimeout(async () => {
+      const s = S.sotdOK ? S.sotd.days[today] : undefined;
+      if (!s || !sdIntroDue(s)) return;
+      // (it may still be turning, or sliding in: only its middle, and how far down that is, can be relied on)
+      const r = await measure(yy.current);
+      if (live && r && r.w) sdWarm(s, { x: W / 2 - (58 / 320) * size, y: r.y + r.h / 2 - (30 / 320) * size });
+    }, 120);
+    const b = setTimeout(() => {
+      const w = S.wotdOK && S.wotd.days[today];
+      if (w) dictFull(w.toLowerCase().trim(), w);
+    }, 860);
+    return () => {
+      live = false;
+      clearTimeout(a);
+      clearTimeout(b);
+      sdCool();
+    };
+  }, [on, today, W, size]);
   const go = (k: 'sotd' | 'wotd') => {
     if (k === 'sotd' ? !S.sotdOK : !S.wotdOK) return;
     Haptics.selectionAsync().catch(() => {});
+    // the covers turn in over this page, and the song's page takes its place once they hide it. (A page loaded on an earlier day gets
+    // today's song first, so that opens the ordinary way)
+    const s = S.sotd.days[today];
+    if (k === 'sotd' && sdIntroDue(s) && !(S.loadedAt && ukDay(S.loadedAt) !== ukDay())) {
+      introMark('ln_sdintro');
+      showTopBar();
+      sdGo(s, false, () => openDay('sotd'));
+      return;
+    }
     openDay(k);
   };
   const ink = 'rgba(244,242,247,0.92)';
@@ -145,9 +190,10 @@ function Today({ on }: { on: boolean }) {
       <Text style={[st.kick, { color: t.ink, alignSelf: 'flex-start', marginBottom: 2 }]}>{weekdayName(today)}</Text>
       <Text style={[st.dayh, { color: t.ink }]}>{dayNum(today)}</Text>
       {!S.sotdOK && !S.wotdOK ? (
-        <Text style={[st.meta, { color: t.soft, textAlign: 'center', marginTop: 30 }]}>Song of the Day and Word of the Day aren’t available right now. Pull down on Home to try again.</Text>
+        <Text style={[st.meta, { color: t.soft, textAlign: 'center', marginTop: 30 }]}>Song of the Day and Word of the Day aren’t available right now. Try again in a moment.</Text>
       ) : (
         <Animated.View
+          ref={yy}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel="Song of the Day or Word of the Day"
@@ -234,14 +280,36 @@ function Sotd({ on }: { on: boolean }) {
   const sl = standings(today);
   const ent = sl.find((x) => x.user === S.user);
   const mine = s && !ent ? myReview({ title: s.title, artist: s.artist, type: 'Song' }) : null;
-  const [intro, setIntro] = useState(false);
-  const [hide, setHide] = useState(false);
-  // until it's been worked out whether the intro plays this time, a page that might play it stays empty: the song never shows for a
-  // moment before the intro (and not while the page is off to the side either, so it can't show as you swipe across to it)
+  // the opening: while it runs the page is in place behind the covers, all but its own cover, its words and its ear. The words rise in
+  // (rise, 0 to 1) as the covers turn away, the cover comes up under the one that's landing on it, and the ear slides in last
+  const ph = useSdPhase();
+  const opening = ph === 'run' || ph === 'lift';
+  // until it's been worked out whether the opening plays this time, a page that might play it stays empty: the song never shows for a
+  // moment before it (and not while the page is off to the side either, so it can't show as you swipe across to it)
   const [armed, setArmed] = useState(true);
-  const veil = hide || (armed && sdIntroDue(s));
-  // the ear comes in from beside the cover once the intro has handed over to the page
-  const earIn = useRef(new Animated.Value(1)).current;
+  const veil = armed && sdIntroDue(s);
+  const earIn = useRef(new Animated.Value(sdRunning() ? 0 : 1)).current;
+  const rise = useRef(new Animated.Value(sdRunning() ? 0 : 1)).current;
+  useEffect(() => {
+    if (ph === 'lift') Animated.timing(rise, { toValue: 1, duration: 940, easing: Easing.linear, useNativeDriver: true }).start();
+    else if (ph === 'land') Animated.timing(earIn, { toValue: 1, duration: 500, delay: 120, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: true }).start();
+    else if (ph === 'off') {
+      // (however it ended, everything's there)
+      rise.setValue(1);
+      const tm = setTimeout(() => earIn.setValue(1), 700);
+      return () => clearTimeout(tm);
+    }
+  }, [ph, rise, earIn]);
+  useEffect(() => {
+    if (!on) return;
+    sdTarget(() => measure(cover.current));
+    return () => sdTarget(null);
+  }, [on]);
+  // one of the page's lines, rising into place: from, to: its share of the way through
+  const line = (from: number, to: number, full = 1) => ({
+    opacity: rise.interpolate({ inputRange: [from, to], outputRange: [0, full], extrapolate: 'clamp' }),
+    transform: [{ translateY: rise.interpolate({ inputRange: [from, from + (to - from) * 0.45, to], outputRange: [14, 3.5, 0], extrapolate: 'clamp' }) }],
+  });
   const [busy, setBusy] = useState(false);
   const [, tick] = useState(0);
   const k = 'sotd:' + today;
@@ -269,37 +337,56 @@ function Sotd({ on }: { on: boolean }) {
       return;
     }
     let live = true;
+    let late: (() => void) | undefined;
+    const play = (d: string, s2: SdSong, fade: boolean) => {
+      if (PV.key !== 'sotd:' + d && PV.busy !== 'sotd:' + d) pvToggle('sotd:' + d, sdRef(s2), null, fade);
+    };
+    // fresh standings, at most once a minute
+    const fresh = () => {
+      if (Date.now() - SDAT < 60000) return;
+      SDAT = Date.now();
+      api.refresh().catch(() => {});
+    };
+    // opened by its own opening, behind the covers: the song fades in under them (and anything that would redraw the page waits until
+    // they've gone)
+    if (sdRunning()) {
+      setArmed(false);
+      const d = ukDay(),
+        s2 = S.sotd.days[d];
+      if (s2) play(d, s2, true);
+      late = sdAfter(fresh);
+      return () => {
+        live = false;
+        late?.();
+      };
+    }
     (async () => {
       if (S.loadedAt && ukDay(S.loadedAt) !== ukDay()) await api.refresh().catch(() => {});
-      else if (Date.now() - SDAT > 60000) {
-        SDAT = Date.now();
-        api.refresh().catch(() => {});
-      }
       if (!live) return;
       const d = ukDay(),
         s2 = S.sotd.days[d];
-      if (!s2 || !S.user || introSeen('ln_sdintro')) return setArmed(false);
+      if (!s2 || !S.user || introSeen('ln_sdintro')) {
+        fresh();
+        return setArmed(false);
+      }
+      const due = sdIntroDue(s2);
       introMark('ln_sdintro');
-      const play = (fade: boolean) => {
-        if (PV.key !== 'sotd:' + d && PV.busy !== 'sotd:' + d) pvToggle('sotd:' + d, sdRef(s2), null, fade);
-      };
-      if (s2.art && okArt(s2.art) && !CALM) {
+      if (due) {
         sc.current?.scrollTo({ y: 0, animated: false });
         showTopBar();
         earIn.setValue(0);
-        setHide(true);
-        setIntro(true);
-        setArmed(false);
-        play(true);
-      } else {
-        setArmed(false);
-        play(false);
-      }
+        rise.setValue(0);
+        sdGo(s2, true, () => {});
+        late = sdAfter(fresh);
+      } else fresh();
+      setArmed(false);
+      play(d, s2, due);
     })();
     return () => {
       live = false;
+      late?.();
     };
-  }, [on, earIn]);
+  }, [on, earIn, rise]);
 
   const enter = async () => {
     setBusy(true);
@@ -345,14 +432,16 @@ function Sotd({ on }: { on: boolean }) {
         ) : (
           <>
             <View style={{ minHeight: H - c.top - c.bottom, alignItems: 'center', justifyContent: 'center', paddingBottom: 8 }}>
-              <Text style={[st.kick, { color: t.ink }]}>Song of the Day · {dayNum(today)}</Text>
+              <Animated.Text style={[st.kick, { color: t.ink }, line(0.02, 0.4, 0.8)]}>Song of the Day · {dayNum(today)}</Animated.Text>
               {/* the cover, with the ear just off its top right corner as on the website (your apps drop down beside the cover) */}
               <View style={{ alignSelf: 'stretch', alignItems: 'center', zIndex: 10 }}>
-                <Pressable onPress={() => nav.song(sdRef(s))} accessibilityLabel={`About “${s.title}”`} style={st.heroSh}>
-                  <View ref={cover} collapsable={false}>
-                    <HeroCover s={s} size={z} />
-                  </View>
-                </Pressable>
+                <Animated.View style={{ opacity: opening ? rise.interpolate({ inputRange: [0.62, 0.95], outputRange: [0, 1], extrapolate: 'clamp' }) : 1 }}>
+                  <Press onPress={() => nav.song(sdRef(s))} give={0.97} accessibilityLabel={`About “${s.title}”`} style={st.heroSh}>
+                    <View ref={cover} collapsable={false}>
+                      <HeroCover s={s} size={z} />
+                    </View>
+                  </Press>
+                </Animated.View>
                 <Animated.View
                   style={[
                     st.earAt,
@@ -365,11 +454,11 @@ function Sotd({ on }: { on: boolean }) {
                   <Ear k={k} song={sdRef(s)} apps={sdPlats()} size={19} color={t.ink} auto />
                 </Animated.View>
               </View>
-              <Text onPress={() => nav.song(sdRef(s))} style={[st.sdt, { color: t.ink }]}>
+              <Animated.Text onPress={() => nav.song(sdRef(s))} style={[st.sdt, { color: t.ink }, line(0.2, 0.62)]}>
                 {s.title}
-              </Text>
-              <Text style={[st.sdby, { color: t.ink }]}>{s.artist}</Text>
-              <View style={st.btns}>
+              </Animated.Text>
+              <Animated.Text style={[st.sdby, { color: t.ink }, line(0.27, 0.69, 0.75)]}>{s.artist}</Animated.Text>
+              <Animated.View style={[st.btns, line(0.34, 0.76)]}>
                 {ent ? (
                   <Btn label="Edit your entry" onPress={() => nav.log({ id: ent.r.id })} />
                 ) : mine ? (
@@ -380,10 +469,10 @@ function Sotd({ on }: { on: boolean }) {
                 ) : (
                   <Btn label="Feel it" onPress={() => nav.log({ song: sdRef(s), from: 'sotd' })} />
                 )}
-              </View>
-              <Text style={[st.sdst, { color: t.ink }]}>
+              </Animated.View>
+              <Animated.Text style={[st.sdst, { color: t.ink }, line(0.41, 0.83, 0.72)]}>
                 {stat ? stat + ' ' : ''}How does this make you feel? The most-liked review by midnight wins. Closes in {leftText()}.
-              </Text>
+              </Animated.Text>
               <Pressable onPress={() => sc.current?.scrollTo({ y: popY.current - c.top + 10, animated: true })} hitSlop={10} accessibilityLabel="Scroll to popular reviews" style={{ marginTop: 14, opacity: 0.6 }}>
                 <SymbolView name="chevron.down" size={20} weight="medium" tintColor={t.ink} />
               </Pressable>
@@ -437,20 +526,6 @@ function Sotd({ on }: { on: boolean }) {
         ) : null}
         {S.sotd.admin ? <SdAdmin today={today} /> : null}
       </ScrollView>
-      {intro && s ? (
-        <SdIntro
-          song={s}
-          target={() => measure(cover.current)}
-          onReveal={() => {
-            setHide(false);
-            Animated.timing(earIn, { toValue: 1, duration: 500, delay: 120, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: true }).start();
-          }}
-          onDone={() => {
-            setIntro(false);
-            setHide(false);
-          }}
-        />
-      ) : null}
     </View>
   );
 }
@@ -458,13 +533,17 @@ function Sotd({ on }: { on: boolean }) {
 // the big cover: the song's colours with its name, and the artwork over them once it loads
 function HeroCover({ s, size }: { s: SdSong; size: number }) {
   const h = hue(s.title + s.artist);
+  // (behind its opening, it's the very picture that lands on it)
+  const [ready] = useState(() => (s.art ? sdCover(s.art) : null));
   return (
     <View style={{ width: size, height: size, borderRadius: 6, overflow: 'hidden' }}>
       <LinearGradient colors={[`hsl(${h},70%,48%)`, `hsl(${(h + 60) % 360},75%,36%)`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <Text style={{ padding: 16, fontFamily: F.semibold, fontSize: 20, color: '#fff', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 6 }} numberOfLines={4}>
         {s.title.slice(0, 40)}
       </Text>
-      {s.art && okArt(s.art) ? <Image source={{ uri: bigArt(s.art) }} style={StyleSheet.absoluteFill} transition={200} accessibilityLabel={`Cover of ${s.title}`} /> : null}
+      {s.art && okArt(s.art) ? (
+        <Image source={ready || { uri: bigArt(s.art) }} style={StyleSheet.absoluteFill} transition={ready ? 0 : 200} accessibilityLabel={`Cover of ${s.title}`} />
+      ) : null}
     </View>
   );
 }
@@ -501,12 +580,23 @@ function SdRow({ r, t }: { r: Review; t: Theme }) {
         </Text>
         {S.social ? (
           <>
-            <Pressable onPress={() => api.toggleLike(r.id)} hitSlop={4} style={st.act} accessibilityLabel={lk ? 'Unlike' : 'Like'}>
-              <SymbolView name={lk ? 'heart.fill' : 'heart'} size={16} weight="light" tintColor={lk ? '#ff63ad' : t.ink} />
-              <Count n={likeN(r.id)} />
-            </Pressable>
-            <Pressable
+            <Press
               onPress={() => {
+                if (lk) tick();
+                else knock();
+                api.toggleLike(r.id);
+              }}
+              hitSlop={4}
+              style={st.act}
+              accessibilityLabel={lk ? 'Unlike' : 'Like'}>
+              <Pop on={lk}>
+                <SymbolView name={lk ? 'heart.fill' : 'heart'} size={16} weight="light" tintColor={lk ? '#ff63ad' : t.ink} />
+              </Pop>
+              <Count n={likeN(r.id)} />
+            </Press>
+            <Press
+              onPress={() => {
+                ease();
                 S.cm[r.id] = !open;
                 emit();
               }}
@@ -516,7 +606,7 @@ function SdRow({ r, t }: { r: Review; t: Theme }) {
               accessibilityState={{ expanded: open }}>
               <SymbolView name={open ? 'bubble.right.fill' : 'bubble.right'} size={15} weight="light" tintColor={t.ink} />
               <Count n={cmN(r.id)} />
-            </Pressable>
+            </Press>
           </>
         ) : null}
       </View>
@@ -893,18 +983,24 @@ function Meaning({ word, t }: { word: string; t: Theme }) {
   const setSub = (x: Sub) => {
     const c0 = subRef.current;
     if (x && x.t != null && !(c0 && c0.k === x.k && c0.w === x.w)) return;
+    ease(240);
     subRef.current = x;
     setSubRaw(x);
   };
   useEffect(() => {
     let live = true;
-    const k = word.toLowerCase().trim();
+    const k = word.toLowerCase().trim(),
+      t0 = Date.now();
     dictFull(k, word).then((x) => {
       if (!live) return;
+      // the card grows to fit as it arrives, carrying what's under it down with it (nothing to see if it was here already)
+      if (Date.now() - t0 > 60) ease(320, false);
       setF(x);
       if (!x.ai && x.groups)
         dictRoot(k).then((r) => {
-          if (live && r) setRoot(r);
+          if (!live || !r) return;
+          ease(300, false);
+          setRoot(r);
         });
     });
     return () => {
@@ -912,7 +1008,8 @@ function Meaning({ word, t }: { word: string; t: Theme }) {
     };
   }, [word]);
   const tt = (id: string, text: string, style: any) => <TapText key={id} id={id} text={text} style={style} sub={sub} setSub={setSub} t={t} />;
-  if (!f) return <Text style={[st.na, { color: t.soft }]}>Looking it up…</Text>;
+  const lines = <Lines gone={!!f} widths={['14%', '96%', '88%', '52%']} ink={t.dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.1)'} />;
+  if (!f) return <View style={{ marginTop: 16, marginBottom: 6 }}>{lines}</View>;
   if (f.err) return <Text style={[st.na, { color: t.soft }]}>Couldn’t look that up just now.</Text>;
   const link = (label: string, url: string) =>
     url ? (
@@ -920,21 +1017,29 @@ function Meaning({ word, t }: { word: string; t: Theme }) {
         {label}
       </Text>
     ) : null;
+  // (its lines arrive one after another, a few steps apart)
+  let n = 0;
+  const at = () => (n += 5) - 5;
   return (
     <View style={{ marginTop: 12 }}>
-      {f.ph ? <Text style={[st.ph, { color: t.soft }]}>{f.ph}</Text> : null}
-      {f.groups
-        ? f.groups.map((g, gi) => (
-            <View key={gi}>
+      <Arrive>
+        {f.ph ? (
+          <Rise i={at()}>
+            <Text style={[st.ph, { color: t.soft }]}>{f.ph}</Text>
+          </Rise>
+        ) : null}
+        {f.groups ? (
+          f.groups.map((g, gi) => (
+            <Rise key={gi} i={at()}>
               {g.p ? <Text style={[st.pos, { color: t.pop }]}>{g.p}</Text> : null}
               {g.l.map((d, di) => (
-                <View key={di} style={{ flexDirection: 'row', marginTop: 7 }}>
+                <Rise key={di} i={at()} style={{ flexDirection: 'row', marginTop: 7 }}>
                   {g.l.length > 1 ? <Text style={[st.num, { color: t.soft }]}>{di + 1}.</Text> : null}
                   <View style={{ flex: 1 }}>
                     {tt(`d${gi}.${di}`, d.t, [st.def, { color: t.ink }])}
                     {d.ex ? tt(`e${gi}.${di}`, '“' + d.ex + '”', [st.ex, { color: t.soft }]) : null}
                   </View>
-                </View>
+                </Rise>
               ))}
               {g.sy.length ? (
                 <View style={{ flexDirection: 'row', marginTop: 8 }}>
@@ -942,21 +1047,27 @@ function Meaning({ word, t }: { word: string; t: Theme }) {
                   <View style={{ flex: 1 }}>{tt(`s${gi}`, g.sy.join(', '), [st.sy, { color: t.soft }])}</View>
                 </View>
               ) : null}
-            </View>
+            </Rise>
           ))
-        : f.wiki
-          ? tt('w', f.wiki.d, [st.def, { color: t.ink }])
-          : <Text style={[st.def, { color: t.soft }]}>No definition found.</Text>}
-      {root ? (
-        <View style={[st.root, { borderTopColor: t.line }]}>
-          <Text style={[st.sy, { color: t.soft }]}>
-            From <Text style={{ fontFamily: F.bold, color: t.ink }}>{root.w}</Text>
-          </Text>
-          {root.s.p ? <Text style={[st.pos, { color: t.pop, marginTop: 5 }]}>{root.s.p}</Text> : null}
-          {tt('r', root.s.t, [st.def, { color: t.ink }])}
-        </View>
-      ) : null}
-      {f.wiki ? link('More on Wikipedia ↗', f.wiki.u) : f.none ? link('Search Wiktionary ↗', f.src) : link('More on Wiktionary ↗', f.src)}
+        ) : f.wiki ? (
+          tt('w', f.wiki.d, [st.def, { color: t.ink }])
+        ) : (
+          <Text style={[st.def, { color: t.soft }]}>No definition found.</Text>
+        )}
+        {root ? (
+          <Arrive>
+            <Rise i={0} style={[st.root, { borderTopColor: t.line }]}>
+              <Text style={[st.sy, { color: t.soft }]}>
+                From <Text style={{ fontFamily: F.bold, color: t.ink }}>{root.w}</Text>
+              </Text>
+              {root.s.p ? <Text style={[st.pos, { color: t.pop, marginTop: 5 }]}>{root.s.p}</Text> : null}
+              {tt('r', root.s.t, [st.def, { color: t.ink }])}
+            </Rise>
+          </Arrive>
+        ) : null}
+        <Rise i={at()}>{f.wiki ? link('More on Wikipedia ↗', f.wiki.u) : f.none ? link('Search Wiktionary ↗', f.src) : link('More on Wiktionary ↗', f.src)}</Rise>
+      </Arrive>
+      {lines}
     </View>
   );
 }

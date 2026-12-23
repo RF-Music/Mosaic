@@ -15,16 +15,17 @@ import { AuthScreen } from '@/components/auth-screen';
 import { TipHost, ToastHost } from '@/components/bits';
 import { BAR_H, BottomBar } from '@/components/bottom-bar';
 import { NotesPop } from '@/components/notes-pop';
-import { WordBoxHost } from '@/components/word-box';
+import { SdIntroHost } from '@/components/sd-intro';
+import { WordBoxHost, wordTouch } from '@/components/word-box';
 import type { WallMode } from '@/components/mosaic-wall';
 import { TopBar } from '@/components/top-bar';
 import * as api from '@/lib/api';
 import { kvInit } from '@/lib/kv';
 import { badge, usePushWiring } from '@/lib/push';
-import { S, useStore } from '@/lib/store';
+import { dmUnread, me, S, useSel } from '@/lib/store';
 import { hideTip } from '@/lib/tip';
 import { ThemeProvider, useTheme } from '@/lib/theme';
-import { P, UI, uiEmit, untuck, useUI } from '@/lib/ui';
+import { P, UI, uiEmit, untuck, useUISel } from '@/lib/ui';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -52,8 +53,11 @@ const PROFILE_PAGES = /^\/(likes|settings|later|edit-profile|good-to-know|mosaic
 
 function Shell() {
   const { t } = useTheme();
-  useStore();
-  useUI();
+  // (only what the frame itself shows: a like, say, doesn't redraw any of this)
+  const user = useSel(() => !!S.user);
+  const unread = useSel(() => (S.user ? (me()?.notes || []).filter((n) => !n.read).length + dmUnread() : 0));
+  const onListen = useUISel(() => UI.page === P.listen && UI.depth === 0);
+  const noBar = useUISel(() => UI.noBar);
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const [phase, setPhase] = useState<'boot' | 'out' | 'in'>('boot');
@@ -122,18 +126,22 @@ function Shell() {
     setWall('idle');
   };
 
-  const inApp = phase === 'in' && !!S.user;
+  const inApp = phase === 'in' && user;
   usePushWiring(inApp);
   // the number on the app's icon follows what's unread
   useEffect(() => {
     if (inApp) badge();
-  });
-  const onListen = UI.page === P.listen && UI.depth === 0;
+  }, [inApp, unread]);
   const nav = t.dark ? DarkTheme : DefaultTheme;
   return (
     <NavTheme value={{ ...nav, colors: { ...nav.colors, background: t.bg, card: t.bg, primary: t.pop, text: t.ink, border: t.line } }}>
-      {/* any touch starting anywhere (a scroll, another button) fades out the label under a tapped ? */}
-      <View style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={hideTip}>
+      {/* any touch starting anywhere (a scroll, another button) fades out the label under a tapped ?, and puts away an open word */}
+      <View
+        style={{ flex: 1, backgroundColor: t.bg }}
+        onTouchStart={() => {
+          hideTip();
+          wordTouch();
+        }}>
         <StatusBar style={t.dark || (onListen && inApp) ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
           {/* iPhones take a slide to the right, anywhere on a page, as "go back": on the Log page that would be the stars or the part
@@ -142,9 +150,10 @@ function Shell() {
         </Stack>
         {inApp && !onListen ? <TopBar /> : null}
         {inApp ? <NotesPop /> : null}
-        {inApp ? <BottomBar onSignOut={signOut} hidden={UI.noBar} /> : null}
-        <WordBoxHost bar={inApp && !UI.noBar} />
-        <ToastHost bottom={inApp && !UI.noBar ? Math.max(8, insets.bottom - 10) + BAR_H + 12 : insets.bottom + 20} />
+        {inApp ? <BottomBar onSignOut={signOut} hidden={noBar} /> : null}
+        {inApp ? <SdIntroHost /> : null}
+        <WordBoxHost bar={inApp && !noBar} through />
+        <ToastHost bottom={inApp && !noBar ? Math.max(8, insets.bottom - 10) + BAR_H + 12 : insets.bottom + 20} />
         <TipHost />
         {wall ? <AuthScreen wall={wall} form={phase === 'out' && wall === 'idle'} onSignedIn={signedIn} onWallDone={wallDone} /> : null}
       </View>

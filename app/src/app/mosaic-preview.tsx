@@ -15,7 +15,7 @@ import { artAt, monthName, okArt } from '@/lib/util';
 // the tiled reviews and a way to take each tiled song out
 export default function MosaicPreviewScreen() {
   const { t } = useTheme();
-  const v = useStore();
+  useStore();
   const { width } = useWindowDimensions();
   const mn = monthName(),
     tl = mosOf(S.user).slice(0, MOSN),
@@ -55,7 +55,7 @@ export default function MosaicPreviewScreen() {
               <Text style={{ fontFamily: F.bold, fontSize: 17, color: t.ink, marginTop: 22, marginBottom: 12 }}>Tiled reviews</Text>
               <View style={{ gap: 14 }}>
                 {revs.map((r) => (
-                  <ReviewCard key={r.id} r={r} v={v} />
+                  <ReviewCard key={r.id} r={r} />
                 ))}
               </View>
             </>

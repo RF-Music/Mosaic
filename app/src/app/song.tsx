@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Linking, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { ArtBlur } from '@/components/art-blur';
 import { BackLink, Empty, PlatLogo, StarBar } from '@/components/bits';
@@ -12,13 +12,15 @@ import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
 import { LoggedMark } from '@/components/logged-mark';
 import { useChrome } from '@/components/page';
+import { Pop, Press } from '@/components/press';
 import { RatingCurve, starLab } from '@/components/rating-curve';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
 import { fmtDay, fmtLen, fmtRel, fmtTotal, okDate, useInfo } from '@/lib/info';
+import { knock, Motion, tick, useSettled } from '@/lib/motion';
 import { platUrl } from '@/lib/plat';
 import { useHideOnScroll } from '@/lib/scroll';
-import { S, emit, gKey, inLater, logged, myReview, songReviews, useStore, type SongRef } from '@/lib/store';
+import { S, emit, gKey, inLater, logged, myReview, songReviews, useSel, type SongRef } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { goPage, nav, songFromParams, useStill } from '@/lib/ui';
 import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
@@ -30,10 +32,29 @@ import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
 // listen, an album's tracks, and every review of it. Songs aren't tiled from here: tiles come from reviews.
 export default function SongScreen() {
   const { t } = useTheme();
-  const v = useStore();
   const c = useChrome();
   const p = useLocalSearchParams<Record<string, string>>();
   const s = useMemo(() => songFromParams(p), [p]) as SongRef;
+  // (what this page shows, as one value: it redraws when its own reviews or your lists change, not for every like. Its cards look
+  // after themselves)
+  const sig = useSel(() =>
+    s
+      ? [
+          songReviews(s)
+            .map((r) => r.id + ':' + r.rating)
+            .join(),
+          S.loadedAt,
+          S.user,
+          myReview(s)?.id,
+          logged(s),
+          inLater(s),
+          S.laterOK,
+          S.platOK ? S.plats.join() : '-',
+        ].join('|')
+      : '',
+  );
+  // once it's slid in: the reviews further down, which would hold up its opening
+  const settled = useSettled();
   const { width } = useWindowDimensions();
   const onScroll = useHideOnScroll();
   // a finger sliding along the rating graph holds the page still
@@ -48,11 +69,21 @@ export default function SongScreen() {
   const o = useInfo(s) || {};
   const alb = s.type === 'Album',
     what = alb ? 'album' : 'song';
-  const rs = songReviews(s),
-    n = rs.length,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rs = useMemo(() => (s ? songReviews(s) : []), [s, sig]);
+  const n = rs.length,
     avg = n ? rs.reduce((a, r) => a + rnum(r.rating), 0) / n : 0;
   const mine = myReview(s);
   const shown = (sdist == null ? rs : rs.filter((r) => Math.round(rnum(r.rating) * 10) === Math.round(sdist * 10))).sort((a, b) => b.id - a.id);
+  // one rating's reviews, or all of them again: the new list comes up softly
+  const [show] = useState(() => new Animated.Value(1));
+  const [pickRating] = useState(() => (v: number | null) => {
+    tick();
+    setSdist(v);
+    if (Motion.calm) return;
+    show.setValue(0.1);
+    Animated.timing(show, { toValue: 1, duration: 260, useNativeDriver: true }).start();
+  });
   const gk = gKey(s);
   const hl = p.hl || '';
   const A = width - 28;
@@ -103,7 +134,9 @@ export default function SongScreen() {
         contentContainerStyle={{ paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 14 }}
         onScroll={onScroll}
         scrollEventThrottle={32}
-        keyboardShouldPersistTaps="handled">
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive">
         <BackLink />
         <View style={st.hero} onLayout={(e) => setMid(Math.round(e.nativeEvent.layout.y + A / 2))}>
           <View>
@@ -145,21 +178,30 @@ export default function SongScreen() {
         <View style={st.badge}>
           <LoggedMark on={!!mine} size={11} light={!t.dark} />
           <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{mine ? 'Felt' : 'Not felt'}</Text>
-          <Pressable
+          <Press
             onPress={() => (mine ? nav.log({ id: mine.id }) : nav.log({ song: s }))}
             hitSlop={8}
             accessibilityLabel={mine ? 'Edit your review' : `Feel this ${what}`}
             style={[st.skb, { borderColor: edge }]}>
             <SymbolView name={mine ? 'pencil' : 'plus'} size={14} weight="light" tintColor={t.ink} />
-          </Pressable>
+          </Press>
           <View style={[st.skb, { borderColor: edge }]}>
             <Ear k={'song:' + gk} song={s} size={15} color={t.ink} />
           </View>
           {S.laterOK && !logged(s) ? (
-            <Pressable onPress={() => api.toggleLater(s)} style={[st.later, { borderColor: edge }]} accessibilityRole="button">
-              <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={13} weight="light" tintColor={t.ink} />
+            <Press
+              onPress={() => {
+                if (inLater(s)) tick();
+                else knock();
+                api.toggleLater(s);
+              }}
+              give={0.94}
+              style={[st.later, { borderColor: edge }]}>
+              <Pop on={inLater(s)}>
+                <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={13} weight="light" tintColor={t.ink} />
+              </Pop>
               <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Listen later'}</Text>
-            </Pressable>
+            </Press>
           ) : null}
         </View>
 
@@ -184,7 +226,7 @@ export default function SongScreen() {
               </View>
               <Text style={[st.meta, { color: t.soft }]}>Average of {pl(n, 'review')} on Mosaic</Text>
               <View style={{ marginTop: 12 }}>
-                <RatingCurve rs={rs} ink={t.dark ? '#fff' : '#000'} sel={sdist} onPick={setSdist} />
+                <RatingCurve rs={rs} ink={t.dark ? '#fff' : '#000'} sel={sdist} onPick={pickRating} />
               </View>
             </>
           ) : (
@@ -199,9 +241,9 @@ export default function SongScreen() {
                 <>
                   <Text style={[st.meta, { color: t.soft, marginTop: 0 }]}>Listen on</Text>
                   {S.plats.map((id) => (
-                    <Pressable key={id} onPress={() => Linking.openURL(platUrl(id, s)).catch(() => {})} hitSlop={6} accessibilityLabel={'Listen on ' + id}>
+                    <Press key={id} onPress={() => Linking.openURL(platUrl(id, s)).catch(() => {})} hitSlop={6} accessibilityLabel={'Listen on ' + id}>
                       <PlatLogo id={id} size={24} />
-                    </Pressable>
+                    </Press>
                   ))}
                 </>
               ) : (
@@ -222,19 +264,19 @@ export default function SongScreen() {
         {sdist != null ? (
           <Text style={[st.meta, { color: t.soft, marginBottom: 10 }]}>
             Showing the {pl(shown.length, 'review')} rated {starLab(sdist)}{' '}
-            <Text onPress={() => setSdist(null)} style={{ fontFamily: F.semibold, color: t.ink, textDecorationLine: 'underline' }}>
+            <Text onPress={() => pickRating(null)} style={{ fontFamily: F.semibold, color: t.ink, textDecorationLine: 'underline' }}>
               Show all
             </Text>
           </Text>
         ) : null}
         {n ? (
-          <View style={{ gap: 14 }}>
-            {shown.map((r) => (
+          <Animated.View style={{ gap: 14, opacity: show }}>
+            {(settled || hl ? shown : shown.slice(0, 2)).map((r) => (
               <View key={r.id} onLayout={(e) => (ys[String(r.id)] == null ? setYs((x) => ({ ...x, [String(r.id)]: e.nativeEvent.layout.y })) : null)}>
-                <ReviewCard r={r} v={v} hl={hl === String(r.id)} />
+                <ReviewCard r={r} hl={hl === String(r.id)} />
               </View>
             ))}
-          </View>
+          </Animated.View>
         ) : (
           <Empty>Nobody has felt this {what} yet.</Empty>
         )}

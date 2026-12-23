@@ -3,12 +3,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Sharing from 'expo-sharing';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { Avatar, Btn, StarBar } from '@/components/bits';
 import { Logo } from '@/components/logo';
+import { PopIn, Press } from '@/components/press';
 import * as api from '@/lib/api';
+import { knock } from '@/lib/motion';
 import { S, acct, me, type Review } from '@/lib/store';
 import { SITE } from '@/lib/supabase';
 import { F, useTheme } from '@/lib/theme';
@@ -45,18 +47,15 @@ export function ShareTray({ r, dark = true }: { r: Review; dark?: boolean }) {
   return (
     <View style={s.tray}>
       <View style={s.row}>
-        <Pressable
-          onPress={() => Share.share({ message: sendText(r) + ' ' + SITE }).catch(() => {})}
-          style={[s.round, { borderColor: line }]}
-          accessibilityLabel="Copy link">
+        <Press onPress={() => Share.share({ message: sendText(r) + ' ' + SITE }).catch(() => {})} style={[s.round, { borderColor: line }]} accessibilityLabel="Copy link">
           <SymbolView name="link" size={16} weight="regular" tintColor={ink} />
-        </Pressable>
-        <Pressable onPress={() => setStory('ig')} style={[s.pill, { borderColor: line }]} accessibilityLabel="Share to your Instagram story">
+        </Press>
+        <Press onPress={() => setStory('ig')} give={0.94} style={[s.pill, { borderColor: line }]} accessibilityLabel="Share to your Instagram story">
           <Text style={[s.pillT, { color: ink }]}>Instagram</Text>
-        </Pressable>
-        <Pressable onPress={() => setStory('tt')} style={[s.pill, { borderColor: line }]} accessibilityLabel="Share to TikTok">
+        </Press>
+        <Press onPress={() => setStory('tt')} give={0.94} style={[s.pill, { borderColor: line }]} accessibilityLabel="Share to TikTok">
           <Text style={[s.pillT, { color: ink }]}>TikTok</Text>
-        </Pressable>
+        </Press>
       </View>
       {S.msgOK ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.row, { marginTop: 10 }]}>
@@ -66,10 +65,11 @@ export function ShareTray({ r, dark = true }: { r: Review; dark?: boolean }) {
             fr.slice(0, 8).map((n) => {
               const sent = !!S.sent[r.id + ':' + n];
               return (
-                <Pressable
+                <Press
                   key={n}
                   onPress={() => {
                     if (sent) return;
+                    knock();
                     S.sent[r.id + ':' + n] = true;
                     bump((x) => x + 1);
                     api.dmSend(n, '', r.id, true).then((ok) => {
@@ -91,7 +91,7 @@ export function ShareTray({ r, dark = true }: { r: Review; dark?: boolean }) {
                   <Text numberOfLines={1} style={[s.fn, { color: ink }]}>
                     {n}
                   </Text>
-                </Pressable>
+                </Press>
               );
             })
           )}
@@ -127,7 +127,7 @@ function StorySheet({ r, to, onClose }: { r: Review; to: 'ig' | 'tt'; onClose: (
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <View style={s.back}>
-        <View style={[s.sheet, { backgroundColor: t.surface }]}>
+        <PopIn style={[s.sheet, { backgroundColor: t.surface }]}>
           <Text style={[s.sh, { color: t.ink }]}>{ig ? 'Share to your Instagram story' : 'Share to TikTok'}</Text>
           <View style={s.prevWrap}>
             <View style={{ transform: [{ scale: 0.62 }] }}>
@@ -143,7 +143,7 @@ function StorySheet({ r, to, onClose }: { r: Review; to: 'ig' | 'tt'; onClose: (
             <Btn label="Close" kind="ghost" onPress={onClose} />
             <Btn label={'Share to ' + app} onPress={go} busy={busy} />
           </View>
-        </View>
+        </PopIn>
       </View>
     </Modal>
   );

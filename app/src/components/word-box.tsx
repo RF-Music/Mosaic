@@ -1,11 +1,9 @@
 import { setAudioModeAsync } from 'expo-audio';
 import { BlurView } from 'expo-blur';
-import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
 import {
-  AccessibilityInfo,
   Animated,
   Easing,
   Linking,
@@ -22,8 +20,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
+import { Arrive, Lines, Rise } from '@/components/arrive';
 import { BAR_H } from '@/components/bottom-bar';
+import { Press } from '@/components/press';
 import { cleanWord, dictLook, dictRoot, dictShort, MOODS, NOSP, READ, wordBits, type Look, type Sense } from '@/lib/dict';
+import { ease, Motion, tick } from '@/lib/motion';
 import { F, useTheme, type Theme } from '@/lib/theme';
 
 // Tap a word in a review, in any language, and a box beside it says what it means in yours, as on the website. The box takes on the
@@ -34,7 +35,7 @@ import { F, useTheme, type Theme } from '@/lib/theme';
 // of its own. A tap anywhere else puts it away.
 
 type At = { x: number; top: number; bottom: number };
-type Open = { n: number; word: string; orig: string; c: string; at: At; from: number; i: number; col: string };
+type Open = { n: number; word: string; orig: string; c: string; at: At; from: number; i: number; col: string; shut?: boolean };
 
 let open: Open | null = null;
 let v = 0,
@@ -50,26 +51,41 @@ function sub(f: () => void) {
     subs.delete(f);
   };
 }
-function openWord(o: Omit<Open, 'n' | 'word' | 'col'>) {
+function openWord(o: Omit<Open, 'n' | 'word' | 'col' | 'shut'>) {
   const word = cleanWord(o.orig);
   if (!word) return;
-  Haptics.selectionAsync().catch(() => {});
+  // (the word whose box your touch has just put away: that was to close it, not to open it again)
+  if (gone.k === o.from + ':' + o.i && wordJustShut()) return;
+  tick();
   open = { ...o, n: ++ids, word, col: MOODS.neutral[0] };
   paint();
 }
+// a touch anywhere else puts it away, and still does whatever it was for: a like likes, another word opens
+let gone = { k: '', t: 0 };
+// (whether this very touch has just done that: for something that only takes a tap when there's no word to put away, like Listen's pause)
+export const wordJustShut = () => Date.now() - gone.t < 600;
+// (only for a word over the pages: over an open sheet, the tap that puts it away does nothing else, or it would close the sheet too)
+export function wordTouch() {
+  if (!open || open.shut || !hosts[hosts.length - 1]?.through) return;
+  gone = { k: open.from + ':' + open.i, t: Date.now() };
+  close();
+}
+// it goes back into its word (and lets go of it straight away, so the next word you tap can open at once)
 function close() {
-  if (!open) return;
-  open = null;
+  if (!open || open.shut) return;
+  open.shut = true;
   Speech.stop().catch(() => {});
   paint();
+  const n = open.n;
+  setTimeout(
+    () => {
+      if (!open || open.n !== n) return;
+      open = null;
+      paint();
+    },
+    Motion.calm ? 0 : 130,
+  );
 }
-
-let CALM = false;
-AccessibilityInfo.isReduceMotionEnabled().then(
-  (x) => (CALM = x),
-  () => {},
-);
-AccessibilityInfo.addEventListener('reduceMotionChanged', (x) => (CALM = x));
 
 // two colours mixed: a of the first
 function mix(p: string, q: string, a: number) {
@@ -85,7 +101,7 @@ export function WordText({ text, style, lines, words = true }: { text: string; s
   const box = useRef<ComponentRef<typeof Text>>(null);
   const bits = useMemo(() => wordBits(text), [text]);
   // only the review the open word is in redraws
-  const lit = useSyncExternalStore(sub, () => (open && open.from === id ? open.i + ' ' + open.col : ''));
+  const lit = useSyncExternalStore(sub, () => (open && !open.shut && open.from === id ? open.i + ' ' + open.col : ''));
   if (!words)
     return (
       <Text style={style} numberOfLines={lines}>
@@ -120,19 +136,26 @@ export function WordText({ text, style, lines, words = true }: { text: string; s
 
 // where the box is drawn: over everything at the app's root (bar: clear of the bottom bar), or inside a sheet that's open over it. The
 // newest one draws it
-const hosts: number[] = [];
-export function WordBoxHost({ bar }: { bar?: boolean }) {
+const hosts: { id: number; through: boolean }[] = [];
+// (through: touches outside it go through to the page, which puts it away as they land (wordTouch); in a sheet, the first tap only
+// puts it away)
+export function WordBoxHost({ bar, through }: { bar?: boolean; through?: boolean }) {
   const [id] = useState(() => ++ids);
   useEffect(() => {
-    hosts.push(id);
+    const me = { id, through: !!through };
+    hosts.push(me);
     return () => {
-      hosts.splice(hosts.indexOf(id), 1);
-      close();
+      hosts.splice(hosts.indexOf(me), 1);
+      // (gone with the sheet it was in: nothing of it to put back)
+      if (!open) return;
+      Speech.stop().catch(() => {});
+      open = null;
+      paint();
     };
-  }, [id]);
+  }, [id, through]);
   useSyncExternalStore(sub, () => v);
-  if (!open || hosts[hosts.length - 1] !== id) return null;
-  return <WordBox key={open.n} o={open} bar={!!bar} />;
+  if (!open || hosts[hosts.length - 1]?.id !== id) return null;
+  return <WordBox key={open.n} o={open} shut={!!open.shut} bar={!!bar} through={!!through} />;
 }
 
 // the phone's voices, asked for once
@@ -157,9 +180,7 @@ function voiceFor(code: string): Promise<string> {
   );
 }
 
-const SKEL = 78;
-
-function WordBox({ o, bar }: { o: Open; bar: boolean }) {
+function WordBox({ o, shut, bar, through }: { o: Open; shut: boolean; bar: boolean; through: boolean }) {
   const { t } = useTheme();
   const { width: W, height: H } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -168,9 +189,11 @@ function WordBox({ o, bar }: { o: Open; bar: boolean }) {
   const [short, setShort] = useState<{ k: string; w: string; t: string | null } | null>(null);
   const [voice, setVoice] = useState('');
   const [saying, setSaying] = useState(false);
-  const [inn] = useState(() => new Animated.Value(CALM ? 1 : 0));
-  const [tall] = useState(() => new Animated.Value(SKEL));
+  // it springs out of the word to its full size. (It's never faded: the frosted glass behind it can't be, and flickers if it is)
+  const [inn] = useState(() => new Animated.Value(Motion.calm ? 1 : 0));
   const [over, setOver] = useState(false);
+  // the word's own colours come up a moment after its meaning, so drawing them doesn't hold the words up
+  const [felt, setFelt] = useState(false);
   const mood = MOODS[look?.mood || ''] || MOODS.neutral;
 
   // the side with more room, decided as it opens so it never jumps across
@@ -183,13 +206,19 @@ function WordBox({ o, bar }: { o: Open; bar: boolean }) {
   const most = Math.max(90, Math.min(330, (above ? up : dn) - 58));
 
   useEffect(() => {
-    if (!CALM) Animated.timing(inn, { toValue: 1, duration: 240, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
-  }, [inn]);
+    if (Motion.calm) return;
+    if (shut) Animated.timing(inn, { toValue: 0, duration: 125, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
+    else Animated.spring(inn, { toValue: 1, stiffness: 400, damping: 31, mass: 1, useNativeDriver: true }).start();
+  }, [inn, shut]);
   useEffect(() => {
     let live = true;
+    let tm: ReturnType<typeof setTimeout> | undefined;
     dictLook(o.word, o.orig, o.c).then((l) => {
       if (!live) return;
+      // the box grows to fit in one movement as the words arrive in it
+      ease(300, false);
       setLook(l);
+      tm = setTimeout(() => setFelt(true), 140);
       if (open && open.n === o.n) {
         open.col = (MOODS[l.mood || ''] || MOODS.neutral)[0];
         paint();
@@ -197,20 +226,17 @@ function WordBox({ o, bar }: { o: Open; bar: boolean }) {
       voiceFor(l.code || '').then((x) => live && setVoice(x));
       if (l.senses && !l.ai)
         dictRoot(o.word).then((r) => {
-          if (live && r) setRoot(r);
+          if (!live || !r) return;
+          ease(280, false);
+          setRoot(r);
         });
     });
     return () => {
       live = false;
+      clearTimeout(tm);
     };
   }, [o]);
 
-  const fit = (h: number) => {
-    const to = Math.min(most, Math.ceil(h));
-    setOver(h > most + 1);
-    if (CALM) tall.setValue(to);
-    else Animated.timing(tall, { toValue: to, duration: 240, easing: Easing.bezier(0.2, 0.75, 0.2, 1), useNativeDriver: false }).start();
-  };
   const say = () => {
     if (saying) {
       Speech.stop().catch(() => {});
@@ -226,18 +252,23 @@ function WordBox({ o, bar }: { o: Open; bar: boolean }) {
   };
   const tapInner = useCallback(
     (k: string, word: string) => {
+      tick();
+      ease(240);
       if (short && short.k === k && short.w === word) return setShort(null);
       setShort({ k, w: word, t: null });
-      dictShort(cleanWord(word), word).then((x) => setShort((c) => (c && c.k === k && c.w === word ? { ...c, t: x || 'No short meaning found.' } : c)));
+      dictShort(cleanWord(word), word).then((x) => {
+        ease(240);
+        setShort((c) => (c && c.k === k && c.w === word ? { ...c, t: x || 'No short meaning found.' } : c));
+      });
     },
     [short],
   );
 
   // the pieces arrive in order: each one's place in the queue
   let n = 0;
-  const meaning = (k: string, text: string, big?: boolean) => {
-    const from = n;
-    n += text.split(/\s+/).length;
+  const meaning = (k: string, text: string, big?: boolean, at?: number) => {
+    const from = at ?? n;
+    if (at == null) n += text.split(/\s+/).length;
     return (
       <>
         <Words k={k} text={text} from={from} t={t} big={big} hit={mood[0]} on={short && short.k === k ? short.w : ''} onWord={tapInner} />
@@ -262,83 +293,97 @@ function WordBox({ o, bar }: { o: Open; bar: boolean }) {
   const wikt = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(o.word);
 
   return (
-    <View style={[StyleSheet.absoluteFill, { zIndex: 940 }]} accessibilityViewIsModal>
-      <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
+    <View style={[StyleSheet.absoluteFill, { zIndex: 940 }]} pointerEvents={shut ? 'none' : 'box-none'} accessibilityViewIsModal>
+      {through ? null : <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />}
       <Animated.View
+        onTouchStart={(e) => e.stopPropagation()}
         style={[
           s.card,
           { left, width: w, borderColor: mix(mood[0], t.dark ? '#2c2a33' : '#d5d3cc', 0.4), shadowColor: mood[0], transformOrigin: [o.at.x - left, above ? '100%' : '0%', 0] },
           above ? { bottom: H - o.at.top + 8 } : { top: o.at.bottom + 8 },
-          { opacity: inn, transform: [{ scale: inn.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) }] },
+          { transform: [{ scale: inn.interpolate({ inputRange: [0, 1], outputRange: [0.24, 1] }) }] },
         ]}>
         <View style={s.clip}>
           <BlurView intensity={60} tint={t.dark ? 'systemMaterialDark' : 'systemMaterialLight'} style={StyleSheet.absoluteFill} />
           <View style={[StyleSheet.absoluteFill, { backgroundColor: t.surface, opacity: 0.62 }]} />
-          <Glow c={MOODS.neutral} on={!look} dark={t.dark} />
-          {look ? <Glow c={mood} on dark={t.dark} /> : null}
+          <Glow c={MOODS.neutral} on={!felt} dark={t.dark} />
+          {look && felt ? <Glow c={mood} on dark={t.dark} /> : null}
 
           {/* its language and how it sounds, then hear it and close */}
-          <View style={s.head}>
-            <Text style={[s.lang, { color: t.ink }]} numberOfLines={2}>
-              {look?.lang || ''}
-              <Text style={{ fontFamily: F.regular, color: t.soft }}>{look ? (look.lang && look.say ? '  ' : '') + (look.say || '') : 'Looking it up'}</Text>
-            </Text>
-            {voice ? <Key icon={saying ? 'speaker.wave.2.fill' : 'speaker.wave.2'} label={saying ? 'Stop' : 'Hear it'} t={t} tint={saying ? tone : undefined} onPress={say} /> : null}
-            <Key icon="xmark" label="Close" t={t} onPress={close} />
-          </View>
+          <Animated.View style={{ opacity: inn.interpolate({ inputRange: [0.3, 0.85], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
+            <View style={s.head}>
+              <Text style={[s.lang, { color: t.ink }]} numberOfLines={2}>
+                {look?.lang || ''}
+                <Text style={{ fontFamily: F.regular, color: t.soft }}>{look ? (look.lang && look.say ? '  ' : '') + (look.say || '') : 'Looking it up'}</Text>
+              </Text>
+              {voice ? <Key icon={saying ? 'speaker.wave.2.fill' : 'speaker.wave.2'} label={saying ? 'Stop' : 'Hear it'} t={t} tint={saying ? tone : undefined} onPress={say} /> : null}
+              <Key icon="xmark" label="Close" t={t} onPress={close} />
+            </View>
 
-          <Animated.View style={{ height: tall }}>
-            {!look ? (
-              <Skeleton t={t} />
-            ) : (
-              <ScrollView scrollEnabled={over} showsVerticalScrollIndicator={false} bounces={false} onContentSizeChange={(_w, h) => fit(h)} contentContainerStyle={s.body}>
-                {look.err ? (
-                  <Text style={[s.na, { color: t.soft }]}>Couldn’t look that up just now. Try again in a moment.</Text>
-                ) : look.senses ? (
-                  <>
-                    {look.tr ? (
-                      <Rise i={n++}>
-                        <Text style={[s.tr, { color: tone }]}>{look.tr}</Text>
-                      </Rise>
-                    ) : null}
-                    {look.senses.map((x, i) => (
-                      <View key={i} style={i ? { marginTop: 12 } : null}>
-                        {pos(x.p)}
-                        {meaning('m' + i, x.t, !i && !look.tr)}
-                      </View>
-                    ))}
-                    {root ? (
-                      <View style={[s.more, { borderTopColor: t.glbd }]}>
-                        <Text style={[s.small, { color: t.soft }]}>
-                          From <Text style={{ fontFamily: F.semibold, color: t.ink }}>{root.w}</Text>
-                        </Text>
-                        {pos(root.s.p)}
-                        {meaning('root', root.s.t)}
-                      </View>
-                    ) : null}
-                    {look.line ? (
-                      <Rise i={n++}>
-                        <View style={[s.more, { borderTopColor: t.glbd }]}>
-                          <Text style={[s.small, { color: t.soft }]}>In full</Text>
-                          <Text style={[s.def, { color: t.ink }]}>{look.line}</Text>
-                        </View>
-                      </Rise>
-                    ) : null}
-                    {link('More on Wiktionary ↗', wikt)}
-                  </>
-                ) : look.wiki ? (
-                  <>
-                    {meaning('wiki', look.wiki.d, true)}
-                    {look.wiki.u ? link('More on Wikipedia ↗', look.wiki.u) : null}
-                  </>
-                ) : (
-                  <>
-                    <Text style={[s.na, { color: t.soft }]}>No meaning found for this one.</Text>
-                    {link('Search Wiktionary ↗', wikt)}
-                  </>
-                )}
-              </ScrollView>
-            )}
+            <View>
+              {look ? (
+                <ScrollView
+                  style={{ flexGrow: 0, maxHeight: most }}
+                  scrollEnabled={over}
+                  showsVerticalScrollIndicator={false}
+                  bounces={false}
+                  onContentSizeChange={(_w, h) => setOver(h > most + 1)}
+                  contentContainerStyle={s.body}>
+                  <Arrive>
+                    {look.err ? (
+                      <Text style={[s.na, { color: t.soft }]}>Couldn’t look that up just now. Try again in a moment.</Text>
+                    ) : look.senses ? (
+                      <>
+                        {look.tr ? (
+                          <Rise i={n++}>
+                            <Text style={[s.tr, { color: tone }]}>{look.tr}</Text>
+                          </Rise>
+                        ) : null}
+                        {look.senses.map((x, i) => (
+                          <View key={i} style={i ? { marginTop: 12 } : null}>
+                            {pos(x.p)}
+                            {meaning('m' + i, x.t, !i && !look.tr)}
+                          </View>
+                        ))}
+                        {root ? (
+                          <Arrive>
+                            <Rise i={0}>
+                              <View style={[s.more, { borderTopColor: t.glbd }]}>
+                                <Text style={[s.small, { color: t.soft }]}>
+                                  From <Text style={{ fontFamily: F.semibold, color: t.ink }}>{root.w}</Text>
+                                </Text>
+                                {root.s.p ? <Text style={[s.pos, { color: tone }]}>{root.s.p}</Text> : null}
+                              </View>
+                            </Rise>
+                            {meaning('root', root.s.t, false, 1)}
+                          </Arrive>
+                        ) : null}
+                        {look.line ? (
+                          <Rise i={n++}>
+                            <View style={[s.more, { borderTopColor: t.glbd }]}>
+                              <Text style={[s.small, { color: t.soft }]}>In full</Text>
+                              <Text style={[s.def, { color: t.ink }]}>{look.line}</Text>
+                            </View>
+                          </Rise>
+                        ) : null}
+                        {link('More on Wiktionary ↗', wikt)}
+                      </>
+                    ) : look.wiki ? (
+                      <>
+                        {meaning('wiki', look.wiki.d, true)}
+                        {look.wiki.u ? link('More on Wikipedia ↗', look.wiki.u) : null}
+                      </>
+                    ) : (
+                      <>
+                        <Text style={[s.na, { color: t.soft }]}>No meaning found for this one.</Text>
+                        {link('Search Wiktionary ↗', wikt)}
+                      </>
+                    )}
+                  </Arrive>
+                </ScrollView>
+              ) : null}
+              <Lines gone={!!look} widths={['16%', '94%', '82%', '46%']} ink={t.dark ? 'rgba(255,255,255,0.17)' : 'rgba(0,0,0,0.12)'} style={s.lines} />
+            </View>
           </Animated.View>
         </View>
       </Animated.View>
@@ -349,26 +394,10 @@ function WordBox({ o, bar }: { o: Open; bar: boolean }) {
 // a slim round button, easy to hit
 function Key({ icon, label, t, tint, onPress }: { icon: 'xmark' | 'speaker.wave.2' | 'speaker.wave.2.fill'; label: string; t: Theme; tint?: string; onPress: () => void }) {
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [s.key, { borderColor: tint || (t.dark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)'), transform: [{ scale: pressed ? 0.93 : 1 }] }]}>
+    <Press onPress={onPress} hitSlop={8} accessibilityLabel={label} style={[s.key, { borderColor: tint || (t.dark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)') }]}>
       <SymbolView name={icon} size={icon === 'xmark' ? 11 : 14} weight="light" tintColor={tint || t.ink} />
-    </Pressable>
+    </Press>
   );
-}
-
-// something that fades and rises into place, i-th in the queue (18ms apart)
-function Rise({ i, children }: { i: number; children: ReactNode }) {
-  const [a] = useState(() => new Animated.Value(CALM ? 1 : 0));
-  useEffect(() => {
-    if (!CALM) Animated.timing(a, { toValue: 1, duration: 320, delay: Math.min(i, 26) * 18, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    // (only as it first appears)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [a]);
-  return <Animated.View style={{ opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [7, 0] }) }] }}>{children}</Animated.View>;
 }
 
 // a meaning, laid out a word at a time so each can arrive (and be tapped) on its own; punctuation stays with the word before it
@@ -408,29 +437,6 @@ function Words({ k, text, from, t, big, hit, on, onWord }: { k: string; text: st
   );
 }
 
-// the lines where the words will be, breathing while it looks
-function Skeleton({ t }: { t: Theme }) {
-  const [a] = useState(() => new Animated.Value(0.5));
-  useEffect(() => {
-    if (CALM) return;
-    const l = Animated.loop(
-      Animated.sequence([
-        Animated.timing(a, { toValue: 1, duration: 620, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(a, { toValue: 0.45, duration: 620, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ]),
-    );
-    l.start();
-    return () => l.stop();
-  }, [a]);
-  return (
-    <Animated.View style={{ opacity: a, paddingHorizontal: 18, paddingTop: 6, gap: 10 }}>
-      {(['94%', '78%', '46%'] as const).map((w) => (
-        <View key={w} style={{ width: w, height: 13, borderRadius: 7, backgroundColor: t.dark ? 'rgba(255,255,255,0.17)' : 'rgba(0,0,0,0.12)' }} />
-      ))}
-    </Animated.View>
-  );
-}
-
 // the feeling behind the words: two soft lights in its colours, drifting at its own pace
 function Glow({ c, on, dark }: { c: [string, string, number]; on: boolean; dark: boolean }) {
   const [show] = useState(() => new Animated.Value(0));
@@ -441,7 +447,7 @@ function Glow({ c, on, dark }: { c: [string, string, number]; on: boolean; dark:
     Animated.timing(show, { toValue: on ? 1 : 0, duration: 600, useNativeDriver: true }).start();
   }, [on, show]);
   useEffect(() => {
-    if (CALM) return;
+    if (Motion.calm) return;
     const go = (a: Animated.Value, ms: number) =>
       Animated.loop(
         Animated.sequence([
@@ -488,6 +494,7 @@ const s = StyleSheet.create({
   lang: { flex: 1, fontFamily: F.semibold, fontSize: 13, lineHeight: 17 },
   key: { width: 30, height: 30, borderRadius: 15, borderWidth: StyleSheet.hairlineWidth * 2, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 16 },
+  lines: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 18 },
   tr: { fontFamily: F.semibold, fontSize: 27, lineHeight: 33, letterSpacing: -0.4, marginBottom: 8 },
   pos: { fontFamily: F.medium, fontSize: 13, lineHeight: 18, fontStyle: 'italic' },
   lead: { fontFamily: F.medium, fontSize: 19, lineHeight: 26 },

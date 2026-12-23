@@ -1,7 +1,9 @@
 import { SymbolView } from 'expo-symbols';
-import { ActionSheetIOS, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActionSheetIOS, StyleSheet, Text, View } from 'react-native';
 
-import { S, emit, useStore } from '@/lib/store';
+import { Press } from '@/components/press';
+import { tick } from '@/lib/motion';
+import { S, emit, useSel } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 
 // The home page's filters, as on the website: who (Everyone, People I follow, Unreviewed), what (All, Album, Song) and the order
@@ -23,7 +25,7 @@ const SORTS: [typeof S.sort, string][] = [
 ];
 
 export function HomeTools() {
-  useStore();
+  useSel(() => [S.scope, S.type, S.sort, S.q].join('|'));
   return (
     <View style={{ marginBottom: 12 }}>
       {S.q ? (
@@ -52,8 +54,10 @@ export function Pick<T extends string>({ title, opts, cur, set }: { title: strin
   const { t } = useTheme();
   const label = (opts.find((o) => o[0] === cur) || opts[0])[1];
   return (
-    <Pressable
-      onPress={() =>
+    <Press
+      give={0.94}
+      onPress={() => {
+        tick();
         ActionSheetIOS.showActionSheetWithOptions(
           { title, options: opts.map((o) => o[1]).concat(['Cancel']), cancelButtonIndex: opts.length, userInterfaceStyle: t.dark ? 'dark' : 'light' },
           (i) => {
@@ -62,25 +66,25 @@ export function Pick<T extends string>({ title, opts, cur, set }: { title: strin
               emit();
             }
           },
-        )
-      }
-      style={({ pressed }) => [s.pick, { borderColor: t.dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.15)', opacity: pressed ? 0.7 : 1 }]}
-      accessibilityRole="button"
+        );
+      }}
+      box={{ flexShrink: 1 }}
+      style={[s.pick, { borderColor: t.dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.15)' }]}
       accessibilityLabel={`${title}: ${label}`}>
       <Text style={[s.pickT, { color: t.ink }]} numberOfLines={1}>
         {label}
       </Text>
       <SymbolView name="chevron.down" size={9} weight="semibold" tintColor={t.soft} />
-    </Pressable>
+    </Press>
   );
 }
 
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   const { t } = useTheme();
   return (
-    <Pressable onPress={onPress} style={[s.chip, { backgroundColor: t.accent }]} accessibilityRole="button" accessibilityLabel="Clear the search">
+    <Press onPress={onPress} give={0.94} style={[s.chip, { backgroundColor: t.accent }]} accessibilityLabel="Clear the search">
       <Text style={{ fontFamily: F.semibold, fontSize: 12.5, color: t.accentInk }}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 function Meta({ children }: { children: React.ReactNode }) {
@@ -92,6 +96,6 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   chips: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
   chip: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  pick: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, flexShrink: 1 },
+  pick: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1 },
   pickT: { fontFamily: F.medium, fontSize: 12.5, flexShrink: 1 },
 });

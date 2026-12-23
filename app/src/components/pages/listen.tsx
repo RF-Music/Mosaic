@@ -2,7 +2,7 @@ import { setAudioModeAsync, useAudioPlayer, type AudioStatus } from 'expo-audio'
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -10,7 +10,6 @@ import {
   Easing,
   FlatList,
   Linking,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -27,21 +26,25 @@ import { AnonAvatar, Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
 import { EarIcon } from '@/components/ear-icon';
 import { Flip } from '@/components/flip';
+import { GLASS_GIVE } from '@/components/glass';
 import { LoggedMark } from '@/components/logged-mark';
 import { MapLink } from '@/components/map-link';
+import { Pop, Press, usePresence } from '@/components/press';
 import { RatingCurve } from '@/components/rating-curve';
 import { Comments } from '@/components/review-card';
 import { ShareTray } from '@/components/share-tray';
-import { WordText } from '@/components/word-box';
+import { Sheet } from '@/components/sheet';
+import { WordText, wordJustShut } from '@/components/word-box';
 import * as api from '@/lib/api';
 import { fmtDay, fmtLen, fmtRel, fmtTotal, useInfo } from '@/lib/info';
 import { glowOf, listenItems, logDwell, markSeen } from '@/lib/listen';
+import { knock, Motion, tick } from '@/lib/motion';
 import { BIG3, PLATIDX, platUrl } from '@/lib/plat';
 import { prefetchPrev, prevFor, pvLong, pvStop, setPvLong } from '@/lib/preview';
-import { ANON, S, acct, cmN, inLater, likeN, liked, logged, mosHasRev, myReview, revSong, shN, songReviews, tileN, useStore, type Review } from '@/lib/store';
+import { ANON, S, acct, cardSig, cmN, inLater, likeN, liked, logged, mosHasRev, myReview, revSong, shN, songReviews, tileN, useSel, type Review } from '@/lib/store';
 import { F, LISTEN_THEME } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { UI, lockPager, nav, useStill, useUI } from '@/lib/ui';
+import { UI, lockPager, nav, useStill } from '@/lib/ui';
 import { artAt, numS, rnum } from '@/lib/util';
 
 // Listen, as in the home-screen app: swipe up through tiles. Behind each cover is the same artwork, blurred and as wide as the
@@ -70,17 +73,17 @@ const homeKey = () => [S.scope, S.type, S.q].join('|');
 
 type Note = { track: string; none: boolean; bad?: boolean };
 type Live = { id: number; has: boolean; st: number; end: number; seek: number | null; jump: number };
+// what's showing now, for the handlers to look at (so they stay the same ones, and a slide only redraws when something on it changes)
+type At = { cur: number; ear: number | null; held: boolean; items: Review[] | null };
 
 function windowFor(r: Review, long: boolean) {
   const c = r.type === 'Song' && r.clip != null ? r.clip : 0;
   return long ? { st: 0, end: 0 } : { st: c, end: c + CLIP };
 }
 
-export function ListenPage({ active }: { active: boolean }) {
+export const ListenPage = memo(function ListenPage({ active }: { active: boolean }) {
   const insets = useSafeAreaInsets();
   const { width: W, height: screenH } = useWindowDimensions();
-  useStore();
-  useUI();
   // a finger sliding along a turned-over cover's graph holds the list still (no moving on to the next song)
   const still = useStill();
   const [H, setH] = useState(0);
@@ -99,11 +102,23 @@ export function ListenPage({ active }: { active: boolean }) {
   const player = useAudioPlayer(null, { updateInterval: 250 });
   const [progress] = useState(() => new Animated.Value(0));
   const [hint] = useState(() => new Animated.Value(1));
-  const [live] = useState<{ now: Live; want: boolean; pick?: ReturnType<typeof setTimeout>; dw: { r?: Review; t: number; hid: number; hs: number } }>(() => ({
+  const [live] = useState<{
+    now: Live;
+    want: boolean;
+    at: At;
+    tap: { t: number; was: boolean | null };
+    pick?: ReturnType<typeof setTimeout>;
+    dw: { r?: Review; t: number; hid: number; hs: number };
+  }>(() => ({
     now: { id: -1, has: false, st: 0, end: 0, seek: null, jump: 0 },
     want: false,
+    at: { cur: 0, ear: null, held: false, items: null },
+    tap: { t: 0, was: null },
     dw: { t: 0, hid: 0, hs: 0 },
   }));
+  useEffect(() => {
+    live.at = { cur, ear, held, items };
+  }, [live, cur, ear, held, items]);
 
   // the cover's size: up to 400 across, never crowding the buttons either side
   const cw = Math.round(2 * Math.min(200, W / 2 - 66, screenH * 0.23));
@@ -247,13 +262,20 @@ export function ListenPage({ active }: { active: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, cur, active]);
 
-  // only plays while Listen is showing, the app is open, and it hasn't been paused with a tap
+  // only plays while Listen is showing, the app is open, and it hasn't been paused with a tap. (A tap shows at once and its sound
+  // follows a blink later: a second one in that time makes it a like, and the song plays on without a gap)
   useEffect(() => {
     live.want = active && awake && !held && !sheet;
     const L = live.now;
     if (!L.has) return;
-    if (!live.want) player.pause();
-    else if (L.seek == null) player.play();
+    const go = () => {
+      if (live.now !== L) return;
+      if (!live.want) player.pause();
+      else if (L.seek == null) player.play();
+    };
+    if (Date.now() - live.tap.t > 80) return go();
+    const tm = setTimeout(go, 190);
+    return () => clearTimeout(tm);
   }, [active, awake, held, sheet, player, live]);
 
   useEffect(() => {
@@ -284,39 +306,52 @@ export function ListenPage({ active }: { active: boolean }) {
     [live],
   );
 
-  // a tap on the slide pauses or plays it (or puts away the apps); a double tap likes, with a heart where you tapped
-  const tap = useRef({ t: 0, tm: null as ReturnType<typeof setTimeout> | null });
+  // a tap on the slide pauses or plays it (or puts away the apps, or a word's meaning); a double tap likes, with a heart where you
+  // tapped, and leaves the song as it was
   const [heart, setHeart] = useState<{ x: number; y: number; k: number } | null>(null);
   const onTap = useCallback(
     (i: number, e: GestureResponderEvent) => {
-      if (i !== cur) return;
-      const now = Date.now(),
+      const { cur: c, ear: apps, held: h, items: l } = live.at;
+      if (i !== c || wordJustShut()) return;
+      const t = Date.now(),
         x = e.nativeEvent.pageX,
         y = e.nativeEvent.pageY;
-      const r = items?.[i];
-      if (now - tap.current.t < 280) {
-        if (tap.current.tm) clearTimeout(tap.current.tm);
-        tap.current.t = 0;
+      const r = l?.[i];
+      if (t - live.tap.t < 280) {
+        const was = live.tap.was;
+        live.tap = { t: 0, was: null };
+        if (was != null) setHeld(was);
         if (r && S.social) {
+          knock();
           api.toggleLike(r.id, 'on');
-          setHeart({ x, y, k: now });
+          setHeart({ x, y, k: t });
         }
         return;
       }
-      tap.current.t = now;
-      tap.current.tm = setTimeout(() => {
-        if (ear != null) {
-          setEar(null);
-          return;
-        }
-        // the cover only turns with the i, never with a tap; a tap still pauses or plays
-        if (live.now.has) setHeld((h) => !h);
-      }, 280);
+      live.tap = { t, was: null };
+      if (apps != null) {
+        setEar(null);
+        return;
+      }
+      // the cover only turns with the i, never with a tap; a tap still pauses or plays
+      if (!live.now.has) return;
+      live.tap.was = h;
+      setHeld(!h);
     },
-    [cur, ear, live, items],
+    [live],
   );
+  const onEar = useCallback((id: number) => {
+    tick();
+    setEar((e) => (e === id ? null : id));
+  }, []);
+  const onInfo = useCallback((id: number) => {
+    tick();
+    setInfo((x) => (x === id ? null : id));
+  }, []);
+  const onSheet = useCallback((kind: 'cm' | 'share', r: Review) => setSheet({ kind, r }), []);
 
   const flipLength = useCallback(() => {
+    tick();
     const on = !pvLong();
     setPvLong(on);
     setLong(on);
@@ -365,7 +400,6 @@ export function ListenPage({ active }: { active: boolean }) {
               H={H}
               cw={cw}
               bottom={bottom}
-              active={index === cur}
               held={index === cur && held}
               progress={index === cur ? progress : null}
               note={notes[item.id]}
@@ -373,12 +407,11 @@ export function ListenPage({ active }: { active: boolean }) {
               infoOpen={info === item.id}
               playing={active && awake && !sheet && index === cur && !held && !!notes[item.id] && !notes[item.id].none}
               onTap={onTap}
-              onEar={(id) => setEar((e) => (e === id ? null : id))}
-              onInfo={(id) => setInfo((x) => (x === id ? null : id))}
-              onSheet={(kind, r) => setSheet({ kind, r })}
+              onEar={onEar}
+              onInfo={onInfo}
+              onSheet={onSheet}
             />
           )}
-          extraData={`${cur}|${held}|${ear}|${info}|${Object.keys(notes).length}|${cw}|${bottom}|${S.mut}|${active}|${awake}|${!!sheet}`}
           getItemLayout={(_, index) => ({ length: H, offset: H * index, index })}
           scrollEnabled={!still}
           pagingEnabled
@@ -397,22 +430,22 @@ export function ListenPage({ active }: { active: boolean }) {
 
       {fromMos ? (
         <View style={[s.srcWrap, { top: insets.top + 12 }]}>
-          <Pressable onPress={() => fill('home')} accessibilityRole="button" accessibilityLabel="Playing your mosaic. Back to everything" hitSlop={6}>
+          <Press onPress={() => fill('home')} accessibilityLabel="Playing your mosaic. Back to everything" hitSlop={6} give={GLASS_GIVE}>
             <Glass style={s.src}>
               <Text style={s.lenText}>Your mosaic</Text>
               <SymbolView name="xmark" size={9} weight="semibold" tintColor="#fff" />
             </Glass>
-          </Pressable>
+          </Press>
         </View>
       ) : null}
       {items?.length ? (
         <>
           <View style={[s.lenWrap, { top: insets.top + 12 }]}>
-            <Pressable onPress={flipLength} accessibilityRole="button" accessibilityLabel="Preview length" accessibilityState={{ selected: long }} hitSlop={6}>
+            <Press onPress={flipLength} accessibilityLabel="Preview length" accessibilityState={{ selected: long }} hitSlop={6} give={GLASS_GIVE}>
               <Glass style={s.len} tint={long ? 'rgba(255,99,173,0.38)' : undefined}>
                 <Text style={s.lenText}>{long ? '30s' : '15s'}</Text>
               </Glass>
-            </Pressable>
+            </Press>
           </View>
           {hintFits ? (
             <Animated.Text style={[s.hint, { bottom: bottom + 4, opacity: hint }]} pointerEvents="none">
@@ -422,10 +455,10 @@ export function ListenPage({ active }: { active: boolean }) {
         </>
       ) : null}
       {heart ? <Heart key={heart.k} x={heart.x} y={heart.y} onDone={() => setHeart(null)} /> : null}
-      {sheet ? <Sheet kind={sheet.kind} r={sheet.r} onClose={() => setSheet(null)} /> : null}
+      {sheet ? <Below kind={sheet.kind} r={sheet.r} open={active} onClose={() => setSheet(null)} /> : null}
     </View>
   );
-}
+});
 
 type SlideProps = {
   r: Review;
@@ -435,7 +468,6 @@ type SlideProps = {
   cw: number;
   // how far up from the bottom of the screen the bar (with a little room over it) reaches
   bottom: number;
-  active: boolean;
   held: boolean;
   progress: Animated.Value | null;
   note?: Note;
@@ -448,8 +480,9 @@ type SlideProps = {
   onSheet: (kind: 'cm' | 'share', r: Review) => void;
 };
 
-const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held, progress, note, earOpen, infoOpen, playing, onTap, onEar, onInfo, onSheet }: SlideProps) {
-  useStore();
+const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progress, note, earOpen, infoOpen, playing, onTap, onEar, onInfo, onSheet }: SlideProps) {
+  useSel(() => cardSig(r));
+  const stopped = usePresence(held && !infoOpen);
   const gl = glowOf(r.rating);
   // like, comment and share (just share when the social side is off), up from the cover's bottom-right corner
   const nAct = S.social ? 3 : 1;
@@ -472,14 +505,14 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
           the rest, down to the song's name, hangs from its bottom edge */}
       <View style={s.inner}>
         <View style={s.above}>
-        <Pressable style={s.by} onPress={() => !an && nav.user(r.user, S.user)} disabled={an}>
-          {an ? <AnonAvatar size={22} /> : <Avatar a={acct(r.user)} size={22} />}
-          {an ? null : (
-            <Text style={s.byName} numberOfLines={1}>
-              {r.user}
-            </Text>
-          )}
-        </Pressable>
+          <Press box={s.byBox} style={s.by} give={0.94} onPress={() => !an && nav.user(r.user, S.user)} disabled={an}>
+            {an ? <AnonAvatar size={22} /> : <Avatar a={acct(r.user)} size={22} />}
+            {an ? null : (
+              <Text style={s.byName} numberOfLines={1}>
+                {r.user}
+              </Text>
+            )}
+          </Press>
 
         <View style={s.rate} accessibilityLabel={`Rated ${r.rating.toFixed(1)} out of 5`}>
           <View style={s.rateSide} />
@@ -489,11 +522,11 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
           </View>
         </View>
 
-        {r.text ? (
-          <View style={{ width: Math.min(440, W - 40), marginTop: 12 }}>
-            <WordText text={r.text} style={s.quote} lines={3} />
-          </View>
-        ) : null}
+          {r.text ? (
+            <View style={{ width: Math.min(440, W - 40), marginTop: 12 }}>
+              <WordText text={r.text} style={s.quote} lines={3} />
+            </View>
+          ) : null}
         </View>
 
         <View style={[s.coverRow, { height: cw }]}>
@@ -505,10 +538,22 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
             </View>
             <View style={s.colLeft}>
               {S.laterOK && !logged(song) ? (
-                <Act icon={inLater(song) ? 'bookmark.fill' : 'bookmark'} label={inLater(song) ? 'Remove from listen later' : 'Listen later'} onPress={() => api.toggleLater(song)} />
+                <Act
+                  icon={inLater(song) ? 'bookmark.fill' : 'bookmark'}
+                  lit={inLater(song)}
+                  label={inLater(song) ? 'Remove from listen later' : 'Listen later'}
+                  onPress={() => api.toggleLater(song)}
+                />
               ) : null}
               {S.user && S.mosOK ? (
-                <Act icon="square.grid.2x2" on={mosHasRev(r.id)} label={mosHasRev(r.id) ? 'Tiled: take this review out of your mosaic' : 'Tile this review'} count={tileN(r.id)} onPress={() => api.tileToggle(song, r.id)} />
+                <Act
+                  icon="square.grid.2x2"
+                  lit={mosHasRev(r.id)}
+                  on={mosHasRev(r.id)}
+                  label={mosHasRev(r.id) ? 'Tiled: take this review out of your mosaic' : 'Tile this review'}
+                  count={tileN(r.id)}
+                  onPress={() => api.tileToggle(song, r.id)}
+                />
               ) : null}
             </View>
           </View>
@@ -522,12 +567,20 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
               front={<Image source={{ uri: artAt(r.art, 600) }} style={[s.cover, { width: cw, height: cw }]} contentFit="cover" transition={160} />}
               back={<Back r={r} />}
             />
-            {held && !infoOpen ? (
-              <View style={s.paused} pointerEvents="none">
+            {stopped.here ? (
+              <Animated.View
+                style={[
+                  s.paused,
+                  {
+                    opacity: stopped.a.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
+                    transform: [{ scale: stopped.a.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
+                  },
+                ]}
+                pointerEvents="none">
                 <View style={s.playDot}>
                   <SymbolView name="play.fill" size={26} tintColor="#fff" />
                 </View>
-              </View>
+              </Animated.View>
             ) : null}
           </View>
 
@@ -535,7 +588,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
             <View style={s.colRight}>
               {S.social ? (
                 <>
-                  <Act icon={liked(r.id) ? 'heart.fill' : 'heart'} pink={liked(r.id)} label="Like" count={likeN(r.id)} onPress={() => api.toggleLike(r.id)} />
+                  <Act icon={liked(r.id) ? 'heart.fill' : 'heart'} lit={liked(r.id)} pink={liked(r.id)} label="Like" count={likeN(r.id)} onPress={() => api.toggleLike(r.id)} />
                   <Act icon="bubble.right" label="Comments" count={cmN(r.id)} onPress={() => onSheet('cm', r)} />
                 </>
               ) : null}
@@ -546,30 +599,30 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
         </View>
 
         <View style={s.below}>
-        <View style={[s.bar, { width: cw }]}>
-          {progress ? <Animated.View style={[s.barFill, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-cw, 0] }) }] }]} /> : null}
-        </View>
+          <View style={[s.bar, { width: cw }]}>
+            {progress ? <Animated.View style={[s.barFill, { transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-cw, 0] }) }] }]} /> : null}
+          </View>
 
-        {/* Felt or Not felt, with the pencil to edit your review */}
-        <View style={s.logged}>
-          <LoggedMark on={!!mine} size={10} />
-          <Text style={s.loggedT}>{mine ? 'Felt' : 'Not felt'}</Text>
-          {mine ? (
-            <Pressable onPress={() => nav.log({ id: mine.id })} hitSlop={8} accessibilityLabel="Edit your review">
-              <SymbolView name="pencil" size={13} weight="light" tintColor="#fff" />
-            </Pressable>
-          ) : null}
-        </View>
+          {/* Felt or Not felt, with the pencil to edit your review */}
+          <View style={s.logged}>
+            <LoggedMark on={!!mine} size={10} />
+            <Text style={s.loggedT}>{mine ? 'Felt' : 'Not felt'}</Text>
+            {mine ? (
+              <Press onPress={() => nav.log({ id: mine.id })} hitSlop={8} accessibilityLabel="Edit your review">
+                <SymbolView name="pencil" size={13} weight="light" tintColor="#fff" />
+              </Press>
+            ) : null}
+          </View>
 
-        <Text style={[s.title, { marginTop: nameTop }]} numberOfLines={under < 155 && (note?.none || note?.track) ? 1 : 2} onPress={() => nav.song(song)} suppressHighlighting>
-          {r.title}
-        </Text>
-        <Text style={s.artist} numberOfLines={1}>
-          {r.artist}
-          {r.type === 'Album' ? ' · Album' : ''}
-        </Text>
-        {note?.track ? <Text style={s.small}>Playing “{note.track}”</Text> : null}
-        {note?.none ? <Text style={s.small}>{note.bad ? 'Couldn’t load the preview' : 'No preview for this one'}</Text> : null}
+          <Text style={[s.title, { marginTop: nameTop }]} numberOfLines={under < 155 && (note?.none || note?.track) ? 1 : 2} onPress={() => nav.song(song)} suppressHighlighting>
+            {r.title}
+          </Text>
+          <Text style={s.artist} numberOfLines={1}>
+            {r.artist}
+            {r.type === 'Album' ? ' · Album' : ''}
+          </Text>
+          {note?.track ? <Text style={s.small}>Playing “{note.track}”</Text> : null}
+          {note?.none ? <Text style={s.small}>{note.bad ? 'Couldn’t load the preview' : 'No preview for this one'}</Text> : null}
         </View>
       </View>
     </Pressable>
@@ -583,6 +636,11 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, active, held
 // name, say) is cut off with … rather than shrunk. Where the artist is from has its globe, to see it on a map
 function Back({ r }: { r: Review }) {
   const s0 = revSong(r);
+  useSel(() =>
+    songReviews(s0)
+      .map((x) => x.rating)
+      .join(),
+  );
   const o = useInfo(s0) || {};
   const rs = songReviews(s0);
   // the graph's height: whatever the average and the five details leave, the same every time
@@ -643,25 +701,20 @@ function Back({ r }: { r: Review }) {
   );
 }
 
-// comments and the share tray, in a sheet over Listen
-function Sheet({ kind, r, onClose }: { kind: 'cm' | 'share'; r: Review; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
-  useStore();
+// comments and the share tray, in a sheet over Listen (which goes back down if you open a page from it)
+function Below({ kind, r, open, onClose }: { kind: 'cm' | 'share'; r: Review; open: boolean; onClose: () => void }) {
+  const sc = useRef<ComponentRef<typeof ScrollView>>(null);
+  // (the box to type in is the last thing in it)
+  const end = () => kind === 'cm' && setTimeout(() => sc.current?.scrollToEnd({ animated: true }), 60);
+  const any = useSel(() => cmN(r.id));
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} />
-      <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
-        <View style={s.sheetHead}>
-          <Text style={s.sheetH}>{kind === 'cm' ? 'Comments' : 'Share'}</Text>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Close">
-            <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 24 }}>×</Text>
-          </Pressable>
-        </View>
-        <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
-          {kind === 'cm' ? (cmN(r.id) || S.user ? <Comments r={r} /> : null) : <ShareTray r={r} />}
+    <Sheet title={kind === 'cm' ? 'Comments' : 'Share'} open={open} bg="#1b1a1f" ink="#fff" soft="rgba(255,255,255,0.7)" pad={16} onKeys={end} onClose={onClose}>
+      {({ max }) => (
+        <ScrollView ref={sc} style={{ maxHeight: max, flexGrow: 0, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled">
+          {kind === 'cm' ? any || S.user ? <Comments r={r} /> : null : <ShareTray r={r} />}
         </ScrollView>
-      </View>
-    </Modal>
+      )}
+    </Sheet>
   );
 }
 
@@ -698,20 +751,44 @@ function Glass({ children, style, tint }: { children: ReactNode; style?: any; ti
 }
 function Bead({ label, children, onPress, on = false }: { label: string; children: ReactNode; onPress?: () => void; on?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={3}>
+    <Press onPress={onPress} accessibilityLabel={label} hitSlop={3} give={GLASS_GIVE}>
       <Glass style={s.bead} tint={on ? 'rgba(255,255,255,0.18)' : undefined}>
         {children}
       </Glass>
-    </Pressable>
+    </Press>
   );
 }
-// like, comment, share, listen later and tile, with their counts on a little white pill at the corner
-function Act({ icon, label, count, onPress, on, pink }: { icon: SymbolViewProps['name']; label: string; count?: number; onPress: () => void; on?: boolean; pink?: boolean }) {
+// like, comment, share, listen later and tile, with their counts on a little white pill at the corner. lit: whether it's on, for the
+// ones you turn on and off: they jump as you do, with a light tap under your finger
+function Act({
+  icon,
+  label,
+  count,
+  onPress,
+  on,
+  pink,
+  lit,
+}: {
+  icon: SymbolViewProps['name'];
+  label: string;
+  count?: number;
+  onPress: () => void;
+  on?: boolean;
+  pink?: boolean;
+  lit?: boolean;
+}) {
   const n = count ? numS(count) : '';
+  const go = () => {
+    if (lit === false) knock();
+    else tick();
+    onPress();
+  };
   return (
     <View>
-      <Bead label={n ? `${label}: ${n}` : label} onPress={onPress} on={on}>
-        <SymbolView name={icon} size={17} weight="regular" tintColor={pink || on ? '#ff63ad' : '#fff'} />
+      <Bead label={n ? `${label}: ${n}` : label} onPress={go} on={on}>
+        <Pop on={!!lit}>
+          <SymbolView name={icon} size={17} weight="regular" tintColor={pink || on ? '#ff63ad' : '#fff'} />
+        </Pop>
       </Bead>
       {n ? (
         <View style={s.badge} pointerEvents="none">
@@ -726,13 +803,28 @@ function Act({ icon, label, count, onPress, on, pink }: { icon: SymbolViewProps[
 // it, each in a glass bubble of its own, sized to fit the room above like, comment and share so they stay put
 function Ear({ r, open, room, playing, onPress }: { r: Review; open: boolean; room: number; playing: boolean; onPress: () => void }) {
   const ids = S.platOK && S.plats.length ? S.plats : BIG3;
+  const { here, a } = usePresence(open);
   return (
     <View style={s.ear}>
-      {open ? <AppDrop ids={ids} r={r} room={room} /> : null}
+      {/* they go back up into the ear together */}
+      {here ? (
+        <Animated.View
+          pointerEvents={open ? 'auto' : 'none'}
+          style={[
+            s.drop,
+            {
+              transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-BEAD, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.02, 1] }) }],
+            },
+          ]}>
+          <AppDrop ids={ids} r={r} room={room} />
+        </Animated.View>
+      ) : null}
       <Bead label={open ? 'Hide your apps' : 'Listen on your apps'} onPress={onPress} on={open}>
         <View style={s.earIn}>
           <EarIcon size={19} state={playing ? 'playing' : 'idle'} />
-          <SymbolView name="chevron.down" size={8} weight="bold" tintColor="#fff" style={[s.earChev, open && s.earChevUp]} />
+          <Animated.View style={[s.earChev, { transform: [{ rotate: a.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }]}>
+            <SymbolView name="chevron.down" size={8} weight="bold" tintColor="#fff" />
+          </Animated.View>
         </View>
       </Bead>
     </View>
@@ -750,7 +842,7 @@ function AppDrop({ ids, r, room }: { ids: string[]; r: Review; room: number }) {
   }
   size = Math.max(18, Math.min(BEAD, size));
   return (
-    <View style={[s.drop, { gap }]}>
+    <View style={{ alignItems: 'center', gap }}>
       {ids.map((id, i) => (
         <AppBubble key={id} id={id} i={i} r={r} size={size} gap={gap} />
       ))}
@@ -760,9 +852,9 @@ function AppDrop({ ids, r, room }: { ids: string[]; r: Review; room: number }) {
 // one app's bubble, popping out just after the one above it (it only grows and drops into place, as fading glass in and out
 // draws it wrong)
 function AppBubble({ id, i, r, size, gap }: { id: string; i: number; r: Review; size: number; gap: number }) {
-  const [t] = useState(() => new Animated.Value(0));
+  const [t] = useState(() => new Animated.Value(Motion.calm ? 1 : 0));
   useEffect(() => {
-    Animated.timing(t, { toValue: 1, duration: 300, delay: i * 55, easing: Easing.bezier(0.2, 0.7, 0.2, 1), useNativeDriver: true }).start();
+    if (!Motion.calm) Animated.spring(t, { toValue: 1, delay: i * 40, stiffness: 380, damping: 22, mass: 1, useNativeDriver: true }).start();
   }, [t, i]);
   const p = PLATIDX[id];
   const slop = Math.floor(gap / 2);
@@ -774,15 +866,16 @@ function AppBubble({ id, i, r, size, gap }: { id: string; i: number; r: Review; 
           { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.01, 1] }) },
         ],
       }}>
-      <Pressable
+      <Press
         onPress={() => Linking.openURL(platUrl(id, r)).catch(() => {})}
+        give={GLASS_GIVE}
         accessibilityRole="link"
         accessibilityLabel={`Listen on ${p ? p.name : id}`}
         hitSlop={{ left: 8, right: 8, top: slop, bottom: slop }}>
         <Glass style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
           <PlatLogo id={id} size={Math.min(17, Math.round(size * 0.56))} color={p && (p.ink || p.dark) ? '#fff' : undefined} />
         </Glass>
-      </Pressable>
+      </Press>
     </Animated.View>
   );
 }
@@ -794,7 +887,8 @@ const s = StyleSheet.create({
   inner: { flex: 1 },
   above: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 18 },
   below: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
-  by: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '80%' },
+  byBox: { maxWidth: '80%' },
+  by: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   byName: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
   rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: 10 },
   rateSide: { flex: 1, alignItems: 'flex-start' },
@@ -813,8 +907,7 @@ const s = StyleSheet.create({
   // the ear with its arrow tucked in under it, the pair sitting in the middle of the bead
   earIn: { alignItems: 'center', marginTop: -1 },
   earChev: { marginTop: -3 },
-  earChevUp: { transform: [{ rotate: '180deg' }] },
-  drop: { position: 'absolute', top: BEAD + EAR_GAP, left: 0, right: 0, alignItems: 'center' },
+  drop: { position: 'absolute', top: BEAD + EAR_GAP, left: 0, right: 0, alignItems: 'center', transformOrigin: 'top' },
   bead: { width: BEAD, height: BEAD, borderRadius: BEAD / 2, alignItems: 'center', justifyContent: 'center' },
   flat: { backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 0.6, borderColor: 'rgba(255,255,255,0.22)' },
   badge: { position: 'absolute', top: -4, right: -6, minWidth: 16, height: 16, paddingHorizontal: 4, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
@@ -842,7 +935,4 @@ const s = StyleSheet.create({
   backKRow: { justifyContent: 'center' },
   backVRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   backV: { flexShrink: 1, fontFamily: F.semibold, fontSize: 16, lineHeight: 21, color: '#fff' },
-  sheet: { backgroundColor: '#1b1a1f', borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 14 },
-  sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  sheetH: { fontFamily: F.bold, fontSize: 17, color: '#fff' },
 });

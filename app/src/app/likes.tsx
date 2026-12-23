@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { BackLink, Empty, H } from '@/components/bits';
 import { useChrome } from '@/components/page';
+import { Press } from '@/components/press';
 import { ReviewCard } from '@/components/review-card';
+import { tick } from '@/lib/motion';
 import { useHideOnScroll } from '@/lib/scroll';
 import { S, useStore, type Review } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
@@ -48,15 +50,18 @@ export default function LikesScreen() {
   const pill = (k: 'likes' | 'comments', label: string, n: number) => {
     const on = tab === k;
     return (
-      <Pressable
-        onPress={() => setTab(k)}
+      <Press
+        give={0.94}
+        onPress={() => {
+          if (!on) tick();
+          setTab(k);
+        }}
         style={[st.pill, on ? { backgroundColor: t.ink, borderColor: t.ink } : { borderColor: t.dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.15)' }]}
-        accessibilityRole="button"
         accessibilityState={{ selected: on }}>
         <Text style={[st.pillT, { color: on ? t.bg : t.ink }]}>
           {label} <Text style={{ fontFamily: F.regular, opacity: 0.7 }}>{n}</Text>
         </Text>
-      </Pressable>
+      </Press>
     );
   };
 
@@ -73,14 +78,17 @@ export default function LikesScreen() {
               You{item.n && item.n > 1 ? ` (${item.n} comments)` : ''}: <Text style={{ color: t.ink }}>“{item.said}”</Text>
             </Text>
           ) : null}
-          <ReviewCard r={item.r} v={v} />
+          <ReviewCard r={item.r} />
         </View>
       )}
-      ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
+      ItemSeparatorComponent={Gap}
       contentContainerStyle={{ paddingTop: c.top, paddingBottom: c.bottom, paddingHorizontal: 12 }}
       onScroll={onScroll}
       scrollEventThrottle={32}
-      initialNumToRender={5}
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+      initialNumToRender={4}
       windowSize={7}
       ListHeaderComponent={
         <View style={{ marginBottom: 14 }}>
@@ -103,6 +111,10 @@ export default function LikesScreen() {
       }
     />
   );
+}
+
+function Gap() {
+  return <View style={{ height: 14 }} />;
 }
 
 const st = StyleSheet.create({

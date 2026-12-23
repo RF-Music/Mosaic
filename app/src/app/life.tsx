@@ -76,7 +76,8 @@ export default function LifeScreen() {
       <Meta style={{ marginTop: 4, marginBottom: 12 }}>
         {n ? `${n} felt since ${lifeMonth(l[0].date, { month: 'long', year: 'numeric' })}, oldest first` : mine ? 'Nothing felt yet. Tap + to start.' : 'Nothing felt yet.'}
       </Meta>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>
+      {/* (hundreds of covers: the phone keeps the finished picture of them, so the page slides in and out as easily as any other) */}
+      <View collapsable={false} shouldRasterizeIOS style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>
         {l.map((r) => {
           const m = String(r.date).slice(0, 7),
             mk = m !== prev;

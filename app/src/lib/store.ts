@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { fullMoonDay } from './moon';
 import { validPlats } from './plat';
@@ -121,6 +121,31 @@ function subscribe(f: () => void) {
 export function useStore() {
   return useSyncExternalStore(subscribe, () => version);
 }
+// a part of a screen that redraws only when what it shows changes: pick boils that down to one value. (A tap has to wait for
+// everything it redraws, so a like should redraw one review's card and nothing else)
+export function useSel<T extends string | number | boolean | null | undefined>(pick: () => T): T {
+  return useSyncExternalStore(subscribe, pick);
+}
+// one of the pages side by side: while it's showing it redraws whenever anything changes; off to the side it catches up a moment
+// after things settle, so it never holds up the page you're on
+export function useStoreOn(on: boolean) {
+  const [v, set] = useState(version);
+  useEffect(() => {
+    let tm: ReturnType<typeof setTimeout> | undefined;
+    const now = () => set(version);
+    if (on) now();
+    const off = subscribe(() => {
+      clearTimeout(tm);
+      if (on) now();
+      else tm = setTimeout(now, 350);
+    });
+    return () => {
+      off();
+      clearTimeout(tm);
+    };
+  }, [on]);
+  return v;
+}
 
 /* ---------- people ---------- */
 export function acct(n: string | null | undefined) {
@@ -179,12 +204,19 @@ export function songReviews(s: SongRef) {
 // have you logged this song or album? (once you have, there's no Listen later for it)
 export function logged(it: SongRef | null | undefined) {
   if (!it || !S.user) return false;
-  const ty = it.type === 'Album' ? 'Album' : 'Song',
-    t = String(it.title || '').toLowerCase(),
-    a = String(it.artist || '').toLowerCase();
-  return S.reviews.some(
-    (r) => r.user === S.user && !r.via && r.type === ty && r.title.toLowerCase() === t && r.artist.toLowerCase() === a,
-  );
+  return mineKeys().has(mosKey({ type: it.type, title: it.title || '', artist: it.artist || '' }));
+}
+// what you've logged, gone through once each time something changes rather than once for every review on the screen
+let MINE: { v: number; l: Review[]; n: number; u: string | null; k: Set<string> } | null = null;
+function mineKeys() {
+  if (!MINE || MINE.v !== version || MINE.l !== S.reviews || MINE.n !== S.reviews.length || MINE.u !== S.user) {
+    const k = new Set<string>();
+    S.reviews.forEach((r) => {
+      if (r.user === S.user && !r.via) k.add(mosKey(r));
+    });
+    MINE = { v: version, l: S.reviews, n: S.reviews.length, u: S.user, k };
+  }
+  return MINE.k;
 }
 // your review of this song or album, if you've logged it
 export function myReview(it: SongRef | null | undefined, skip?: number | string) {
@@ -282,9 +314,10 @@ export function laterItem(t: { title: string; artist: string; type?: string; art
   };
 }
 export function inLater(t: { type?: string; title: string; artist: string }) {
-  const k = lkey(t);
-  return S.later.some((x) => lkey(x) === k);
+  if (!LATER || LATER.l !== S.later) LATER = { l: S.later, k: new Set(S.later.map(lkey)) };
+  return !!S.later.length && LATER.k.has(lkey(t));
 }
+let LATER: { l: LaterItem[]; k: Set<string> } | null = null;
 
 /* ---------- Song of the Day: everyone's review of the day's song is in; likes given that day (not your own) decide the places ---------- */
 export function sdSame(r: { type?: string; title: string; artist: string } | null | undefined, s: SdSong | null | undefined) {
@@ -366,6 +399,50 @@ export function feed() {
     l = l.filter((r) => (r.title + ' ' + r.artist + ' ' + r.text + ' ' + r.user).toLowerCase().includes(q));
   }
   return sortRevs(l, S.sort);
+}
+// what that list is made from, as one value: it changes when the filters do, when a review is added, edited or taken away, and when
+// everything's loaded again. (Likes aren't in it: a like doesn't move reviews about under your finger)
+export function feedSig() {
+  let h = 0;
+  S.reviews.forEach((r) => {
+    h = (Math.imul(h, 31) + r.id + r.rating * 10 + r.text.length * 7 + r.title.length) | 0;
+  });
+  return [S.scope, S.type, S.sort, S.q, S.user, S.loadedAt, S.reviews.length, h, S.scope === 'fol' ? me()?.following.join() : '', S.sotdOK].join('|');
+}
+// everything a review's card shows that can change while it's on the screen, as one value
+export function cardSig(r: Review) {
+  const id = r.id,
+    s = revSong(r),
+    open = !!S.cm[id];
+  return [
+    r.title,
+    r.artist,
+    r.type,
+    r.art,
+    r.rating,
+    r.text,
+    r.date,
+    r.anon,
+    r.clip,
+    r.tracks ? r.tracks.map((x) => x.t + x.r).join() : '',
+    S.user,
+    S.social,
+    S.mosOK,
+    S.laterOK,
+    S.msgOK,
+    S.platOK ? S.plats.join() : '',
+    liked(id),
+    likeN(id),
+    cmN(id),
+    shN(id),
+    tileN(id),
+    mosHasRev(id),
+    inLater(s),
+    logged(s),
+    acct(r.user)?.pic,
+    open,
+    open ? (S.comments[id] || []).map((c) => c.id).join() : '',
+  ].join('|');
 }
 export function sortRevs(l: Review[], sort: string) {
   return l.sort((a, b) =>
@@ -682,7 +759,12 @@ export async function loadRemote() {
         }),
       )
       .sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  S.reviews = reviews;
+  // (a review that's the same as it was keeps being the very same one, so a refresh leaves its card alone)
+  const had = new Map(S.reviews.map((r) => [r.id, r] as const));
+  S.reviews = reviews.map((r) => {
+    const o = had.get(r.id);
+    return o && JSON.stringify(o) === JSON.stringify(r) ? o : r;
+  });
   const m = by[uid];
   S.user = m ? m.name : null;
   if (m) {

@@ -31,6 +31,7 @@ export const Page = forwardRef<ComponentRef<typeof ScrollView>, { children: Reac
       keyboardDismissMode="interactive"
       onScroll={onScroll}
       scrollEventThrottle={32}
+      automaticallyAdjustKeyboardInsets
       {...rest}>
       {back ? <BackLink label={typeof back === 'string' ? back : 'Back'} /> : null}
       <View>{children}</View>

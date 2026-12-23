@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { createContext, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Animated, Easing } from 'react-native';
 
 import type { SongRef } from './store';
@@ -59,16 +59,23 @@ export function uiEmit() {
   v++;
   subs.forEach((f) => f());
 }
+function sub(f: () => void) {
+  subs.add(f);
+  return () => {
+    subs.delete(f);
+  };
+}
 export function useUI() {
-  return useSyncExternalStore(
-    (f) => {
-      subs.add(f);
-      return () => {
-        subs.delete(f);
-      };
-    },
-    () => v,
-  );
+  return useSyncExternalStore(sub, () => v);
+}
+// for something that only needs one thing about the frame (which page is showing, say): it redraws when that changes, not every time
+export function useUISel<T extends string | number | boolean | null | undefined>(pick: () => T): T {
+  return useSyncExternalStore(sub, pick);
+}
+// whether the page this is drawn on is the one showing (a page that slid in over the five always counts)
+export function useShowing() {
+  const page = useContext(PageCtx);
+  return useUISel(() => page < 0 || (UI.page === page && UI.depth === 0));
 }
 
 export function closePops() {

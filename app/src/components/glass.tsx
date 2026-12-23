@@ -5,6 +5,10 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme, type Theme } from '@/lib/theme';
 
+// where the phone has real glass, a button of it swells and lights up under your finger by itself: how small such a button should get
+// as it's pressed (not at all then; a little where the glass is only drawn)
+export const GLASS_GIVE = isLiquidGlassAvailable() ? 1 : 0.88;
+
 // Mosaic's glass, as on the home-screen app's bars: real iOS glass where the phone has it (iOS 26 and later), otherwise a frosted
 // blur with the look's own tint and a thin bright edge. frost: always the frosted blur, a thicker one, for a bar that pages scroll
 // under (clear glass shows what's under it too sharply, and can't be resized smoothly)

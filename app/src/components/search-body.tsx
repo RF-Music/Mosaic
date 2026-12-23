@@ -1,33 +1,36 @@
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar, Btn, Empty } from '@/components/bits';
 import { Compass, type Kind } from '@/components/compass';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
+import { Motion } from '@/lib/motion';
 import { locSearch, searchItunes, searchReviews, snippet, type Hit, type Loc, type Res } from '@/lib/search';
-import { S, emit, followersOf, isFol, myReview, revSong, useStore } from '@/lib/store';
+import { S, emit, followersOf, isFol, myReview, revSong, useStoreOn } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
-import { goPage, nav } from '@/lib/ui';
+import { goPage, nav, useShowing } from '@/lib/ui';
 import { pl, rnum } from '@/lib/util';
 
-// what a search shows, for whichever kind the wheel points at
+// what a search shows, for whichever kind the wheel points at. While you type, the last results stay where they are, a little fainter,
+// until the new ones are here to take their place; a turn of the wheel brings the new kind up softly
 export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKind: (k: Kind) => void }) {
   const { t } = useTheme();
-  const v = useStore();
-  const [res, setRes] = useState<Res | null>(null);
+  const v = useStoreOn(useShowing());
+  const [got, setGot] = useState<{ w: string; r: Res } | null>(null);
   const [locs, setLocs] = useState<Loc[] | null | 'busy' | 'err'>(null);
   const w = q.trim();
+  const res = got && got.r;
+  const old = !!got && got.w !== w && (kind === 'songs' || kind === 'albums' || kind === 'artists');
 
   useEffect(() => {
     if (w.length < 2) {
-      setRes(null);
+      setGot(null);
       return;
     }
     let live = true;
-    setRes(null);
-    searchItunes(w).then((r) => live && setRes(r));
+    searchItunes(w).then((r) => live && setGot({ w, r }));
     return () => {
       live = false;
     };
@@ -43,13 +46,26 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
     };
   }, [kind, w]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const rv = useMemo(() => (kind === 'reviews' && w.length >= 2 ? searchReviews(w) : null), [kind, w, v]);
+  // a row, lit as you press it
+  const row = ({ pressed }: { pressed: boolean }) => [st.row, { borderColor: t.line }, pressed && { backgroundColor: t.dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }];
   const pick = (it: Hit) => (myReview(it) ? nav.song(it) : nav.log({ song: it }));
   const seeRevs = (name: string) => {
     S.q = name;
     emit();
     goPage(0);
   };
+
+  // the results: fainter while they're the last ones, and up from nothing when they're of another kind
+  const [see] = useState(() => new Animated.Value(1));
+  const was = useRef(kind);
+  useEffect(() => {
+    if (Motion.calm) return see.setValue(1);
+    if (was.current !== kind) see.setValue(0.1);
+    was.current = kind;
+    Animated.timing(see, { toValue: old ? 0.45 : 1, duration: old ? 160 : 220, useNativeDriver: true }).start();
+  }, [kind, old, see]);
 
   let body: React.ReactNode = null;
   if (w.length < 2) body = null;
@@ -69,7 +85,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
                 by {l[0].artist}
               </Text>
               {l.slice(0, 40).map((r) => (
-                <ReviewCard key={r.id} r={r} v={v} />
+                <ReviewCard key={r.id} r={r} />
               ))}
             </View>
           ))}
@@ -86,7 +102,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
           {rv.mentions.slice(0, 80).map((r) => {
             const sn = snippet(String(r.text), rv.re);
             return (
-              <Pressable key={r.id} onPress={() => nav.song(revSong(r))} style={[st.row, { borderColor: t.line }]}>
+              <Pressable key={r.id} onPress={() => nav.song(revSong(r))} style={row}>
                 {r.art ? <Image source={{ uri: r.art }} style={st.thumb} /> : <View style={[st.thumb, { backgroundColor: t.sunk }]} />}
                 <View style={{ flex: 1 }}>
                   <Text style={[st.title, { color: t.ink }]} numberOfLines={1}>
@@ -112,7 +128,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
       <Empty>No profiles match “{w}”.</Empty>
     ) : (
       l.map((x) => (
-        <Pressable key={x.id} onPress={() => nav.user(x.name, S.user)} style={[st.row, { borderColor: t.line }]}>
+        <Pressable key={x.id} onPress={() => nav.user(x.name, S.user)} style={row}>
           <Avatar a={x} size={46} />
           <View style={{ flex: 1 }}>
             <Text style={[st.title, { color: t.ink }]}>{x.name}</Text>
@@ -154,7 +170,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
           ))}
         </View>
       );
-  } else if (!res) body = <ActivityIndicator color={t.soft} style={{ marginTop: 30 }} />;
+  } else if (!res || (old && !(res[kind as 'songs' | 'albums' | 'artists'] || []).length)) body = <ActivityIndicator color={t.soft} style={{ marginTop: 30 }} />;
   else {
     const items = res[kind as 'songs' | 'albums' | 'artists'];
     if (items === null) body = <Empty>Search isn’t available right now. Profiles still work.</Empty>;
@@ -172,7 +188,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
       ));
     else
       body = (res[kind as 'songs' | 'albums'] || []).map((it, i) => (
-        <Pressable key={i} onPress={() => pick(it)} style={[st.row, { borderColor: t.line }]}>
+        <Pressable key={i} onPress={() => pick(it)} style={row}>
           <Pressable onPress={() => nav.song(it)} accessibilityLabel={`About “${it.title}”`}>
             <Image source={{ uri: it.thumb }} style={st.thumb} />
           </Pressable>
@@ -193,7 +209,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
   return (
     <View>
       <Compass value={kind} onChange={setKind} t={t} />
-      <View style={{ marginTop: 14 }}>{body}</View>
+      <Animated.View style={{ marginTop: 14, opacity: see }}>{body}</Animated.View>
     </View>
   );
 }

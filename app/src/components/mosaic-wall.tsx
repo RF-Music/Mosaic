@@ -1,19 +1,28 @@
-import { Image } from 'expo-image';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, type ImageRef } from 'expo-image';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, AppState, Dimensions, Easing, Keyboard, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { coverBox } from '@/lib/covers';
 import { kvGet, kvSet } from '@/lib/kv';
+import { Motion } from '@/lib/motion';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import { play, prime, type Turn } from '@/lib/turns';
 import { artAt, okArt, shuffle } from '@/lib/util';
 
 // The sign-in mosaic: review artwork from Mosaic on ~360 small tiles behind the form, a few turning over to new covers all the time.
 // Signing in, the tiles turn away to show the app (taking turns: a left-to-right wave, or all at once with a big M that waits a
-// second); signing out, they turn in over the app before the sign-in page appears. As on the website.
+// second); signing out, they turn in over the app before the sign-in page appears. As on the website. A tile is one picture lying
+// flat, which the phone keeps finished (rasterized), so a screen full of them is quick to draw; it only has a second side while it's
+// turning over to a new cover.
 
 const N = 360;
 const MHOLD = 1000;
-const TURN = 450;
+const TURN = 380;
+// the wave: how long it takes to cross (with a little more for the bottom of the screen), in how many steps
+const WAVE = 480,
+  DROP = 60,
+  STEPS = 26;
 const MDIR = ['l', 'u', 'r', 'd'] as const;
 
 type Q = { x: number; y: number; w: number; h: number; m: boolean };
@@ -151,6 +160,14 @@ export async function loadPool(): Promise<string[]> {
   } catch {}
   return POOL;
 }
+// the ones already here, for something that can't wait
+export function poolNow() {
+  if (!POOL.length) {
+    const c = kvGet<{ t: number; a: string[] } | null>('ln_amz2', null);
+    if (c && Array.isArray(c.a)) POOL = c.a.filter(okArt);
+  }
+  return POOL;
+}
 export function addToPool(arts: string[]) {
   POOL = [...new Set(POOL.concat(arts.filter(okArt)))];
 }
@@ -164,182 +181,252 @@ function nextFx() {
 
 export type WallMode = 'idle' | 'leave' | 'arrive';
 
-type Fx = { useM: boolean; dr: (typeof MDIR)[number] };
-
-const Tile = memo(function Tile({
-  q,
-  i,
-  art,
-  px,
-  reg,
-  prog,
-  mode,
-  fx,
-  W,
-  H,
-}: {
-  q: Q;
-  i: number;
-  art: string;
-  px: number;
-  reg: { current: Record<number, (u: string) => boolean> };
-  prog: Animated.Value;
-  mode: WallMode;
-  fx: Fx;
-  W: number;
-  H: number;
-}) {
-  const [front, setFront] = useState(art);
-  const [back, setBack] = useState<string | null>(null);
-  const [flip] = useState(() => new Animated.Value(0));
-  const how = useRef<{ ax: 'X' | 'Y'; sg: number }>({ ax: 'Y', sg: 1 });
-  useEffect(() => setFront(art), [art]);
-  useEffect(() => {
-    reg.current[i] = (u: string) => {
-      if (back) return false;
-      how.current = { ax: Math.random() < 0.5 ? 'X' : 'Y', sg: Math.random() < 0.5 ? 1 : -1 };
-      setBack(u);
-      return true;
-    };
-  }, [back, i, reg]);
-  useEffect(() => {
-    if (!back) return;
-    flip.setValue(0);
-    Animated.timing(flip, { toValue: 1, duration: 600, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }).start(() => {
-      setFront(back);
-      setBack(null);
-      flip.setValue(0);
-    });
-  }, [back, flip]);
-
-  // signing in or out: this tile's turn starts after its delay
-  let outer: any = undefined;
-  if (mode !== 'idle') {
-    const leave = mode === 'leave';
-    const d = fx.useM ? (q.m ? MHOLD : 0) : leave ? Math.round((q.x / W) * 480 + (q.y / H) * 60) : Math.round((1 - q.x / W) * 480 + (q.y / H) * 60);
-    const dir = fx.useM ? fx.dr : 'w';
-    const ax = dir === 'l' || dir === 'r' ? 'rotateY' : 'rotateX';
-    // leaving: w and u turn up (X 90), d down (X -90), l to the left (Y -90), r to the right (Y 90); arriving turns in the other way
-    const end = leave
-      ? dir === 'l'
-        ? -90
-        : dir === 'r'
-          ? 90
-          : dir === 'd'
-            ? -90
-            : 90
-      : dir === 'l'
-        ? 90
-        : dir === 'r'
-          ? -90
-          : dir === 'd'
-            ? 90
-            : -90;
-    const rot = prog.interpolate({
-      inputRange: [d, d + TURN / 2, d + TURN],
-      outputRange: leave ? ['0deg', end * 0.25 + 'deg', end + 'deg'] : [end + 'deg', end * 0.25 + 'deg', '0deg'],
-      extrapolate: 'clamp',
-    });
-    const op = prog.interpolate({
-      inputRange: leave ? [d + TURN - 5, d + TURN] : [d, d + 5],
-      outputRange: leave ? [1, 0] : [0, 1],
-      extrapolate: 'clamp',
-    });
-    outer = { opacity: op, transform: [{ perspective: 600 }, ax === 'rotateY' ? { rotateY: rot } : { rotateX: rot }] };
-  }
-
-  const g = (i * 47) % 360;
-  const face = { position: 'absolute' as const, left: 0, top: 0, right: 0, bottom: 0, borderRadius: 3, overflow: 'hidden' as const, backfaceVisibility: 'hidden' as const, backgroundColor: `hsl(${g},45%,32%)` };
-  const { ax, sg } = how.current;
-  const fr = flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', 180 * sg + 'deg'] });
-  const br = flip.interpolate({ inputRange: [0, 1], outputRange: [-180 * sg + 'deg', '0deg'] });
-  const rk = ax === 'X' ? 'rotateX' : 'rotateY';
-  return (
-    // its own layer (never merged into the wall), so a tile turning over can't cut into the tiles and shade around it
-    <Animated.View collapsable={false} style={[{ position: 'absolute', left: q.x + 1, top: q.y + 1, width: q.w - 2, height: q.h - 2 }, outer]}>
-      <Animated.View style={[face, back ? { transform: [{ perspective: 600 }, { [rk]: fr } as any] } : null]}>
-        {front ? <Image source={{ uri: artAt(front, px) }} style={StyleSheet.absoluteFill} transition={400} /> : null}
-      </Animated.View>
-      {back ? (
-        <Animated.View style={[face, { transform: [{ perspective: 600 }, { [rk]: br } as any] }]}>
-          <Image source={{ uri: artAt(back, px) }} style={StyleSheet.absoluteFill} />
-        </Animated.View>
-      ) : null}
-    </Animated.View>
+/* ---------- its covers ---------- */
+const box = coverBox();
+let walls = 0;
+// the tiles on this phone, and how big their covers are asked for
+function grid(W: number, H: number) {
+  const G = mGrid(W, H, N);
+  return { ...G, px: Math.min(W / G.cols, H / G.rows) * 3 <= 100 ? 100 : 160 };
+}
+let dealt: { n: number; pool: string[]; arts: string[] } | null = null;
+// dealt out over the tiles (the same as last time, if it's the same covers: so the wall that's got ready is the one that comes in)
+function deal(G: ReturnType<typeof grid>, pool: string[]) {
+  if (dealt && dealt.n === G.t.length && dealt.pool === pool) return dealt.arts;
+  dealt = { n: G.t.length, pool, arts: spread(G.t.length, G.cols, pool).map((u) => u && artAt(u, G.px)) };
+  return dealt.arts;
+}
+// got ready as your menu opens, since that's where Sign out is; and let go again a while after, if there's no wall
+export function wallAhead() {
+  const { width, height } = Dimensions.get('window');
+  loadPool().then(
+    (pool) => {
+      if (pool.length) box.some(deal(grid(width, height), pool));
+    },
+    () => {},
   );
-});
+}
+export function wallAway() {
+  setTimeout(() => {
+    if (walls) return;
+    dealt = null;
+    box.clear();
+  }, 5000);
+}
 
-export function MosaicWall({ mode, onDone }: { mode: WallMode; onDone?: () => void }) {
-  const { t } = useTheme();
-  const { width: W, height: H } = useWindowDimensions();
-  const G = useMemo(() => mGrid(W, H, N), [W, H]);
-  const px = Math.min(W / G.cols, H / G.rows) * 3 <= 100 ? 100 : 160;
-  const [pool, setPool] = useState<string[]>(POOL);
-  const arts = useMemo(() => spread(G.t.length, G.cols, pool), [G, pool]);
-  const reg = useRef<Record<number, (u: string) => boolean>>({});
-  const [prog] = useState(() => new Animated.Value(0));
-  const fx = useMemo<Fx>(() => {
-    if (mode === 'idle') return { useM: false, dr: 'l' };
-    const n = nextFx();
-    return { useM: n % 2 === 1, dr: MDIR[Math.floor(n / 2) % 4] };
-  }, [mode]);
-  const [calm, setCalm] = useState(false);
+// a tile's side: its cover, and how it's moving (nothing: it just lies there)
+type Side = { n: number; r: ImageRef; how: any };
+const swing = Easing.inOut(Easing.back(0.7));
 
+// (reg: the wall keeps hold of each tile's way of being told to turn over)
+type Tell = (u: string) => boolean;
+const Tile = memo(function Tile({ q, i, u, reg, sway }: { q: Q; i: number; u: string; reg: (i: number, f: Tell | null) => void; sway: any }) {
+  // one side, but for while it turns over: then the new one is on its back. Nothing on show is ever swapped: the new side simply stays,
+  // and the old one is taken away once it's out of sight. (Until its first cover is ready there's nothing, and then it fades in)
+  const [sides, setSides] = useState<Side[]>(() => {
+    const r = box.now(u);
+    return r ? [{ n: 0, r, how: null }] : [];
+  });
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setCalm, () => {});
+    if (!u) return;
     let live = true;
-    loadPool().then((p) => {
-      if (live && p.length && p !== pool) setPool(p);
-    });
+    const put = (r: ImageRef, how: any) => setSides((x) => (x.length ? x : [{ n: 0, r, how }]));
+    const now = box.now(u);
+    if (now) put(now, null);
+    else
+      box.get(u).then((x) => {
+        const r = x || box.any();
+        if (!live || !r) return;
+        const v = new Animated.Value(0);
+        put(r, { opacity: v });
+        requestAnimationFrame(() => Animated.timing(v, { toValue: 1, duration: 400, useNativeDriver: true }).start());
+      });
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [u]);
+  // told to turn over to a new cover: once that's ready
+  useEffect(() => {
+    let live = true,
+      busy = false;
+    reg(i, (to) => {
+      if (busy) return false;
+      busy = true;
+      box.get(to).then((r) => {
+        if (!live) return;
+        if (!r) return void (busy = false);
+        const v = new Animated.Value(0),
+          ax = Math.random() < 0.5 ? 'rotateX' : 'rotateY',
+          deg = Math.random() < 0.5 ? 180 : -180;
+        const turn = (from: number, till: number, show: number[], on: number[]) => ({
+          opacity: v.interpolate({ inputRange: show, outputRange: on, extrapolate: 'clamp' }),
+          transform: [{ perspective: 600 }, { [ax]: v.interpolate({ inputRange: [0, 1], outputRange: [from + 'deg', till + 'deg'] }) }],
+        });
+        setSides((x) => {
+          const old = x[x.length - 1];
+          return [...(old ? [{ ...old, how: turn(0, deg, [0.495, 0.5], [1, 0]) }] : []), { n: old ? old.n + 1 : 0, r, how: turn(-deg, 0, [0.5, 0.505], [0, 1]) }];
+        });
+        setTimeout(() => {
+          if (!live) return;
+          Animated.timing(v, { toValue: 1, duration: 640, easing: swing, useNativeDriver: true }).start(() => {
+            busy = false;
+            if (live) setSides((x) => x.slice(-1));
+          });
+        }, 50);
+      });
+      return true;
+    });
+    return () => {
+      live = false;
+      reg(i, null);
+    };
+  }, [i, reg]);
+  return (
+    // its own layer (never merged into the wall), so a tile turning over can't cut into the tiles and shade around it
+    <Animated.View collapsable={false} style={[{ position: 'absolute', left: q.x + 1, top: q.y + 1, width: q.w - 2, height: q.h - 2 }, sway]}>
+      {sides.map((x) => (
+        <Animated.View key={x.n} shouldRasterizeIOS style={[StyleSheet.absoluteFill, x.how]}>
+          <Image source={x.r} style={pic} />
+        </Animated.View>
+      ))}
+    </Animated.View>
+  );
+});
+const pic = { position: 'absolute' as const, left: 0, top: 0, right: 0, bottom: 0, borderRadius: 3 };
+
+// quiet: the part of the screen (from and to, down it) with the sign-in card over it, where no tile turns
+export function MosaicWall({ mode, onDone, quiet }: { mode: WallMode; onDone?: () => void; quiet?: { current: { from: number; to: number } | null } }) {
+  const { t } = useTheme();
+  const { width: W, height: H } = useWindowDimensions();
+  const G = useMemo(() => grid(W, H), [W, H]);
+  const [pool, setPool] = useState<string[]>(poolNow);
+  const arts = useMemo(() => deal(G, pool), [G, pool]);
+  const tell = useRef<Record<number, Tell | null>>({});
+  const reg = useCallback((i: number, f: Tell | null) => {
+    tell.current[i] = f;
   }, []);
 
-  // a tile turns over to a new cover every half second (not while signing in or out, or with reduced motion)
+  // (fresh covers for a wall that has none yet; one that's up already only takes them as its tiles turn over)
+  const more = useRef(pool);
   useEffect(() => {
-    if (mode !== 'idle' || calm || pool.length < 2) return;
+    let live = true;
+    loadPool().then((p) => {
+      if (!live || !p.length) return;
+      more.current = p;
+      setPool((x) => (x.length ? x : p));
+    });
+    walls++;
+    return () => {
+      live = false;
+      walls--;
+      wallAway();
+    };
+  }, []);
+
+  // a tile turns over to a new cover every half second (not while signing in or out, while you're typing, or with reduced motion)
+  useEffect(() => {
+    if (mode !== 'idle' || !pool.length) return;
+    const on = arts.slice();
     const iv = setInterval(() => {
-      if (AppState.currentState !== 'active') return;
-      const i = Math.floor(Math.random() * G.t.length);
-      const shown = new Set(arts);
-      const free = pool.filter((u) => !shown.has(u));
-      const u = free.length ? free[Math.floor(Math.random() * free.length)] : pool[Math.floor(Math.random() * pool.length)];
-      if (u && u !== arts[i]) {
-        reg.current[i]?.(u);
-        arts[i] = u;
-      }
+      const l = more.current;
+      if (Motion.calm || AppState.currentState !== 'active' || Keyboard.isVisible() || l.length < 2) return;
+      const c = quiet?.current,
+        open = G.t.map((_, i) => i).filter((i) => !c || G.t[i].y + G.t[i].h < c.from || G.t[i].y > c.to);
+      if (!open.length) return;
+      const i = open[Math.floor(Math.random() * open.length)];
+      const shown = new Set(on);
+      const free = l.map((u) => artAt(u, G.px)).filter((u) => !shown.has(u));
+      const u = free.length ? free[Math.floor(Math.random() * free.length)] : artAt(l[Math.floor(Math.random() * l.length)], G.px);
+      if (u !== on[i] && tell.current[i]?.(u)) on[i] = u;
     }, 500);
     return () => clearInterval(iv);
-  }, [mode, calm, pool, G, arts]);
+  }, [mode, pool, G, arts, quiet]);
 
-  // signing in or out: run the turn, then say so
+  // signing in or out: which tiles turn together, when, and which way. Leaving, they turn up (or, for the M, up, down, left or right);
+  // arriving, they turn in the other way
+  const move = useMemo(() => {
+    if (mode === 'idle') return null;
+    const leave = mode === 'leave',
+      n = nextFx(),
+      useM = n % 2 === 1,
+      dr = useM ? MDIR[Math.floor(n / 2) % 4] : 'u';
+    const ax = dr === 'l' || dr === 'r' ? 'rotateY' : 'rotateX',
+      deg = (dr === 'l' || dr === 'd' ? -90 : 90) * (leave ? 1 : -1) + 'deg';
+    const by: Record<number, { turn: Turn; style: any }> = {};
+    const of = G.t.map((q) => {
+      const across = leave ? q.x / W : 1 - q.x / W;
+      const at = useM ? (q.m ? MHOLD : 0) : (Math.round(((across * WAVE + (q.y / H) * DROP) / (WAVE + DROP)) * (STEPS - 1)) / (STEPS - 1)) * (WAVE + DROP);
+      if (!by[at]) {
+        const v = new Animated.Value(0);
+        by[at] = {
+          turn: { v, at, ms: TURN },
+          style: {
+            opacity: v.interpolate({ inputRange: [0, 0.01, 0.99, 1], outputRange: leave ? [1, 1, 1, 0] : [0, 1, 1, 1] }),
+            transform: [{ perspective: 600 }, { [ax]: v.interpolate({ inputRange: [0, 1], outputRange: leave ? ['0deg', deg] : [deg, '0deg'] }) }],
+          },
+        };
+      }
+      return by[at].style;
+    });
+    const turns = Object.values(by).map((x) => x.turn);
+    return { leave, of, turns, last: Math.max(...turns.map((x) => x.at)) + TURN };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+  // (arriving, it's put together a few tiles at a time, out of sight, so the app under it never stops)
+  const [here, setHere] = useState(mode === 'arrive' ? 0 : G.t.length);
+  const all = here >= G.t.length;
   useEffect(() => {
-    if (mode === 'idle') return;
-    if (calm) {
+    if (all) return;
+    const f = requestAnimationFrame(() => setHere(here + 46));
+    return () => cancelAnimationFrame(f);
+  }, [here, all]);
+  // then it goes, and says when it's done: leaving, once the app has had a moment to be put in place behind it; arriving, once its covers
+  // are ready
+  useEffect(() => {
+    if (!move || !all) return;
+    if (Motion.calm) {
       onDone?.();
       return;
     }
-    let mx = 0;
-    G.t.forEach((q) => {
-      const d = fx.useM ? (q.m ? MHOLD : 0) : Math.round(480 + (q.y / H) * 60);
-      if (d > mx) mx = d;
-    });
-    prog.setValue(0);
-    const total = mx + TURN + 40;
-    Animated.timing(prog, { toValue: total, duration: total, easing: Easing.linear, useNativeDriver: true }).start(() => onDone?.());
+    let live = true;
+    const tm: ReturnType<typeof setTimeout>[] = [];
+    const later = (f: () => void, ms: number) => {
+      tm.push(
+        setTimeout(() => {
+          if (live) f();
+        }, ms),
+      );
+    };
+    prime(move.turns.map((x) => x.v));
+    const go = () => {
+      play(move.turns, move.leave ? (p) => p * p : (p) => p * (2 - p), Date.now(), later);
+      later(() => onDone?.(), move.last + 60);
+    };
+    if (move.leave) later(go, 200);
+    else
+      box.some(arts, Math.ceil(arts.length * 0.94), 900).then(() => {
+        if (live) later(go, 34);
+      });
+    return () => {
+      live = false;
+      tm.forEach(clearTimeout);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, calm]);
+  }, [move, all]);
+  // the page's colour over them while the form is up: it clears as they leave, and comes over them once they're in
+  const idle = mode === 'idle';
+  const [wash] = useState(() => new Animated.Value(idle ? 1 : 0));
+  useEffect(() => {
+    Animated.timing(wash, { toValue: idle ? 1 : 0, duration: idle ? 320 : 180, useNativeDriver: true }).start();
+  }, [idle, wash]);
 
   return (
-    <View
-      pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { backgroundColor: mode === 'leave' ? 'transparent' : mode === 'arrive' ? 'transparent' : t.bg }]}>
-      {G.t.map((q, i) => (
-        <Tile key={i} q={q} i={i} art={arts[i]} px={px} reg={reg} prog={prog} mode={mode} fx={fx} W={W} H={H} />
-      ))}
-      {mode === 'idle' ? <View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, opacity: 0.38 }]} /> : null}
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: idle ? t.bg : 'transparent' }]}>
+      {/* (a layer of their own, so a tile's far side can't tip back through what's around them) */}
+      <View collapsable={false} style={StyleSheet.absoluteFill}>
+        {G.t.map((q, i) => (i < here ? <Tile key={i} q={q} i={i} u={arts[i]} reg={reg} sway={move ? move.of[i] : null} /> : null))}
+      </View>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, opacity: wash.interpolate({ inputRange: [0, 1], outputRange: [0, 0.38] }) }]} />
     </View>
   );
 }

@@ -7,9 +7,12 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Avatar } from '@/components/bits';
 import { EarIcon } from '@/components/ear-icon';
 import { Glass } from '@/components/glass';
-import { S, me, useStore } from '@/lib/store';
+import { wallAhead, wallAway } from '@/components/mosaic-wall';
+import { Press, usePresence } from '@/components/press';
+import { tick } from '@/lib/motion';
+import { S, me, useSel } from '@/lib/store';
 import { F, LISTEN_THEME, useTheme, type Theme } from '@/lib/theme';
-import { P, UI, goPage, nav, uiEmit, untuck, useUI } from '@/lib/ui';
+import { P, UI, goPage, nav, uiEmit, untuck, useUISel } from '@/lib/ui';
 import { dayNum, ukDay } from '@/lib/util';
 
 export const BAR_TABS = 50;
@@ -45,8 +48,14 @@ type Mini = ReturnType<typeof useMini>;
 // menu rises out of the bar. While you type anywhere, the bar steps aside.
 export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden?: boolean }) {
   const ctx = useTheme();
-  useStore();
-  useUI();
+  // (your picture, the date, and which page is showing, are all it follows)
+  useSel(() => {
+    const a = me();
+    return ukDay() + '|' + (a ? a.name + '|' + (a.pic || '') : '');
+  });
+  useUISel(() => [UI.page, UI.depth, UI.profileDeep, UI.searchDeep].join());
+  const open = useUISel(() => UI.menu);
+  const menu = usePresence(open);
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   const onListen = UI.page === P.listen && UI.depth === 0;
@@ -72,7 +81,7 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
 
   return (
     <>
-      {UI.menu ? (
+      {open ? (
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => {
@@ -85,7 +94,21 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
         pointerEvents="box-none"
         style={[s.wrap, { bottom, transform: [{ translateY: away.interpolate({ inputRange: [0, 1], outputRange: [0, 160] }) }] }]}>
         {/* your menu, rising out of the bar */}
-        {UI.menu ? <Menu t={t} onSignOut={onSignOut} /> : null}
+        {menu.here ? (
+          <Animated.View
+            pointerEvents={open ? 'auto' : 'none'}
+            style={[
+              s.menu,
+              {
+                transform: [
+                  { translateY: menu.a.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) },
+                  { scale: menu.a.interpolate({ inputRange: [0, 1], outputRange: [0.08, 1] }) },
+                ],
+              },
+            ]}>
+            <Menu t={t} onSignOut={onSignOut} />
+          </Animated.View>
+        ) : null}
 
         <Animated.View style={{ marginHorizontal: mini.inset }}>
           <Glass theme={t} radius={26} frost>
@@ -127,11 +150,12 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
                   <Circle cx={12} cy={16.3} r={1.05} fill={t.ink} stroke="none" />
                 </Svg>
               </Tab>
-              <Pressable
-                style={({ pressed }) => [s.tab, { transform: [{ scale: pressed ? 0.94 : 1 }] }]}
-                accessibilityRole="button"
+              <Press
+                box={s.tab}
+                style={s.tabIn}
                 accessibilityLabel="Your profile (on your profile: your menu)"
                 onPress={() => {
+                  tick();
                   untuck(true);
                   if (UI.depth === 0 && UI.page === P.profile) {
                     UI.menu = !UI.menu;
@@ -144,11 +168,9 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
                 </Animated.View>
                 <Animated.View style={[s.word, { flexDirection: 'row', alignItems: 'center', gap: 3, opacity: mini.word, height: mini.wordH, marginTop: mini.wordGap }]}>
                   <Text style={[s.tabT, { color: t.ink, opacity: hi === P.profile ? 1 : 0.62 }]}>Profile</Text>
-                  {hi === P.profile && UI.depth === 0 ? (
-                    <SymbolView name={UI.menu ? 'chevron.down' : 'chevron.up'} size={8} weight="bold" tintColor={t.ink} />
-                  ) : null}
+                  {hi === P.profile && UI.depth === 0 ? <SymbolView name={open ? 'chevron.down' : 'chevron.up'} size={8} weight="bold" tintColor={t.ink} /> : null}
                 </Animated.View>
-              </Pressable>
+              </Press>
             </Animated.View>
           </Glass>
         </Animated.View>
@@ -160,13 +182,14 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
 function Tab({ t, i, hi, label, a11y, mini, children }: { t: Theme; i: number; hi: number; label: string; a11y?: string; mini: Mini; children: React.ReactNode }) {
   const on = hi === i;
   return (
-    <Pressable
+    <Press
       onPress={() => {
+        if (!on) tick();
         untuck(true);
         goPage(i);
       }}
-      style={({ pressed }) => [s.tab, { transform: [{ scale: pressed ? 0.94 : 1 }] }]}
-      accessibilityRole="button"
+      box={s.tab}
+      style={s.tabIn}
       accessibilityLabel={a11y || label}
       accessibilityState={{ selected: on }}>
       <Animated.View style={{ opacity: on ? mini.dim : Animated.multiply(mini.dim, 0.62), transform: [{ scale: mini.icon }] }}>{children}</Animated.View>
@@ -175,21 +198,30 @@ function Tab({ t, i, hi, label, a11y, mini, children }: { t: Theme; i: number; h
           {label}
         </Text>
       </Animated.View>
-    </Pressable>
+    </Press>
   );
 }
 
 // your menu: Listen later, My likes and comments, Privacy and account, Sign out, Good to know
 function Menu({ t, onSignOut }: { t: Theme; onSignOut: () => void }) {
+  // (once it's open, the wall of covers that turns in as you sign out is got ready, in case you do)
+  useEffect(() => {
+    const tm = setTimeout(wallAhead, 420);
+    return () => {
+      clearTimeout(tm);
+      wallAway();
+    };
+  }, []);
   const close = (f: () => void) => () => {
     UI.menu = false;
     uiEmit();
     f();
   };
-  const n = S.later.length;
+  const n = useSel(() => S.later.length);
+  const later = useSel(() => S.laterOK);
   return (
-    <Glass theme={t} radius={18} style={s.menu}>
-      {S.laterOK ? (
+    <Glass theme={t} radius={18} style={s.menuIn}>
+      {later ? (
         <MItem t={t} label="Listen later" onPress={close(nav.later)}>
           {n ? <Text style={[s.mCount, { color: t.soft }]}>{n}</Text> : null}
           <View style={{ flexDirection: 'row', marginLeft: 'auto' }}>
@@ -221,10 +253,13 @@ const s = StyleSheet.create({
   wrap: { position: 'absolute', left: 10, right: 10, zIndex: 700 },
   tabs: { flexDirection: 'row' },
   bubble: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, justifyContent: 'center' },
+  tabIn: { alignItems: 'center' },
   word: { overflow: 'hidden', justifyContent: 'center' },
   tabT: { fontFamily: F.medium, fontSize: 11 },
-  menu: { position: 'absolute', right: 0, bottom: BAR_H + 10, minWidth: 236, paddingVertical: 6 },
+  // (it grows out of Profile, just under its bottom-right corner)
+  menu: { position: 'absolute', right: 0, bottom: BAR_H + 10, minWidth: 236, transformOrigin: ['86%', '100%', 0] },
+  menuIn: { paddingVertical: 6 },
   mItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 11 },
   mText: { fontFamily: F.medium, fontSize: 15 },
   mCount: { fontFamily: F.regular, fontSize: 13 },

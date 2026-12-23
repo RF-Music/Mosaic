@@ -7,8 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, BackLink } from '@/components/bits';
 import { useChrome } from '@/components/page';
+import { Press } from '@/components/press';
 import { TOP_H } from '@/components/top-bar';
 import * as api from '@/lib/api';
+import { ease, tick } from '@/lib/motion';
 import { S, acct, dmAll, dmThreads, isFol, revOf, revSong, useStore, type Msg } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { UI, nav, uiEmit } from '@/lib/ui';
@@ -89,6 +91,9 @@ function dmAgo(t: number) {
   }
 }
 
+// a row as you press it
+const lit = (t: Theme) => ({ backgroundColor: t.dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' });
+
 function List({ t, onOpen, onNew }: { t: Theme; onOpen: (u: string) => void; onNew: () => void }) {
   const c = useChrome();
   const th = dmThreads();
@@ -97,18 +102,18 @@ function List({ t, onOpen, onNew }: { t: Theme; onOpen: (u: string) => void; onN
       <BackLink />
       <View style={st.head}>
         <Text style={[st.h, { color: t.ink }]}>Messages</Text>
-        <Pressable onPress={onNew} hitSlop={8} accessibilityLabel="New message" style={[st.round, { borderColor: t.line }]}>
+        <Press onPress={onNew} hitSlop={8} accessibilityLabel="New message" style={[st.round, { borderColor: t.line }]}>
           <SymbolView name="square.and.pencil" size={16} weight="light" tintColor={t.ink} />
-        </Pressable>
+        </Press>
       </View>
       {!th.length ? (
         <View style={st.empty}>
           <SymbolView name="bubble.left.and.bubble.right" size={42} weight="ultraLight" tintColor={t.soft} />
           <Text style={[st.emptyH, { color: t.ink }]}>Your messages</Text>
           <Text style={[st.meta, { color: t.soft, textAlign: 'center' }]}>Chat with anyone on Mosaic, and send them reviews from any review’s share button.</Text>
-          <Pressable onPress={onNew} style={[st.newBtn, { backgroundColor: t.accent }]}>
+          <Press onPress={onNew} give={0.95} style={[st.newBtn, { backgroundColor: t.accent }]}>
             <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.accentInk }}>New message</Text>
-          </Pressable>
+          </Press>
         </View>
       ) : (
         th.map((x) => {
@@ -123,7 +128,7 @@ function List({ t, onOpen, onNew }: { t: Theme; onOpen: (u: string) => void; onN
                 ? (mine ? 'You shared ' : 'Shared ') + (r ? '“' + r.title + '”' : 'a review')
                 : (mine ? 'You: ' : '') + m.body.replace(/\s+/g, ' ');
           return (
-            <Pressable key={x.u} onPress={() => onOpen(x.u)} style={[st.row, { borderColor: t.line }]}>
+            <Pressable key={x.u} onPress={() => onOpen(x.u)} style={({ pressed }) => [st.row, { borderColor: t.line }, pressed && lit(t)]}>
               <Avatar a={acct(x.u)} size={46} />
               <View style={{ flex: 1 }}>
                 <Text style={[st.name, { color: t.ink }]}>{x.u}</Text>
@@ -186,7 +191,7 @@ function People({ t, onPick, onCancel }: { t: Theme; onPick: (n: string) => void
             f = isFol(n),
             b = !!a && a.following.includes(S.user!);
           return (
-            <Pressable key={n} onPress={() => onPick(n)} style={[st.row, { borderColor: t.line }]}>
+            <Pressable key={n} onPress={() => onPick(n)} style={({ pressed }) => [st.row, { borderColor: t.line }, pressed && lit(t)]}>
               <Avatar a={a} size={40} />
               <View style={{ flex: 1 }}>
                 <Text style={[st.name, { color: t.ink }]}>{n}</Text>
@@ -218,13 +223,19 @@ function Chat({ t, w, onBack }: { t: Theme; w: string; onBack: () => void }) {
   const send = () => {
     const v = txt.trim();
     if (!v) return;
+    tick();
     setTxt('');
+    ease(240);
+    near.current = true;
     api.dmSend(w, v, null);
   };
-  useEffect(() => {
-    const tm = setTimeout(() => sc.current?.scrollToEnd({ animated: true }), 80);
-    return () => clearTimeout(tm);
-  }, [l.length]);
+  // it opens at the latest message; from then on it glides down to each new one, unless you've scrolled up to read (near: whether
+  // you're at the bottom)
+  const [born] = useState(() => Date.now());
+  const near = useRef(true);
+  const toEnd = () => {
+    if (near.current) sc.current?.scrollToEnd({ animated: Date.now() - born > 600 });
+  };
 
   const blocks: React.ReactNode[] = [];
   let day = '',
@@ -237,7 +248,7 @@ function Chat({ t, w, onBack }: { t: Theme; w: string; onBack: () => void }) {
         {!gg.mine ? <Avatar a={ua} size={22} style={{ marginRight: 6, alignSelf: 'flex-end' }} /> : null}
         <View style={{ gap: 3, alignItems: gg.mine ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
           {gg.items.map((x) => (
-            <Bubble key={String(x.id)} t={t} x={x} mine={gg.mine} sel={sel === String(x.id)} onSel={() => setSel((s) => (s === String(x.id) ? null : String(x.id)))} />
+            <Bubble key={String(x.id)} t={t} x={x} mine={gg.mine} sel={sel === String(x.id)} onSel={() => (ease(200), setSel((s) => (s === String(x.id) ? null : String(x.id))))} />
           ))}
         </View>
       </View>,
@@ -277,7 +288,20 @@ function Chat({ t, w, onBack }: { t: Theme; w: string; onBack: () => void }) {
           <Text style={[st.name, { color: t.ink }]}>{w}</Text>
         </Pressable>
       </View>
-      <ScrollView ref={sc} style={{ flex: 1 }} contentContainerStyle={{ padding: 14, gap: 8 }} keyboardDismissMode="interactive" onContentSizeChange={() => sc.current?.scrollToEnd({ animated: false })}>
+      <ScrollView
+        ref={sc}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 14, gap: 8 }}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        onScroll={(e) => {
+          const { contentOffset: o, layoutMeasurement: m, contentSize: z0 } = e.nativeEvent;
+          near.current = o.y + m.height > z0.height - 90;
+        }}
+        scrollEventThrottle={32}
+        // (a new message, or the keyboard coming up)
+        onContentSizeChange={toEnd}
+        onLayout={toEnd}>
         {!l.length ? (
           <View style={st.empty}>
             <Avatar a={ua} size={64} />
@@ -300,9 +324,9 @@ function Chat({ t, w, onBack }: { t: Theme; w: string; onBack: () => void }) {
           keyboardAppearance={t.dark ? 'dark' : 'light'}
           style={[st.in, { color: t.ink, borderColor: t.line }]}
         />
-        <Pressable onPress={send} disabled={!txt.trim()} style={[st.send, { backgroundColor: txt.trim() ? t.pop : t.sunk }]} accessibilityLabel="Send">
+        <Press onPress={send} disabled={!txt.trim()} style={[st.send, { backgroundColor: txt.trim() ? t.pop : t.sunk }]} accessibilityLabel="Send">
           <SymbolView name="arrow.up" size={16} weight="bold" tintColor={txt.trim() ? '#2a0a1c' : t.faint} />
-        </Pressable>
+        </Press>
       </View>
     </KeyboardAvoidingView>
   );

@@ -345,6 +345,26 @@ export function dictFetch(w: string): Promise<any[] | null> {
   );
 }
 
+// asks everywhere at once, and answers the moment there's a meaning written for the word (giving the dictionary a blink to add how it
+// sounds). The slower dictionaries are only waited for when there isn't one. en: whether the English ones can know it. bad: the
+// dictionary couldn't be reached
+async function askAll(word: string, c = '', en = true): Promise<{ j: any[] | null; dm: string[] | null; ai: Ai | null; bad: boolean }> {
+  const tries = en ? dictTries(word) : [];
+  const go = (i: number): Promise<any[] | null> => (i >= tries.length ? Promise.resolve(null) : dictFetch(tries[i]).then((j) => j || go(i + 1)));
+  let bad = false,
+    here: any[] | null = null;
+  const dq = go(0)
+    .catch(() => {
+      bad = true;
+      return null;
+    })
+    .then((j) => (here = j));
+  const dm = en ? dmFetch(word) : null;
+  const ai = await aiDefine(word, c);
+  if (ai) return { j: await Promise.race([dq, new Promise<any[] | null>((r) => setTimeout(() => r(here), 120))]), dm: null, ai, bad };
+  return { j: await dq, dm: await dm, ai, bad };
+}
+
 export function cleanWord(t: string) {
   return t.toLowerCase().replace(/^[-'’]+|[-'’]+$/g, '');
 }
@@ -356,28 +376,17 @@ export function dictLook(word: string, orig?: string, c = ''): Promise<Look> {
   const had = C[key] as Promise<Look> | undefined;
   if (had) return had;
   // the English dictionaries only know words in plain letters
-  const en = /^[a-z'’-]+$/.test(word);
-  const tries = en ? dictTries(word) : [];
-  const go = (i: number): Promise<any[] | null> => (i >= tries.length ? Promise.resolve(null) : dictFetch(tries[i]).then((j) => j || go(i + 1)));
-  let bad = 0;
-  const p = Promise.all([
-    go(0).catch(() => {
-      bad = 1;
-      return null;
-    }),
-    en ? dmFetch(word) : null,
-    aiDefine(word, c),
-  ])
+  const p = askAll(word, c, /^[a-z'’-]+$/.test(word))
     .then(async (r): Promise<Look> => {
-      const ai = r[2],
-        j = ai && ai.code && ai.code !== 'en' ? null : r[0],
+      const ai = r.ai,
+        j = ai && ai.code && ai.code !== 'en' ? null : r.j,
         e = (j && j[0]) || {},
         ph = e.phonetic || ((e.phonetics || []).find((x: any) => x.text) || {}).text || '';
       if (ai) return { word, ...ai, lang: langName(ai.code, ai.lang), say: ai.say || (ai.code === 'en' ? ph : ''), ai: true };
-      const ps = dPick(dCands(j, r[1]), 3, word);
+      const ps = dPick(dCands(j, r.dm), 3, word);
       if (ps.length) return { word, code: 'en', lang: langName('en', 'English'), say: ph, senses: ps };
-      if (bad) throw 0;
-      const dw = !!(j || r[1]);
+      if (r.bad) throw 0;
+      const dw = !!(j || r.dm);
       const wk = await wikiShort(orig || word);
       return { word, wiki: wk && !(dw && wCirc(word, wk.d)) ? wk : null, none: !wk };
     })
@@ -392,11 +401,9 @@ export function dictLook(word: string, orig?: string, c = ''): Promise<Look> {
 // the short meaning of a word inside a definition: its plainest one
 export function dictShort(word: string, orig: string): Promise<string> {
   if (SH[word] != null) return Promise.resolve(SH[word]);
-  const tries = dictTries(word);
-  const go = (i: number): Promise<any[] | null> => (i >= tries.length ? Promise.resolve(null) : dictFetch(tries[i]).then((j) => j || go(i + 1)));
-  return Promise.all([go(0).catch(() => null), dmFetch(word), aiDefine(word)])
+  return askAll(word)
     .then((r) => {
-      const p = (r[2]?.senses || [])[0] || dPick(dCands(r[0], r[1]), 1, word)[0];
+      const p = (r.ai?.senses || [])[0] || dPick(dCands(r.j, r.dm), 1, word)[0];
       return p ? p.t : wikiShort(orig).then((w) => (w ? w.d : ''));
     })
     .then(
@@ -510,24 +517,14 @@ function wikiLong(t0: string): Promise<{ d: string; u: string } | null> {
 export function dictFull(word: string, orig?: string): Promise<Full> {
   const had = FULL[word] as Promise<Full> | undefined;
   if (had) return had;
-  const tries = dictTries(word);
-  const go = (i: number): Promise<any[] | null> => (i >= tries.length ? Promise.resolve(null) : dictFetch(tries[i]).then((j) => j || go(i + 1)));
-  let bad = 0;
-  const p = Promise.all([
-    go(0).catch(() => {
-      bad = 1;
-      return null;
-    }),
-    dmFetch(word),
-    aiDefine(word),
-  ])
+  const p = askAll(word)
     .then(async (r): Promise<Full> => {
-      const j = r[0],
-        dm = r[1],
+      const j = r.j,
+        dm = r.dm,
         e = (j && j[0]) || {},
         ph = e.phonetic || ((e.phonetics || []).find((x: any) => x.text) || {}).text || '',
         src = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(e.word || word);
-      if (r[2]) return { word, ph, ai: true, groups: r[2].senses.map((x) => ({ p: x.p, l: [x], sy: [] })), src };
+      if (r.ai) return { word, ph, ai: true, groups: r.ai.senses.map((x) => ({ p: x.p, l: [x], sy: [] })), src };
       if (j || dm) {
         let rk = dRank(dCands(j, dm), true, word);
         if (!rk.length) rk = dRank(dCands(j, dm), false, word);
@@ -557,7 +554,7 @@ export function dictFull(word: string, orig?: string): Promise<Full> {
         g.forEach((x) => (x.sy = Object.keys(sy[x.p] || {}).slice(0, 6)));
         if (g.length) return { word, ph, groups: g, src };
       }
-      if (bad) throw 0;
+      if (r.bad) throw 0;
       const w = await wikiLong(orig || word);
       return w ? { word, wiki: w, src: w.u || 'https://en.wiktionary.org/wiki/' + encodeURIComponent(word) } : { word, none: true, src: 'https://en.wiktionary.org/wiki/' + encodeURIComponent(word) };
     })
