@@ -27,7 +27,7 @@ Then write its meaning in ${to}, the way Google's dictionary box does: plain, mo
 Reply with JSON only. For "utepils" in the review "evig utepils", for someone who speaks English, it would be:
 {"code":"no","lang":"Norwegian","say":"OO-teh-pils","tr":"outdoor beer","line":"endless beers in the sun","mood":"joy","senses":[{"pos":"noun","def":"a drink enjoyed outside on the first warm days of the year","ex":"a song made for one with friends"}]}
 - "code": the language's two-letter ISO code (three letters if it has no two-letter one). "lang": its name in English.
-- "say": how the word sounds, in simple syllables a ${to} speaker can read out, the stressed one in capitals. Leave it "" if the word is in ${to}.
+- "say": how the word sounds, in simple syllables a ${to} speaker can read out, the stressed one in capitals. Go by how it's really said in this review: in Japanese a word standing on its own usually takes its native reading (海 is "OO-mee", not "kai"), and in Chinese use its Mandarin sound. Leave it "" if the word is in ${to}.
 - "tr": the closest word or two in ${to}. Leave it "" if the word is in ${to}.
 - "line": the whole review in natural ${to}, keeping its feeling. Leave it "" if the review is in ${to} or is only this word.
 - "mood": the feeling the word carries, one of ${MOODS.join(", ")}.
@@ -66,7 +66,7 @@ async function define(url, env, ctx) {
   let c = tidy("c", 160);
   if (c.toLowerCase().replace(/[^\p{L}\p{M}]+/gu, "") === w.replace(/[^\p{L}\p{M}]+/gu, "")) c = "";
   const cache = caches.default;
-  const key = new Request("https://mosaic-define.internal/v4/" + to + "/" + encodeURIComponent(w) + "?c=" + encodeURIComponent(c.toLowerCase()));
+  const key = new Request("https://mosaic-define.internal/v5/" + to + "/" + encodeURIComponent(w) + "?c=" + encodeURIComponent(c.toLowerCase()));
   const hit = await cache.match(key).catch(() => null);
   if (hit) return hit;
   const notes = await dictNotes(w, raw).catch(() => ({ en: [], all: [] }));
