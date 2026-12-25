@@ -254,6 +254,7 @@ nav .dtab{font-variant-numeric:tabular-nums}
 .dayp{display:flex;flex-direction:column;align-items:center;text-align:center}
 .dayp .sdk{margin:0 0 2px}
 .dayh{margin:0 0 20px;font-size:clamp(34px,6vw,54px);font-weight:600;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.daym{display:flex;flex-direction:column;align-items:center;gap:9px;margin:26px 0 0;font-size:13px;font-weight:500;letter-spacing:.01em}
 .yy{width:min(360px,86vw);aspect-ratio:1;filter:drop-shadow(0 12px 30px rgba(0,0,0,.4));transition:filter .35s}
 .yy:has(.yys:hover),.yy:has(.yys:focus-visible){filter:drop-shadow(0 12px 30px rgba(0,0,0,.4)) drop-shadow(0 0 22px color-mix(in srgb,var(--ink) 22%,transparent))}
 .yy.spin svg{animation:yyin .8s cubic-bezier(.2,.7,.2,1) both}
@@ -1990,20 +1991,17 @@ a.pl.act{padding:5px}
 .sdr .act{flex:none;padding:5px 7px}
 .sdrows .cmts{margin:-4px 0 2px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--surface) 86%,transparent);border:1px solid var(--line)}
 .crown{color:#e0a526}
-/* the intro (sdIntro): the wall of covers is one canvas (tileWall); the cover that becomes today's song is a real picture that lifts off
-   it, turning over as it grows, and lands exactly on the page's own. The page's words rise in behind it as the wall turns away */
-#sdi{position:fixed;inset:0;z-index:800;overflow:hidden;cursor:default;touch-action:none;-webkit-tap-highlight-color:transparent}
+/* the intro (sdIntro): the wall of covers is one canvas (tileWall) over the page's colour; the cover that becomes today's song is a real
+   picture that grows from its tile to exactly where the page's own is, while the rest fade out and the page shows through */
+#sdi{position:fixed;inset:0;z-index:800;overflow:hidden;cursor:default;touch-action:none;opacity:0;transition:opacity .25s ease;-webkit-tap-highlight-color:transparent}
+#sdi.in{opacity:1}
+#sdi.now{transition:none}
+#sdi .sdib{position:absolute;inset:0;background:var(--bg);transition:opacity .9s ease .1s}
+#sdi.out .sdib{opacity:0}
 #sdi canvas{position:absolute;left:0;top:0;display:block}
-#sdi .sdfly{position:absolute;perspective:900px;will-change:transform}
-#sdi .sdfly>i{position:absolute;inset:0;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.3),0 34px 70px -22px rgba(0,0,0,.65);opacity:0}
-#sdi .sdturn{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
-#sdi .sdface{position:absolute;inset:0;overflow:hidden;border-radius:6px;background:var(--line);-webkit-backface-visibility:hidden;backface-visibility:hidden}
-#sdi .sdface.b{transform:rotateY(180deg)}
-#sdi .sdface img{display:block;width:100%;height:100%;object-fit:cover}
-#sdi .sdface i{position:absolute;inset:0;background:#000;opacity:0}
-.sdhero.sdin>*:not(.sdaw){animation:sdrise .5s cubic-bezier(.2,.8,.25,1) both}
-.sdhero.sdin>.sdt{animation-delay:.2s}.sdhero.sdin>.sdby{animation-delay:.26s}.sdhero.sdin>.sbtns{animation-delay:.32s}.sdhero.sdin>.sdst{animation-delay:.38s}.sdhero.sdin>.sdcue{animation-delay:.44s}
-@keyframes sdrise{from{opacity:0;transform:translateY(12px)}}
+#sdi .sdfly{position:absolute;will-change:transform}
+#sdi .sdfly i{position:absolute;inset:0;border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.3),0 34px 70px -22px rgba(0,0,0,.65)}
+#sdi .sdfly img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
 .sdy{display:flex;gap:12px;align-items:center;background:color-mix(in srgb,var(--surface) 86%,transparent);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .sdy .rart{width:56px;height:56px}
 .sdy p{margin:4px 0 0}
@@ -2484,7 +2482,7 @@ html.pwa .pbar .sw input{flex:1 1 auto;width:auto;min-width:0;height:100%;margin
 html.pwa .pbar .sw input::placeholder{color:var(--ink);opacity:.45}
 html.pwa .pbar .sug{left:-6px;right:-6px;top:auto;bottom:calc(100% + 12px);width:auto;padding:0}
 html.pwa .pbar .sug .box{max-height:calc(var(--vvh,100vh) - 170px);overflow-y:auto}
-/* the four pages: a thin line icon over a small word, the glass bubble sliding along under the one that's showing */
+/* the four pages: a thin line icon over a small word (the day is just its date, 25th), the glass bubble sliding along under the one that's showing */
 html.pwa .ptabs{position:relative;display:grid;grid-template-columns:repeat(var(--pn,4),minmax(0,1fr));height:50px;transition:height .25s cubic-bezier(.2,.7,.2,1),opacity .2s}
 html.pwa .pbar.sfoc .ptabs{height:0;opacity:0;overflow:hidden;pointer-events:none}
 html.pwa .pbi{position:absolute;left:0;top:0;bottom:0;width:calc(100% / var(--pn,4));border-radius:20px;background:var(--glf);background-image:var(--glsheen);box-shadow:inset 0 1px 0 var(--glhi),inset 0 0 0 1px var(--glbd);transform:translateX(calc(var(--pi,0) * 100%));transition:transform .34s cubic-bezier(.2,.75,.25,1),opacity .2s;pointer-events:none}
@@ -2494,6 +2492,7 @@ html.pwa .ptab{position:relative;z-index:1;display:flex;flex-direction:column;al
 html.pwa .ptab:active{box-shadow:none}
 html.pwa .ptab[aria-current="true"]{opacity:1}
 html.pwa .ptab>svg{flex:none;width:22px;height:22px}
+html.pwa .pday{font-size:17px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 html.pwa .ptab>span{display:flex;align-items:center;gap:3px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.pwa .ptabs>.mew{position:static;display:flex;min-width:0}
 html.pwa .ptabs .av.pbav{flex:none;width:23px;height:23px;box-shadow:0 0 0 1px var(--glbd)}
@@ -3810,7 +3809,7 @@ function resPaint(){var el=$("#sres");if(!el)return;el.classList.remove("busy");
    A page's words and buttons are written out as HTML from what's known (S), and morph() makes what's on screen match it by changing only
    what's different: a like changes one heart and one number, and every picture, glow, turned-over cover and half-typed comment round it
    is left exactly as it was. Reviews are matched by their id, so sorting or filtering moves them rather than drawing them again */
-var MKEYS=["data-revid","data-actfav","data-like","data-cmt","data-sw","data-later","data-cf","data-mo","data-rsong","data-dmw","data-tk"],MSTAY=["hl","pvno","spin","sdin","shut","sfoc","drag"];
+var MKEYS=["data-revid","data-actfav","data-like","data-cmt","data-sw","data-later","data-cf","data-mo","data-rsong","data-dmw","data-tk"],MSTAY=["hl","pvno","spin","shut","sfoc","drag"];
 function mKey(n){if(n.nodeType!==1)return "";if(n.id)return "#"+n.id;for(var i=0;i<MKEYS.length;i++){var v=n.getAttribute(MKEYS[i]);if(v!=null)return MKEYS[i]+v}return ""}
 /* parts that look after themselves once they're drawn, and stay as they are unless what they show has changed: a soft glow, a review's
    words (split up for their meanings), a cover (it may be turned over), anything that's open, the Word of the Day's meaning */
@@ -4921,15 +4920,17 @@ side("sotd",S.sotdOK,"Song of the Day","M0 -150A150 150 0 0 0 0 150A75 75 0 0 1 
 [-58,-30,"Song"],[-58,-6,"of the Day"])+
 side("wotd",S.wotdOK,"Word of the Day","M0 -150A150 150 0 0 1 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",'<circle class="yye ye2" cx="0" cy="75" r="19"/>',
 '<text class="yyi yyabc" x="74" y="92">Abc</text>',[58,24,"Word"],[58,48,"of the Day"])+
-'</svg></div></section>'}
+'</svg></div>'+dayMoon()+'</section>'}
+/* under it, the moon as it is tonight and the name of its phase */
+function dayMoon(){var p=moonAge();return '<p class="daym">'+moonSVG(p,44)+moonName(p)+'</p>'}
 function wireToday(){var y=$(".yy.spin");S.yySpin=false;if(y)y.addEventListener("animationend",function(){y.classList.remove("spin")},{once:true});
 [].forEach.call(document.querySelectorAll(".yys"),function(g){g.onpointerenter=function(){if(g.nextElementSibling)g.parentNode.appendChild(g)}})
-/* the song's intro is got ready while you choose; tapping Song starts it from under your finger, over this page */
+/* the song's intro is got ready while you choose, so tapping Song starts it straight away, over this page */
 var sw=sdDue(),ww=S.wotdOK&&S.wotd.days[ukDay()];if(sw)setTimeout(function(){if(S.tab==="today"&&sdDue())sdWarm(sw)},60);
 if(ww&&!WDV[ww.toLowerCase().trim()])wdLook(ww.toLowerCase().trim(),ww).then(function(o){if(!o.root&&!/"dictd na"/.test(o.h))WDV[ww.toLowerCase().trim()]=o.h});
-document.querySelectorAll("[data-day]").forEach(function(b){if(!b.dataset.day)return;var go=function(e){var sd=b.dataset.day==="sotd"&&!(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay())?sdDue():null;
-if(sd){var r=b.getBoundingClientRect();sdIntro(sd,e&&e.clientX?{x:e.clientX,y:e.clientY}:{x:r.left+r.width/2,y:r.top+r.height/2});return}S.tab=b.dataset.day;S.q="";S.stack=[];S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}
-if(S.tab==="sotd")sdOpen();else if(S.tab==="wotd")wdOpen()};b.onclick=go;b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go(null)}}})}
+document.querySelectorAll("[data-day]").forEach(function(b){if(!b.dataset.day)return;var go=function(){var sd=b.dataset.day==="sotd"&&!(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay())?sdDue():null;
+if(sd){sdIntro(sd,true);return}S.tab=b.dataset.day;S.q="";S.stack=[];S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}
+if(S.tab==="sotd")sdOpen();else if(S.tab==="wotd")wdOpen()};b.onclick=go;b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}}})}
 /* ---------- Word of the Day ----------
    Like Song of the Day: Fred (the admin) picks a word for each day, and today's goes up for everyone at midnight UK time (the
    database keeps days still to come hidden). The page shows the word big, what it means (and what the word it's built on means;
@@ -5161,76 +5162,45 @@ h+='<h3 class="sdh">Yesterday</h3><div class="sdy">'+rimg({title:ys.title,artist
 if(S.sotd.admin)h+=sdAdminHTML(today);
 return h+'</section>'}
 /* ---------- a wall of covers that turn over ----------
-   Drawn on one canvas rather than built from hundreds of stacked layers, which is what keeps it smooth on a phone. A tile turns in real
-   depth (the edge coming towards you grows, the other shrinks), lifts a touch off the wall as it goes, and catches the light on its way
-   round; one that's arriving simply grows into its place. Each cover is cut once, at the tile's own size with its corners rounded, onto a sheet they're all drawn from, so a turn costs
-   next to nothing and never waits for a picture. Tiles are told what to do ahead of time: t is a tile's turns to come, each with when it
-   starts (at), how long it takes (ms), which way (ax, sg) and the cover it turns to (to; -1: it turns away to nothing) */
+   Drawn on one canvas rather than built from hundreds of stacked layers, which is what keeps it smooth on a phone. Each cover is cut
+   once, at the tile's own size with its corners rounded, onto a sheet they're all drawn from, so a turn costs next to nothing and never
+   waits for a picture. Tiles are told what to do ahead of time: t is a tile's turns to come, each with when it starts (at), which way it
+   goes (ax) and the cover it turns to (to). Once out is set they fade away, each fd ms after it */
+function bezEase(a,b,c,d){var A=1-3*c+3*a,B=3*c-6*a,C=3*a,E=1-3*d+3*b,F=3*d-6*b,G=3*b;return function(x){if(x<=0)return 0;if(x>=1)return 1;var t=x,i,k;
+for(i=0;i<8;i++){k=(3*A*t+2*B)*t+C;if(Math.abs(k)<1e-5)break;t-=(((A*t+B)*t+C)*t-x)/k}return ((E*t+F)*t+G)*t}}
+var WTURN=750,WFADE=550;
 function tileWall(W,H,n){var G=mGrid(W,H,n),D=Math.min(window.devicePixelRatio||1,2.5),cv=document.createElement("canvas"),g=cv.getContext("2d"),
-cw=0,ch=0,T=G.t.map(function(q){cw=Math.max(cw,q.w);ch=Math.max(ch,q.h);return {q:q,f:-1,t:[]}}),MAX=72,SC=9,
+cw=0,ch=0,T=G.t.map(function(q){cw=Math.max(cw,q.w);ch=Math.max(ch,q.h);return {q:q,f:-1,t:[],fd:0}}),MAX=100,SC=10,
 sh=document.createElement("canvas"),sg=sh.getContext("2d"),fw=Math.round((cw-2)*D),fh=Math.round((ch-2)*D),F={},nf=0,ok=0,raf=0,
-w={G:G,T:T,cv:cv,solid:false,end:null},bg=getComputedStyle(document.body).backgroundColor;
+swing=bezEase(.4,0,.2,1),fade=bezEase(.25,.1,.25,1),w={G:G,T:T,cv:cv,out:0};
 cv.width=Math.round(W*D);cv.height=Math.round(H*D);cv.style.width=W+"px";cv.style.height=H+"px";
 sh.width=SC*(fw+4);sh.height=Math.ceil(MAX/SC)*(fh+4);
 function cut(i,f){var x=(i%SC)*(fw+4)+2,y=Math.floor(i/SC)*(fh+4)+2;sg.save();rrect(sg,x,y,fw,fh,3*D);sg.clip();f(x,y);sg.restore()}
 /* a cover's place on the sheet: a plain dark tile if its picture isn't here yet (the intro waits for them, so it hardly ever shows) */
 w.face=function(u){if(F[u]!=null)return F[u];var ks=Object.keys(F);if(nf>=MAX)return F[ks[Math.floor(Math.random()*ks.length)]];var i=F[u]=nf++,im=new Image();
 cut(i,function(x,y){sg.fillStyle="#1b1a20";sg.fillRect(x,y,fw,fh)});
-im.decoding="async";im.onload=function(){ok++;w.dirty=true;cut(i,function(x,y){sg.imageSmoothingEnabled=true;sg.imageSmoothingQuality="high";sg.drawImage(im,x,y,fw,fh)})};im.onerror=function(){ok++};im.src=amzArt(u);return i};
+im.decoding="async";im.onload=function(){ok++;cut(i,function(x,y){sg.imageSmoothingEnabled=true;sg.imageSmoothingQuality="high";sg.drawImage(im,x,y,fw,fh)})};im.onerror=function(){ok++};im.src=amzArt(u);return i};
 w.ready=function(){return nf?ok/nf:0};
-/* how a turn moves: it leans back a hair, swings over, goes a hair past and settles; and how one arriving does */
-function sw(p){var c=.8;return p<.5?Math.pow(2*p,2)*((c+1)*2*p-c)/2:(Math.pow(2*p-2,2)*((c+1)*(2*p-2)+c)+2)/2}
-function land(p){var c=1.2;return 1+(c+1)*Math.pow(p-1,3)+c*Math.pow(p-1,2)}
-function cell(q,a){if(a<=0)return;g.globalAlpha=Math.min(1,a);g.fillStyle=bg;g.fillRect(q.x*D,q.y*D,q.w*D,q.h*D);g.globalAlpha=1}
-function flat(o){var q=o.q,i=o.f;g.drawImage(sh,(i%SC)*(fw+4)+2,Math.floor(i/SC)*(fh+4)+2,fw,fh,(q.x+1)*D,(q.y+1)*D,(q.w-2)*D,(q.h-2)*D)}
-/* a tile arriving, growing into its place */
-function grow(o,p){var q=o.q,i=o.t[0].to,k=.45+.55*land(p),bw=(q.w-2)*D*k,bh=(q.h-2)*D*k;if(i<0)return;g.globalAlpha=Math.min(1,p*2.5);
-g.drawImage(sh,(i%SC)*(fw+4)+2,Math.floor(i/SC)*(fh+4)+2,fw,fh,(q.x+q.w/2)*D-bw/2,(q.y+q.h/2)*D-bh/2,bw,bh);g.globalAlpha=1}
-/* a tile mid-turn, in slices across the way it's turning, each as tall as its distance makes it; then the light on it */
-function turn(o,p){var t=o.t[0],q=o.q,none=t.to<0,a=(none?p*p/2:sw(p))*Math.PI,far=a>Math.PI/2,i=far?t.to:o.f,c=Math.abs(Math.cos(a)),s=Math.sin(a)*(far?-1:1)*t.sg;
-if(i<0||c<.015)return;var X=t.ax==="X",bw=(q.w-2)*D,bh=(q.h-2)*D,L=X?bh:bw,B=X?bw:bh,d=L*3.1,m=1+.11*Math.sin(Math.max(0,Math.min(Math.PI,a))),cx=(q.x+q.w/2)*D,cy=(q.y+q.h/2)*D,
-fx=(i%SC)*(fw+4)+2,fy=Math.floor(i/SC)*(fh+4)+2,N=8,k,u0,u1,k0,k1,a0,a1,b,E=[];
-for(k=0;k<N;k++){u0=(k/N-.5)*L;u1=((k+1)/N-.5)*L;k0=d/(d-u0*s);k1=d/(d-u1*s);a0=u0*c*k0*m;a1=u1*c*k1*m;b=B*(k0+k1)/2*m;if(!k)E[0]=[a0,B*k0*m/2];if(k===N-1)E[1]=[a1,B*k1*m/2];
-if(X)g.drawImage(sh,fx,fy+k/N*fh,fw,fh/N,cx-b/2,cy+a0,b,a1-a0+.8);else g.drawImage(sh,fx+k/N*fw,fy,fw/N,fh,cx+a0,cy-b/2,a1-a0+.8,b)}
-g.fillStyle=s>0?"rgba(255,255,255,"+(.2*s).toFixed(3)+")":"rgba(0,0,0,"+(-.55*s).toFixed(3)+")";g.beginPath();
-if(X){g.moveTo(cx-E[0][1],cy+E[0][0]);g.lineTo(cx+E[0][1],cy+E[0][0]);g.lineTo(cx+E[1][1],cy+E[1][0]);g.lineTo(cx-E[1][1],cy+E[1][0])}
-else{g.moveTo(cx+E[0][0],cy-E[0][1]);g.lineTo(cx+E[1][0],cy-E[1][1]);g.lineTo(cx+E[1][0],cy+E[1][1]);g.lineTo(cx+E[0][0],cy+E[0][1])}g.fill()}
-function paint(now){var mv=[],busy=false;
-T.forEach(function(o){var t;while((t=o.t[0])&&now>=t.at+t.ms){o.f=t.to;o.t.shift();w.dirty=true}if(o.t.some(function(z){return !z.pk}))busy=true;o._p=t&&now>=t.at?(now-t.at)/t.ms:-1;if(o._p>=0)w.dirty=true});
-/* while they all hold still there's nothing to draw */
-if(!w.dirty&&!w.hush&&w._s===w.solid)return busy;w.dirty=false;w._s=w.solid;
-g.clearRect(0,0,cv.width,cv.height);if(w.solid){g.fillStyle=bg;g.fillRect(0,0,cv.width,cv.height)}
-T.forEach(function(o){var t=o.t[0],p=o._p;if(p>=0){if(!w.solid)cell(o.q,o.f<0?p*2.4:t.to<0?1-p*2.4:1);mv.push([o,p])}else if(o.f>=0){if(!w.solid)cell(o.q,1);flat(o)}});
-/* the ones turning go on top: they stand a little proud of the wall */
-mv.forEach(function(x){(x[0].f<0?grow:turn)(x[0],x[1])});
-/* the hush before the reveal: the wall (and only the wall) dims */
-if(w.hush){var hk=Math.min(1,(now-w.hush)/260);g.globalCompositeOperation="source-atop";g.fillStyle="rgba(5,4,8,"+(.5*hk*(2-hk)).toFixed(3)+")";g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation="source-over"}return busy}
-/* first(now) sets the first turns going; w.end(now) is called once they have all been made, to set the next ones (everything goes by the
-   frames' own clock, so a slow frame never throws the turns out of step) */
-w.run=function(first){cancelAnimationFrame(raf);raf=requestAnimationFrame(function f(now){raf=requestAnimationFrame(f);w.now=now;if(first){first(now);first=null}var b=paint(now);if(!b&&w.end){var e=w.end;w.end=null;e(now)}})};
+function paint(now){g.clearRect(0,0,cv.width,cv.height);T.forEach(function(o){var q=o.q,t,i,a,x=(q.w-2)*D,y=(q.h-2)*D,z=w.out?1-fade((now-w.out-o.fd)/WFADE):1;
+while((t=o.t[0])&&now>=t.at+WTURN){o.f=t.to;o.t.shift()}i=o.f;if(o.gone||i<0||z<=0)return;
+if(t&&now>t.at){a=swing((now-t.at)/WTURN)*Math.PI;if(a>Math.PI/2)i=t.to;a=Math.abs(Math.cos(a));if(t.ax==="X")y*=a;else x*=a;if(a<.01)return}
+g.globalAlpha=z;g.drawImage(sh,(i%SC)*(fw+4)+2,Math.floor(i/SC)*(fh+4)+2,fw,fh,(q.x+q.w/2)*D-x/2,(q.y+q.h/2)*D-y/2,x,y)});g.globalAlpha=1}
+w.run=function(){cancelAnimationFrame(raf);raf=requestAnimationFrame(function f(now){raf=requestAnimationFrame(f);paint(now)})};
 w.stop=function(){cancelAnimationFrame(raf);cv.width=cv.height=sh.width=sh.height=1};
-/* the tile under a point */
-w.at=function(x,y){return T.filter(function(o){var q=o.q;return x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h})[0]};
-/* another turn for a tile; if it's still busy with one (you've just touched it), this one waits for it */
-w.add=function(o,t){var l=o.t[o.t.length-1];if(l&&l.at+l.ms>t.at)t.at=l.at+l.ms;o.t.push(t)};
-/* everything turning in a ring spreading from a point: (x,y), taking `spread` ms to reach the furthest tile, pushed over away from it */
-w.ring=function(x,y,at,spread,ms,to){var mx=1;T.forEach(function(o){var q=o.q,dx=q.x+q.w/2-x,dy=q.y+q.h/2-y;o._d=Math.hypot(dx,dy);o._x=dx;o._y=dy;if(o._d>mx)mx=o._d});
-T.forEach(function(o,i){var f=to(o,i);if(f==null)return;var X=Math.abs(o._y)>Math.abs(o._x);w.add(o,{at:at+o._d/mx*spread,ms:ms,ax:X?"X":"Y",sg:X?(o._y>0?1:-1):(o._x>0?1:-1),to:f})})};
 return w}
 /* ---------- Song of the Day intro ----------
    Plays when someone opens the tab while there's a song: always for a new day's song, otherwise not again within 10 minutes of the
    last time it played for them on this device (and always the first time after they sign in) (so hopping back and forth doesn't replay
-   it). It's one movement, about four seconds long: covers grow out from under your finger until they fill the screen, and hold still for
-   a second (SDHOLD, and the moments either side when they move too gently to see); a wave rolls over them and turns every one, then one near the middle lifts off and turns over into today's song as
-   it grows into its place on the page, while the rest turn away from it and let the page through. It plays through, but the wall answers
-   you: touch a tile and it turns. Skipped for reduced motion. */
-var SDGAP=10*60*1000,SDHOLD=860;
+   it): a wall of ~200 covers like the sign-in page, some flipping at random; they stop, one more turns over to today's song, and that
+   tile grows into the centre as the rest dissolve into the song's glow, landing exactly where the page's cover sits. It plays through
+   (about six seconds). Skipped for reduced motion. */
+var SDGAP=10*60*1000;
 function sdSeen(){var o=store.get("ln_sdi",null),v=o&&o["u:"+S.user];if(!v||typeof v!=="object")return false;var d=Date.now()-(+v.t||0);return v.d===ukDay()&&d>=0&&d<SDGAP}
 /* whether opening it now would play the intro */
 function sdDue(){var s=S.sotd.days&&S.sotd.days[ukDay()];return s&&s.art&&S.user&&!sdSeen()&&!amzCalm()&&!document.getElementById("sdi")?s:null}
 function maybeSdIntro(){var s=S.sotd.days[ukDay()];if(!s||!S.user||sdSeen()||document.getElementById("sdi"))return;
 /* no intro for reduced motion (or a song with no cover), but the song still starts */
-if(s.art&&!amzCalm()){sdIntro(s,null);return}sdMark();var ew=document.querySelector('.sotd .ear[data-pv="sotd:'+ukDay()+'"]');if(ew)pvPlay(ew)}
+if(s.art&&!amzCalm()){sdIntro(s,false);return}sdMark();var ew=document.querySelector('.sotd .ear[data-pv="sotd:'+ukDay()+'"]');if(ew)pvPlay(ew)}
 function sdMark(){var o=store.get("ln_sdi",{})||{};o["u:"+S.user]={t:Date.now(),d:ukDay()};store.set("ln_sdi",o)}
 /* opening the tab: if the page was loaded on an earlier day, get today's song first (then the intro) */
 function sdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refresh().then(function(){if(S.tab==="sotd"){appView();maybeSdIntro()}}).catch(function(){});return}maybeSdIntro()}
@@ -5238,61 +5208,51 @@ function sdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refres
    cover on it, is got ready while you're choosing between the song and the word. So it starts the moment you tap */
 var SDW=null,SDC=null;
 function sdPick(s){var k=s.art+"|"+S.reviews.length;if(SDC&&SDC.k===k)return SDC.a;var key=amzArt(s.art);
-SDC={k:k,a:amzShuffle(amzUniq((AMZ.pool||[]).concat(S.reviews.map(function(r){return r.art}))).filter(function(u){return amzArt(u)!==key})).slice(0,64)};return SDC.a}
+SDC={k:k,a:amzShuffle(amzUniq((AMZ.pool||[]).concat(S.reviews.map(function(r){return r.art}))).filter(function(u){return amzArt(u)!==key})).slice(0,96)};return SDC.a}
 function sdAhead(){var s=sdDue();if(!s||SDW)return;sdPick(s).concat(null).forEach(function(u){var i=new Image();i.decoding="async";i.src=u?amzArt(u):bigArt(s.art)})}
 function sdWarm(s){var W=window.innerWidth,H=window.innerHeight,k=[W,H,s.art,S.reviews.length].join();if(SDW&&SDW.k===k)return SDW;if(SDW)SDW.w.stop();
-var pool=sdPick(s),
-w=tileWall(W,H,W<700?112:170),big=new Image(),A=amzSpread(w.G,pool),B=amzSpread(w.G,pool);
-/* no tile turns over to the cover it's already showing */
-B.forEach(function(u,i){if(u&&u===A[i]){var j=(i+1)%B.length;B[i]=B[j];B[j]=u}});
+var pool=sdPick(s),w=tileWall(W,H,200),big=new Image();
+amzSpread(w.G,pool).forEach(function(u,i){var o=w.T[i];o.art=u;if(u)o.f=w.face(u)});
 big.src=bigArt(s.art);if(big.decode)big.decode().catch(function(){});prevFor(sdSong(s),null);
-return SDW={k:k,w:w,W:W,H:H,pool:pool,big:big,A:A.map(function(u){return u?w.face(u):0}),B:B.map(function(u){return u?w.face(u):0}),arts:B}}
-/* from: where you tapped (the choice is still showing under the wall until it's covered), or null when the page is already open */
-function sdIntro(s,from){sdMark();S.sdIntroOn=true;var K=sdWarm(s),w=K.w,W=K.W,H=K.H,done=false,tm=[],el=document.createElement("div"),ox=from?from.x:W/2,oy=from?from.y:H*.45;SDW=null;
+return SDW={k:k,w:w,W:W,H:H,pool:pool,big:big,hero:w.face(s.art)}}
+/* tapped: you came from the yin and yang, which stays put until the covers hide it, so the song never flashes up first. Otherwise its
+   page is already open, and they're over it at once */
+function sdIntro(s,tapped){sdMark();S.sdIntroOn=true;var K=sdWarm(s),w=K.w,T=w.T,W=K.W,H=K.H,done=false,tm=[],best=null,el=document.createElement("div");SDW=null;
 function later(f,ms){tm.push(setTimeout(f,ms))}
 function veil(on){var c=$(".sotd .sdart"),a=$(".sotd .sdaw");if(c)c.classList.toggle("sdhide",on);if(a)a.classList.toggle("sdpre",on)}
-el.id="sdi";el.setAttribute("aria-hidden","true");el.appendChild(w.cv);document.body.appendChild(el);w.solid=!from;
-if(from)prevFor(sdSong(s),null);else open();
+el.id="sdi";el.setAttribute("aria-hidden","true");el.innerHTML='<div class="sdib"></div>';el.appendChild(w.cv);if(!tapped)el.className="now in";document.body.appendChild(el);w.run();if(!tapped)open();
 /* (you tapped before its covers were here: it waits for them, but not for long) */
-var t0=Date.now();w.run(null);(function go(){if(done)return;if(w.ready()<.92&&Date.now()-t0<1000)return later(go,40);w.end=wave;w.run(function(now){w.ring(ox,oy,now,380,400,function(o,i){return K.A[i]})})})();
-/* the page itself is put in place behind the wall, once nothing of it can be seen; its song starts, fading in under the covers (it's the
-   page's own ear playing, so leaving stops it as usual) */
+var t0=Date.now();(function go(){if(done)return;if(w.ready()<.92&&Date.now()-t0<1000)return later(go,40);if(!tapped)return flips();
+void el.offsetWidth;el.classList.add("in");later(function(){S.tab="sotd";S.q="";S.stack=[];S.shut=false;appView();open();flips()},270)})();
+/* the page is in place behind the wall: its song starts, fading in under the flipping covers, so you hear it before you see what it is
+   (it's the page's own ear playing, so leaving stops it as usual) */
 function open(){try{winTo(0,0)}catch(e){}veil(true);var id="sotd:"+ukDay(),ew=document.querySelector('.sotd .ear[data-pv="'+id+'"]');if(!ew)return;pvPlay(ew);var au=PV.au;
 if(au&&String(PV.id)===id){au.volume=0;var vf=setInterval(function(){if(String(PV.id)!==id){clearInterval(vf);return}if(PV.load)return;au.volume=Math.min(1,au.volume+.05);if(au.volume>=1)clearInterval(vf)},60)}}
-function wave(now){if(done)return;if(from){S.tab="sotd";S.q="";S.stack=[];S.shut=false;appView();open()}w.solid=true;now+=SDHOLD;
-/* the wave rolls from top to bottom, a little ahead on the left; the next follows close behind it */
-w.T.forEach(function(o,i){var q=o.q,d=(q.y/H*.86+q.x/W*.14)*560+Math.random()*26;w.add(o,{at:now+d,ms:460,ax:"X",sg:-1,to:K.B[i]})});w.end=lift}
-/* the tile nearest the middle (give or take) becomes today's song */
-function lift(now){if(done)return;var tg=document.querySelector(".sotd .sdart .cover")||document.querySelector(".sotd .sdart"),r=tg?tg.getBoundingClientRect():null;
+/* about 11 tiles mid-turn at any moment (each turn takes 0.75s), for 2.8 seconds; then a beat while the last ones settle, and the reveal */
+function flips(){var now=performance.now(),k,o,u;for(k=65;k<=2800;k+=65){o=T[Math.floor(Math.random()*T.length)];if(o.till>k||K.pool.length<2)continue;
+u=amzPick(T,o,K.pool,w.G.cols);if(!u||u===o.art)continue;o.art=u;o.till=k+800;o.t.push({at:now+k,ax:Math.random()<.5?"X":"Y",to:w.face(u)})}later(reveal,3600)}
+/* one more tile, near the middle, turns over to today's song */
+function reveal(){if(done)return;var bd=1e18;T.forEach(function(o){var q=o.q,dx=q.x+q.w/2-W/2,dy=q.y+q.h/2-H/2,d=dx*dx+dy*dy+Math.random()*q.w*q.w*8;if(d<bd){bd=d;best=o}});
+function turn(){if(done||best.hero)return;best.hero=true;best.t=[{at:performance.now(),ax:"Y",to:K.hero}];later(grow,1000)}
+if(K.big.complete&&K.big.naturalWidth)turn();else{K.big.onload=turn;K.big.onerror=finish;later(turn,2000)}}
+/* it grows to where the page's cover is, while the rest fade out from it and the glow shows through */
+function grow(){if(done)return;var tg=document.querySelector(".sotd .sdart .cover")||document.querySelector(".sotd .sdart"),r=tg?tg.getBoundingClientRect():null,q=best.q,hx=q.x+q.w/2,hy=q.y+q.h/2,f=document.createElement("div");
 if(!r||!r.width){var z=Math.min(W*.66,H*.46,400);r={left:(W-z)/2,top:(H-z)/2,width:z,height:z}}
-var best=null,bd=1e18;w.T.forEach(function(o,i){var q=o.q,dx=q.x+q.w/2-(r.left+r.width/2),dy=q.y+q.h/2-(r.top+r.height/2),d=dx*dx+dy*dy+Math.random()*q.w*q.w*5;if(d<bd){bd=d;best=o;best.i=i}});
-var q=best.q,sc=(q.w-2)/r.width,dx=q.x+q.w/2-(r.left+r.width/2),dy=q.y+q.h/2-(r.top+r.height/2),f=document.createElement("div"),MS=980,
-/* a spring: it springs up off the wall, then glides to the page's cover, a hair past, and settles */
-sp=function(t){return t<=0?0:1-Math.exp(-6.4*t)*(Math.cos(3.6*t)+6.4/3.6*Math.sin(3.6*t))},fr=[],tf=[],sf=[],N=30,k;
-f.className="sdfly";f.style.cssText="left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px";
-f.innerHTML='<i></i><div class="sdturn"><span class="sdface"><img src="'+esc(amzArt(K.arts[best.i]))+'" alt=""><i></i></span><span class="sdface b"><i></i></span></div>';
-f.querySelector(".b").insertBefore(K.big,f.querySelector(".b i"));K.big.alt="";
-for(k=0;k<=N;k++){var p=k/N,up=Math.sin(Math.PI*Math.min(1,p/.5))*.3*sc,m=sp((p-.1)/.9*1.12),e=sp((p-.06)/.94*1.25);fr.push({transform:"translate3d("+(dx*(1-m)).toFixed(2)+"px,"+(dy*(1-m)-r.height*.05*Math.sin(Math.PI*Math.min(1,p*1.3))).toFixed(2)+"px,0) scale("+(sc+(1-sc)*m+up).toFixed(4)+")"});
-tf.push({transform:"rotateY("+(-180*e).toFixed(2)+"deg)"});sf.push({opacity:(.5*Math.max(0,Math.sin(Math.PI*Math.min(1,Math.max(0,e))))).toFixed(3)})}
-fr[N].transform="translate3d(0px,0px,0) scale(1)";tf[N].transform="rotateY(-180deg)";
-el.appendChild(f);best.f=-1;best.t=[];w.solid=false;w.hush=now;var h=$(".sdhero");if(h)h.classList.add("sdin");
-var op={duration:MS,easing:"linear",fill:"both"};f.animate(fr,op);f.querySelector(".sdturn").animate(tf,op);[].forEach.call(f.querySelectorAll(".sdface i"),function(x){x.animate(sf,op)});
-f.firstChild.animate([{opacity:0},{opacity:1}],{duration:MS*.8,easing:"ease-in",fill:"both"});
-w.ring(q.x+q.w/2,q.y+q.h/2,now+150,450,330,function(o){return o===best?null:-1});
-try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}later(finish,MS+20)}
-function finish(){if(done)return;done=true;tm.forEach(clearTimeout);S.sdIntroOn=false;if(from&&S.tab==="today"){S.tab="sotd";appView()}veil(false);
+f.className="sdfly";f.style.cssText="left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px";f.innerHTML="<i></i>";K.big.alt="";f.appendChild(K.big);el.appendChild(f);
+f.animate([{transform:"translate3d("+(hx-r.left-r.width/2)+"px,"+(hy-r.top-r.height/2)+"px,0) scale("+(q.w-2)/r.width+","+(q.h-2)/r.height+")"},{transform:"translate3d(0,0,0) scale(1,1)"}],{duration:1000,easing:"cubic-bezier(.65,0,.35,1)",fill:"both"});
+f.firstChild.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease",fill:"both"});
+T.forEach(function(o){var x=o.q.x+o.q.w/2-hx,y=o.q.y+o.q.h/2-hy;o.fd=Math.min(650,Math.sqrt(x*x+y*y)*.55)});
+best.gone=true;w.out=performance.now();el.classList.add("out");later(finish,1200)}
+function finish(){if(done)return;done=true;tm.forEach(clearTimeout);S.sdIntroOn=false;if(tapped&&S.tab==="today"){S.tab="sotd";appView()}veil(false);
 /* the page's own cover is under this one by now, in exactly the same place (its shadow too, so this one's goes first) */
 var fl=el.querySelector(".sdfly>i");if(fl)fl.style.display="none";
 requestAnimationFrame(function(){requestAnimationFrame(function(){w.stop();if(el.parentNode)el.parentNode.removeChild(el)})});
 document.removeEventListener("keydown",onKey,true);window.removeEventListener("resize",finish);document.removeEventListener("visibilitychange",hid)}
 function hid(){if(document.hidden)finish()}
 /* whatever happens, it never holds you up for longer than this */
-later(finish,8500);
-/* clicks and keys wait until it's over (so nothing underneath gets pressed), but a tile you touch turns over */
+later(finish,10000);
+/* it plays through: clicks, taps and keys do nothing until it has finished (so nothing underneath gets pressed either) */
 function onKey(e){var k=e.key;if(k==="Escape"||k==="Enter"||k===" "||k==="Tab"||/^(Arrow|Page|Home|End)/.test(k)){e.preventDefault();e.stopPropagation()}}
-function poke(e){var o=w.at(e.clientX,e.clientY),now=w.now||0;if(done||!o||o===poke.o||o.f<0||(o.t[0]&&o.t[0].at<now+380))return;poke.o=o;var P=K.pool;if(!P.length)return;
-o.t.unshift({pk:1,at:now,ms:360,ax:Math.random()<.5?"X":"Y",sg:Math.random()<.5?1:-1,to:w.face(P[Math.floor(Math.random()*P.length)])})}
-el.addEventListener("pointerdown",poke);el.addEventListener("pointermove",poke);
 el.addEventListener("click",function(e){e.preventDefault();e.stopPropagation()});
 el.addEventListener("wheel",function(e){e.preventDefault()},{passive:false});
 el.addEventListener("touchmove",function(e){e.preventDefault()},{passive:false});
@@ -6314,7 +6274,7 @@ cur=function(i){return ' aria-current="'+(hi===i)+'"'};
 return '<div class="pbar" role="navigation" aria-label="Pages">'+swH+'<div class="ptabs'+(k<0?' noi':'')+'" style="--pn:'+L.length+';--pi:'+Math.max(0,k)+'"><i class="pbi" aria-hidden="true"></i>'+
 '<button type="button" class="ptab" data-pg="0"'+cur(0)+'>'+ic('<path d="M4 10.4 12 4l8 6.4"/><path d="M6 9v10.5h12V9"/><path d="M10.2 19.5v-5.2h3.6v5.2"/>')+'<span>Home</span></button>'+
 '<button type="button" class="ptab" data-pg="1"'+cur(1)+'>'+ic('<path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/>')+'<span>Listen</span></button>'+
-(L.indexOf(2)>-1?'<button type="button" class="ptab" data-pg="2"'+cur(2)+' aria-label="'+esc(day)+': Song of the Day and Word of the Day">'+ic('<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4a4.3 4.3 0 0 1 0 8.6a4.3 4.3 0 0 0 0 8.6"/><circle cx="12" cy="7.7" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="16.3" r="1.05" fill="currentColor" stroke="none"/>')+'<span>'+esc(day)+'</span></button>':'')+
+(L.indexOf(2)>-1?'<button type="button" class="ptab" data-pg="2"'+cur(2)+' aria-label="'+esc(day)+': Song of the Day and Word of the Day"><b class="pday">'+nth(+ukDay().slice(8))+'</b></button>':'')+
 '<div class="mew"><button type="button" class="me ptab" data-pg="3"'+cur(3)+' aria-haspopup="menu" aria-label="Your profile (on your profile: your menu)">'+avatar(a,"pbav")+'<span>Profile<svg class="pbc" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 5 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>'+menuH+'</div></div></div>'}
 function pbarWire(){var b=$(".pbar");if(!b)return;
 [].forEach.call(b.querySelectorAll(".ptab[data-pg]:not(.me)"),function(x){x.onclick=function(e){e.stopPropagation();pgTap(+x.getAttribute("data-pg"))}});
