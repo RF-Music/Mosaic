@@ -12,8 +12,8 @@ import { S, type SongRef } from '@/lib/store';
 import { PageCtx, UI } from '@/lib/ui';
 
 // A song's ear (Mosaic's ear: its waves pulse while it loads, and pink while it plays): a tap plays its preview (a tap again stops
-// it), and your listening apps drop down under it, each opening the song there. What it plays stops once what the ear belongs to
-// is no longer on screen: its review's card (within), or with none given, the page it's on
+// it), and your listening apps drop down under it (or open out to its right, where there's room), each opening the song there. What
+// it plays stops once what the ear belongs to is no longer on screen: its review's card (within), or with none given, the page it's on
 export function Ear({
   k,
   song,
@@ -24,6 +24,8 @@ export function Ear({
   bead,
   auto,
   within,
+  across,
+  onOpen,
 }: {
   k: string;
   song: SongRef & { tracks?: { t: string; r: number }[] | null };
@@ -37,13 +39,21 @@ export function Ear({
   auto?: boolean;
   // the review card it sits on, which has to stay on screen while it plays
   within?: RefObject<ComponentRef<typeof View> | null>;
+  // its apps open out to its right in a row, rather than dropping down over what's under it
+  across?: boolean;
+  // told as they open and close
+  onOpen?: (open: boolean) => void;
 }) {
   const state = usePV(k);
   const [open, setOpen] = useState(false);
   const playing = state === 'playing';
   const busy = state === 'busy';
   const ids = apps || (S.platOK ? S.plats : []);
-  const drop = usePresence(open && ids.length > 0);
+  const shown = open && ids.length > 0;
+  const drop = usePresence(shown);
+  useEffect(() => {
+    onOpen?.(shown);
+  }, [shown, onOpen]);
   const page = useContext(PageCtx);
   const navi = useNavigation();
   useEffect(() => {
@@ -88,22 +98,23 @@ export function Ear({
         accessibilityLabel={playing ? 'Stop the preview' : 'Play a preview'}>
         <EarIcon size={Math.round(size * 1.2)} color={color} state={state} />
       </Press>
-      {/* the apps drop out of the ear one after another, and go back up into it together */}
+      {/* the apps come out of the ear one after another, and go back into it together */}
       {drop.here ? (
         <Animated.View
           pointerEvents={open ? 'auto' : 'none'}
           style={[
-            s.drop,
+            s.apps,
+            across ? [s.across, { width: ids.length * (BEAD + 8) - 8 }] : s.down,
             {
               opacity: drop.a,
               transform: [
-                { translateY: drop.a.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) },
+                { [across ? 'translateX' : 'translateY']: drop.a.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) } as any,
                 { scale: drop.a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) },
               ],
             },
           ]}>
           {ids.map((id, i) => (
-            <AppBead key={id} id={id} i={i} song={song} bg={bead} />
+            <AppBead key={id} id={id} i={i} song={song} bg={bead} across={across} />
           ))}
         </Animated.View>
       ) : null}
@@ -111,7 +122,8 @@ export function Ear({
   );
 }
 
-function AppBead({ id, i, song, bg }: { id: string; i: number; song: SongRef; bg?: string }) {
+const BEAD = 30;
+function AppBead({ id, i, song, bg, across }: { id: string; i: number; song: SongRef; bg?: string; across?: boolean }) {
   const [t] = useState(() => new Animated.Value(Motion.calm ? 1 : 0));
   useEffect(() => {
     if (!Motion.calm) Animated.spring(t, { toValue: 1, delay: i * 38, stiffness: 380, damping: 21, mass: 1, useNativeDriver: true }).start();
@@ -120,7 +132,7 @@ function AppBead({ id, i, song, bg }: { id: string; i: number; song: SongRef; bg
     <Animated.View
       style={{
         opacity: t.interpolate({ inputRange: [0, 0.6], outputRange: [0, 1], extrapolate: 'clamp' }),
-        transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }) }, { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
+        transform: [{ [across ? 'translateX' : 'translateY']: t.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }) } as any, { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
       }}>
       <Press
         onPress={() => Linking.openURL(platUrl(id, song)).catch(() => {})}
@@ -134,6 +146,9 @@ function AppBead({ id, i, song, bg }: { id: string; i: number; song: SongRef; bg
 }
 
 const s = StyleSheet.create({
-  drop: { position: 'absolute', top: 28, alignItems: 'center', gap: 6, zIndex: 20, transformOrigin: 'top' },
-  bead: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
+  apps: { position: 'absolute', alignItems: 'center', zIndex: 20 },
+  down: { top: 28, gap: 6, transformOrigin: 'top' },
+  // (level with the ear, just clear of the ring round it)
+  across: { flexDirection: 'row', left: '100%', top: '50%', marginLeft: 15, marginTop: -BEAD / 2, gap: 8, transformOrigin: 'left' },
+  bead: { width: BEAD, height: BEAD, borderRadius: BEAD / 2, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
 });

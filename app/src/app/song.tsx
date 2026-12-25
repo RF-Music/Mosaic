@@ -12,7 +12,7 @@ import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
 import { LoggedMark } from '@/components/logged-mark';
 import { useChrome } from '@/components/page';
-import { Pop, Press } from '@/components/press';
+import { Pop, Press, usePresence } from '@/components/press';
 import { RatingCurve, starLab } from '@/components/rating-curve';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
@@ -61,6 +61,9 @@ export default function SongScreen() {
   const still = useStill();
   const sc = useRef<ComponentRef<typeof ScrollView>>(null);
   const [flip, setFlip] = useState(false);
+  // your apps, open beside the ear: Listen later steps aside for them
+  const [apps, setApps] = useState(false);
+  const later = usePresence(!apps);
   const [sdist, setSdist] = useState<number | null>(null);
   const [ys, setYs] = useState<Record<string, number>>({});
   const [listY, setListY] = useState(0);
@@ -173,7 +176,7 @@ export default function SongScreen() {
           </View>
         </View>
 
-        {/* Felt or Not felt, with the pencil (or the +) and the ear beside it (your apps drop down under the ear), and Listen
+        {/* Felt or Not felt, with the pencil (or the +) and the ear beside it (your apps open out to its right), and Listen
             later */}
         <View style={st.badge}>
           <LoggedMark on={!!mine} size={11} light={!t.dark} />
@@ -186,22 +189,24 @@ export default function SongScreen() {
             <SymbolView name={mine ? 'pencil' : 'plus'} size={14} weight="light" tintColor={t.ink} />
           </Press>
           <View style={[st.skb, { borderColor: edge }]}>
-            <Ear k={'song:' + gk} song={s} size={15} color={t.ink} />
+            <Ear k={'song:' + gk} song={s} size={15} color={t.ink} across onOpen={setApps} />
           </View>
           {S.laterOK && !logged(s) ? (
-            <Press
-              onPress={() => {
-                if (inLater(s)) tick();
-                else knock();
-                api.toggleLater(s);
-              }}
-              give={0.94}
-              style={[st.later, { borderColor: edge }]}>
-              <Pop on={inLater(s)}>
-                <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={13} weight="light" tintColor={t.ink} />
-              </Pop>
-              <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Listen later'}</Text>
-            </Press>
+            <Animated.View pointerEvents={apps ? 'none' : 'auto'} style={{ opacity: later.a }}>
+              <Press
+                onPress={() => {
+                  if (inLater(s)) tick();
+                  else knock();
+                  api.toggleLater(s);
+                }}
+                give={0.94}
+                style={[st.later, { borderColor: edge }]}>
+                <Pop on={inLater(s)}>
+                  <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={13} weight="light" tintColor={t.ink} />
+                </Pop>
+                <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Listen later'}</Text>
+              </Press>
+            </Animated.View>
           ) : null}
         </View>
 
