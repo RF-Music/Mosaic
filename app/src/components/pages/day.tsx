@@ -11,7 +11,7 @@ import { Arrive, Lines, Rise } from '@/components/arrive';
 import { AnonAvatar, Avatar, Btn, Count } from '@/components/bits';
 import { SdGlow, WdIntro } from '@/components/day-intros';
 import { Ear } from '@/components/ear';
-import { MoonFace } from '@/components/moon-face';
+import { MoonDisc } from '@/components/moon-face';
 import { useChrome } from '@/components/page';
 import { Pop, Press } from '@/components/press';
 import { Comments } from '@/components/review-card';
@@ -96,9 +96,10 @@ export const DayPage = memo(function DayPage() {
 function Today({ on }: { on: boolean }) {
   const { t } = useTheme();
   const c = useChrome();
-  const { width: W } = useWindowDimensions();
+  const { width: W, height: H } = useWindowDimensions();
   const today = ukDay();
-  const size = Math.min(360, W * 0.86);
+  // the yin and yang and the moon under it: two circles of one size, as big as lets both be on the screen at once
+  const size = Math.max(180, Math.min(360, W * 0.86, (H - c.top - c.bottom - 112) / 2));
   const spin = useRef(new Animated.Value(CALM ? 1 : 0)).current;
   const [press, setPress] = useState<'sotd' | 'wotd' | null>(null);
   useEffect(() => {
@@ -202,7 +203,6 @@ function Today({ on }: { on: boolean }) {
             style={{
               width: size,
               height: size,
-              marginTop: 10,
               opacity: spin,
               shadowColor: '#000',
               shadowOpacity: 0.4,
@@ -237,11 +237,11 @@ function Today({ on }: { on: boolean }) {
               {order.map(side)}
             </Svg>
           </Animated.View>
-          {/* under it, the moon as it is tonight and the name of its phase */}
+          {/* under it, a circle of the same size: the moon as it is tonight, and the name of its phase */}
           <View style={st.moon}>
-            <MoonFace p={moon} size={44} ink={t.ink} />
-            <Text style={[st.moonT, { color: t.ink }]}>{moonName(moon)}</Text>
+            <MoonDisc p={moon} size={size} />
           </View>
+          <Text style={[st.moonT, { color: t.ink }]}>{moonName(moon)}</Text>
         </>
       )}
     </ScrollView>
@@ -1266,8 +1266,8 @@ function WordPick({ day, onClose }: { day: string; onClose: () => void }) {
 const st = StyleSheet.create({
   kick: { fontFamily: F.semibold, fontSize: 12, opacity: 0.8, marginBottom: 14 },
   dayh: { fontFamily: F.semibold, fontSize: 40, letterSpacing: -0.8, alignSelf: 'flex-start', marginBottom: 20, fontVariant: ['tabular-nums'] },
-  moon: { alignItems: 'center', gap: 9, marginTop: 26 },
-  moonT: { fontFamily: F.medium, fontSize: 13 },
+  moon: { marginTop: 4, shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 26, shadowOffset: { width: 0, height: 12 } },
+  moonT: { fontFamily: F.medium, fontSize: 13, marginTop: 4 },
   h2: { fontFamily: F.bold, fontSize: 24, marginBottom: 14 },
   h3: { fontFamily: F.medium, fontSize: 18, marginTop: 34, marginBottom: 14 },
   meta: { fontFamily: F.regular, fontSize: 13, lineHeight: 18 },
