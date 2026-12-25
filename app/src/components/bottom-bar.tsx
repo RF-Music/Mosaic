@@ -13,7 +13,7 @@ import { tick } from '@/lib/motion';
 import { S, me, useSel } from '@/lib/store';
 import { F, LISTEN_THEME, useTheme, type Theme } from '@/lib/theme';
 import { P, UI, goPage, nav, uiEmit, untuck, useUISel } from '@/lib/ui';
-import { dayNum, ukDay } from '@/lib/util';
+import { dayNum, nth, ukDay } from '@/lib/util';
 
 export const BAR_TABS = 50;
 // the tabs' height once the bar has shrunk, and how far in from each side it then draws
@@ -75,7 +75,7 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
 
   if (hidden) return null;
   const a = me();
-  const day = dayNum(ukDay());
+  const today = ukDay();
   const hi = UI.depth > 0 ? (UI.profileDeep ? P.profile : UI.searchDeep ? P.search : -1) : UI.page;
   const ink = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: t.ink, strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
@@ -142,13 +142,10 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
                   <Path d="m20 20-4.7-4.7" />
                 </Svg>
               </Tab>
-              <Tab t={t} i={P.day} hi={hi} label={day} a11y={`${day}: Song of the Day and Word of the Day`} mini={mini}>
-                <Svg {...ink}>
-                  <Circle cx={12} cy={12} r={8.6} />
-                  <Path d="M12 3.4a4.3 4.3 0 0 1 0 8.6a4.3 4.3 0 0 0 0 8.6" />
-                  <Circle cx={12} cy={7.7} r={1.05} fill={t.ink} stroke="none" />
-                  <Circle cx={12} cy={16.3} r={1.05} fill={t.ink} stroke="none" />
-                </Svg>
+              <Tab t={t} i={P.day} hi={hi} label={`${dayNum(today)}: Song of the Day and Word of the Day`} bare mini={mini}>
+                <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[s.date, { color: t.ink }]}>
+                  {nth(+today.slice(8))}
+                </Text>
               </Tab>
               <Press
                 box={s.tab}
@@ -179,7 +176,8 @@ export function BottomBar({ onSignOut, hidden }: { onSignOut: () => void; hidden
   );
 }
 
-function Tab({ t, i, hi, label, a11y, mini, children }: { t: Theme; i: number; hi: number; label: string; a11y?: string; mini: Mini; children: React.ReactNode }) {
+// (bare: with no word under it, like the day, which is just its date)
+function Tab({ t, i, hi, label, bare, mini, children }: { t: Theme; i: number; hi: number; label: string; bare?: boolean; mini: Mini; children: React.ReactNode }) {
   const on = hi === i;
   return (
     <Press
@@ -190,14 +188,16 @@ function Tab({ t, i, hi, label, a11y, mini, children }: { t: Theme; i: number; h
       }}
       box={s.tab}
       style={s.tabIn}
-      accessibilityLabel={a11y || label}
+      accessibilityLabel={label}
       accessibilityState={{ selected: on }}>
       <Animated.View style={{ opacity: on ? mini.dim : Animated.multiply(mini.dim, 0.62), transform: [{ scale: mini.icon }] }}>{children}</Animated.View>
-      <Animated.View style={[s.word, { opacity: mini.word, height: mini.wordH, marginTop: mini.wordGap }]}>
-        <Text numberOfLines={1} style={[s.tabT, { color: t.ink, opacity: on ? 1 : 0.62 }]}>
-          {label}
-        </Text>
-      </Animated.View>
+      {bare ? null : (
+        <Animated.View style={[s.word, { opacity: mini.word, height: mini.wordH, marginTop: mini.wordGap }]}>
+          <Text numberOfLines={1} style={[s.tabT, { color: t.ink, opacity: on ? 1 : 0.62 }]}>
+            {label}
+          </Text>
+        </Animated.View>
+      )}
     </Press>
   );
 }
@@ -257,6 +257,7 @@ const s = StyleSheet.create({
   tabIn: { alignItems: 'center' },
   word: { overflow: 'hidden', justifyContent: 'center' },
   tabT: { fontFamily: F.medium, fontSize: 11 },
+  date: { fontFamily: F.medium, fontSize: 17, letterSpacing: -0.3 },
   // (it grows out of Profile, just under its bottom-right corner)
   menu: { position: 'absolute', right: 0, bottom: BAR_H + 10, minWidth: 236, transformOrigin: ['86%', '100%', 0] },
   menuIn: { paddingVertical: 6 },

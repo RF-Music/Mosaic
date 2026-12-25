@@ -39,13 +39,3 @@ export function play(turns: Turn[], ease: (p: number) => number, t0: number, lat
 export function prime(l: Animated.Value[]) {
   l.forEach((v) => Animated.timing(v, { toValue: 0, duration: 1, useNativeDriver: true }).start());
 }
-
-/* ---------- how a tile turns over: leans back a hair, swings round, a hair past, and settles ---------- */
-const over = (p: number) => {
-  const c = 0.8;
-  return p < 0.5 ? (Math.pow(2 * p, 2) * ((c + 1) * 2 * p - c)) / 2 : (Math.pow(2 * p - 2, 2) * ((c + 1) * (2 * p - 2) + c) + 2) / 2;
-};
-// it's done in two halves, one for each side: the side on show turns until it's edge-on, and the other carries on from there. So only
-// one of them is ever being drawn or moved
-export const turnAway = (p: number) => over(p / 2) * 2;
-export const turnIn = (p: number) => over(0.5 + p / 2) * 2 - 1;

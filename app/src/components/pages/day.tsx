@@ -11,6 +11,7 @@ import { Arrive, Lines, Rise } from '@/components/arrive';
 import { AnonAvatar, Avatar, Btn, Count } from '@/components/bits';
 import { SdGlow, WdIntro } from '@/components/day-intros';
 import { Ear } from '@/components/ear';
+import { MoonFace } from '@/components/moon-face';
 import { useChrome } from '@/components/page';
 import { Pop, Press } from '@/components/press';
 import { Comments } from '@/components/review-card';
@@ -18,6 +19,7 @@ import { sdAfter, sdAhead, sdCool, sdCover, sdGo, sdRunning, sdTarget, sdWarm, u
 import * as api from '@/lib/api';
 import { cleanWord, dictFull, dictRoot, dictShort, DWORD, type Full, type Sense } from '@/lib/dict';
 import { kvGet, kvSet } from '@/lib/kv';
+import { moonAge, moonName } from '@/lib/moon';
 import { ease, knock, tick } from '@/lib/motion';
 import { PV, pvStop, pvToggle } from '@/lib/preview';
 import { showTopBar, useHideOnScroll } from '@/lib/scroll';
@@ -98,7 +100,6 @@ function Today({ on }: { on: boolean }) {
   const today = ukDay();
   const size = Math.min(360, W * 0.86);
   const spin = useRef(new Animated.Value(CALM ? 1 : 0)).current;
-  const yy = useRef<ComponentRef<typeof View>>(null);
   const [press, setPress] = useState<'sotd' | 'wotd' | null>(null);
   useEffect(() => {
     if (!on) return;
@@ -106,33 +107,28 @@ function Today({ on }: { on: boolean }) {
     spin.setValue(0);
     Animated.timing(spin, { toValue: 1, duration: 800, easing: EASE, useNativeDriver: true }).start();
   }, [on, spin]);
-  // while you're choosing, both are got ready: the song's wall of covers (if its opening will play), to start from the Song side the
-  // moment you tap it, and what the word means
+  // while you're choosing, both are got ready: the song's wall of covers (if its opening will play), to start the moment you tap Song, and
+  // what the word means
   useEffect(() => {
     if (!on) return;
-    let live = true;
-    const a = setTimeout(async () => {
+    const a = setTimeout(() => {
       const s = S.sotdOK ? S.sotd.days[today] : undefined;
-      if (!s || !sdIntroDue(s)) return;
-      // (it may still be turning, or sliding in: only its middle, and how far down that is, can be relied on)
-      const r = await measure(yy.current);
-      if (live && r && r.w) sdWarm(s, { x: W / 2 - (58 / 320) * size, y: r.y + r.h / 2 - (30 / 320) * size });
+      if (s && sdIntroDue(s)) sdWarm(s);
     }, 120);
     const b = setTimeout(() => {
       const w = S.wotdOK && S.wotd.days[today];
       if (w) dictFull(w.toLowerCase().trim(), w);
     }, 860);
     return () => {
-      live = false;
       clearTimeout(a);
       clearTimeout(b);
       sdCool();
     };
-  }, [on, today, W, size]);
+  }, [on, today]);
   const go = (k: 'sotd' | 'wotd') => {
     if (k === 'sotd' ? !S.sotdOK : !S.wotdOK) return;
     Haptics.selectionAsync().catch(() => {});
-    // the covers turn in over this page, and the song's page takes its place once they hide it. (A page loaded on an earlier day gets
+    // the covers come in over this page, and the song's page takes its place once they hide it. (A page loaded on an earlier day gets
     // today's song first, so that opens the ordinary way)
     const s = S.sotd.days[today];
     if (k === 'sotd' && sdIntroDue(s) && !(S.loadedAt && ukDay(S.loadedAt) !== ukDay())) {
@@ -144,6 +140,7 @@ function Today({ on }: { on: boolean }) {
     openDay(k);
   };
   const ink = 'rgba(244,242,247,0.92)';
+  const moon = moonAge();
   const side = (k: 'sotd' | 'wotd') => {
     const ok = k === 'sotd' ? S.sotdOK : S.wotdOK,
       p = press === k,
@@ -192,54 +189,60 @@ function Today({ on }: { on: boolean }) {
       {!S.sotdOK && !S.wotdOK ? (
         <Text style={[st.meta, { color: t.soft, textAlign: 'center', marginTop: 30 }]}>Song of the Day and Word of the Day aren’t available right now. Try again in a moment.</Text>
       ) : (
-        <Animated.View
-          ref={yy}
-          accessible
-          accessibilityRole="adjustable"
-          accessibilityLabel="Song of the Day or Word of the Day"
-          accessibilityActions={[
-            ...(S.sotdOK ? [{ name: 'sotd', label: 'Song of the Day' }] : []),
-            ...(S.wotdOK ? [{ name: 'wotd', label: 'Word of the Day' }] : []),
-          ]}
-          onAccessibilityAction={(e) => go(e.nativeEvent.actionName as 'sotd' | 'wotd')}
-          style={{
-            width: size,
-            height: size,
-            marginTop: 10,
-            opacity: spin,
-            shadowColor: '#000',
-            shadowOpacity: 0.4,
-            shadowRadius: 26,
-            shadowOffset: { width: 0, height: 12 },
-            transform: [
-              { rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['-140deg', '0deg'] }) },
-              { scale: spin.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) },
-            ],
-          }}>
-          <Svg viewBox="-160 -160 320 320" width={size} height={size}>
-            <Defs>
-              <SvgGrad id="yyRim" gradientUnits="userSpaceOnUse" x1={-150} y1={-150} x2={150} y2={150}>
-                <Stop offset={0} stopColor="#fff" stopOpacity={0.95} />
-                <Stop offset={0.28} stopColor="#fff" stopOpacity={0.3} />
-                <Stop offset={0.52} stopColor="#fff" stopOpacity={0.07} />
-                <Stop offset={0.78} stopColor="#fff" stopOpacity={0.34} />
-                <Stop offset={1} stopColor="#fff" stopOpacity={0.8} />
-              </SvgGrad>
-              <RadialGradient id="yyG1" gradientUnits="userSpaceOnUse" cx={-62} cy={-92} r={200}>
-                <Stop offset={0} stopColor="#2c2c34" />
-                <Stop offset={0.45} stopColor="#0f0f13" />
-                <Stop offset={1} stopColor="#040405" />
-              </RadialGradient>
-              <RadialGradient id="yyG2" gradientUnits="userSpaceOnUse" cx={62} cy={92} r={200}>
-                <Stop offset={0} stopColor="#25252c" />
-                <Stop offset={0.45} stopColor="#0b0b0e" />
-                <Stop offset={1} stopColor="#030304" />
-              </RadialGradient>
-            </Defs>
-            <Circle r={150} fill="none" stroke="url(#yyRim)" strokeWidth={2.6} />
-            {order.map(side)}
-          </Svg>
-        </Animated.View>
+        <>
+          <Animated.View
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel="Song of the Day or Word of the Day"
+            accessibilityActions={[
+              ...(S.sotdOK ? [{ name: 'sotd', label: 'Song of the Day' }] : []),
+              ...(S.wotdOK ? [{ name: 'wotd', label: 'Word of the Day' }] : []),
+            ]}
+            onAccessibilityAction={(e) => go(e.nativeEvent.actionName as 'sotd' | 'wotd')}
+            style={{
+              width: size,
+              height: size,
+              marginTop: 10,
+              opacity: spin,
+              shadowColor: '#000',
+              shadowOpacity: 0.4,
+              shadowRadius: 26,
+              shadowOffset: { width: 0, height: 12 },
+              transform: [
+                { rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['-140deg', '0deg'] }) },
+                { scale: spin.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) },
+              ],
+            }}>
+            <Svg viewBox="-160 -160 320 320" width={size} height={size}>
+              <Defs>
+                <SvgGrad id="yyRim" gradientUnits="userSpaceOnUse" x1={-150} y1={-150} x2={150} y2={150}>
+                  <Stop offset={0} stopColor="#fff" stopOpacity={0.95} />
+                  <Stop offset={0.28} stopColor="#fff" stopOpacity={0.3} />
+                  <Stop offset={0.52} stopColor="#fff" stopOpacity={0.07} />
+                  <Stop offset={0.78} stopColor="#fff" stopOpacity={0.34} />
+                  <Stop offset={1} stopColor="#fff" stopOpacity={0.8} />
+                </SvgGrad>
+                <RadialGradient id="yyG1" gradientUnits="userSpaceOnUse" cx={-62} cy={-92} r={200}>
+                  <Stop offset={0} stopColor="#2c2c34" />
+                  <Stop offset={0.45} stopColor="#0f0f13" />
+                  <Stop offset={1} stopColor="#040405" />
+                </RadialGradient>
+                <RadialGradient id="yyG2" gradientUnits="userSpaceOnUse" cx={62} cy={92} r={200}>
+                  <Stop offset={0} stopColor="#25252c" />
+                  <Stop offset={0.45} stopColor="#0b0b0e" />
+                  <Stop offset={1} stopColor="#030304" />
+                </RadialGradient>
+              </Defs>
+              <Circle r={150} fill="none" stroke="url(#yyRim)" strokeWidth={2.6} />
+              {order.map(side)}
+            </Svg>
+          </Animated.View>
+          {/* under it, the moon as it is tonight and the name of its phase */}
+          <View style={st.moon}>
+            <MoonFace p={moon} size={44} ink={t.ink} />
+            <Text style={[st.moonT, { color: t.ink }]}>{moonName(moon)}</Text>
+          </View>
+        </>
       )}
     </ScrollView>
   );
@@ -281,7 +284,7 @@ function Sotd({ on }: { on: boolean }) {
   const ent = sl.find((x) => x.user === S.user);
   const mine = s && !ent ? myReview({ title: s.title, artist: s.artist, type: 'Song' }) : null;
   // the opening: while it runs the page is in place behind the covers, all but its own cover, its words and its ear. The words rise in
-  // (rise, 0 to 1) as the covers turn away, the cover comes up under the one that's landing on it, and the ear slides in last
+  // (rise, 0 to 1) as the covers fade away, the cover comes up under the one that's landing on it, and the ear slides in last
   const ph = useSdPhase();
   const opening = ph === 'run' || ph === 'lift';
   // until it's been worked out whether the opening plays this time, a page that might play it stays empty: the song never shows for a
@@ -1263,6 +1266,8 @@ function WordPick({ day, onClose }: { day: string; onClose: () => void }) {
 const st = StyleSheet.create({
   kick: { fontFamily: F.semibold, fontSize: 12, opacity: 0.8, marginBottom: 14 },
   dayh: { fontFamily: F.semibold, fontSize: 40, letterSpacing: -0.8, alignSelf: 'flex-start', marginBottom: 20, fontVariant: ['tabular-nums'] },
+  moon: { alignItems: 'center', gap: 9, marginTop: 26 },
+  moonT: { fontFamily: F.medium, fontSize: 13 },
   h2: { fontFamily: F.bold, fontSize: 24, marginBottom: 14 },
   h3: { fontFamily: F.medium, fontSize: 18, marginTop: 34, marginBottom: 14 },
   meta: { fontFamily: F.regular, fontSize: 13, lineHeight: 18 },
