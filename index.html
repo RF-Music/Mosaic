@@ -254,8 +254,12 @@ nav .dtab{font-variant-numeric:tabular-nums}
 .dayp{display:flex;flex-direction:column;align-items:center;text-align:center}
 .dayp .sdk{margin:0 0 2px}
 .dayh{margin:0 0 20px;font-size:clamp(34px,6vw,54px);font-weight:600;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
-.daym{display:flex;flex-direction:column;align-items:center;gap:9px;margin:26px 0 0;font-size:13px;font-weight:500;letter-spacing:.01em}
-.yy{width:min(360px,86vw);aspect-ratio:1;filter:drop-shadow(0 12px 30px rgba(0,0,0,.4));transition:filter .35s}
+.daym{margin:4px 0 0;font-size:13px;line-height:18px;font-weight:500;letter-spacing:.01em}
+/* the yin and yang and the moon under it: two circles of one size, as big as lets both be on the screen at once */
+.dayp{--dc:max(180px,min(360px,86vw,(100vh - 196px)/2))}
+html.pwa .dayp{--dc:max(180px,min(360px,86vw,(100vh - env(safe-area-inset-top,0px) - var(--pth) - var(--pbh) - 118px)/2))}
+.yy+.yy{margin-top:4px}
+.yy{width:var(--dc);aspect-ratio:1;filter:drop-shadow(0 12px 30px rgba(0,0,0,.4));transition:filter .35s}
 .yy:has(.yys:hover),.yy:has(.yys:focus-visible){filter:drop-shadow(0 12px 30px rgba(0,0,0,.4)) drop-shadow(0 0 22px color-mix(in srgb,var(--ink) 22%,transparent))}
 .yy.spin svg{animation:yyin .8s cubic-bezier(.2,.7,.2,1) both}
 @keyframes yyin{from{transform:rotate(-140deg) scale(.88);opacity:0}to{transform:none;opacity:1}}
@@ -1366,7 +1370,7 @@ dialog[open]::backdrop{animation:dimin .22s ease}
 .covbtn{display:block;align-self:start;background:none;border:0;padding:0;cursor:pointer;border-radius:6px}
 .covbtn .cover{transition:filter .15s}.covbtn:hover .cover{filter:brightness(1.07)}
 /* the artwork tile turns over to show the song's details on its back (turnOver): two flat sides, only one of them there at a time, except
-   while it's turning (.tn), when both are, back to back in 3D. The dark over each side is the light leaving it as it goes edge-on */
+   while it's turning (.tn), when both are, back to back in 3D. */
 .cvf{position:relative}
 .cvi{position:relative;display:block}
 .cvi>.covbtn{position:relative}
@@ -1382,7 +1386,6 @@ dialog[open]::backdrop{animation:dimin .22s ease}
 .cvf.tn[data-ax="D1"] .cvbk{transform:rotate3d(1,1,0,180deg)}
 .cvf.tn[data-ax="D2"] .cvbk{transform:rotate3d(1,-1,0,180deg)}
 .cvf.on .cvi>.covbtn,.cvf:not(.on) .cvbk{pointer-events:none}
-.tn .covbtn::after,.tn .cvbk::before,.tn .shfr::after,.tn .shbk::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;background:#000;opacity:0;pointer-events:none}
 .cvbk canvas.cbg{position:absolute;left:-8%;top:-8%;width:116%;height:116%;object-fit:cover}
 /* what's looked up for a back (the album, the length…) comes up softly in its place */
 .cvv:not(.na),.facts dd:not(.na){animation:cvvin .3s ease both}
@@ -2703,8 +2706,9 @@ function fullMoonDay(y,m){var c=fullMoonDay.c=fullMoonDay.c||{},key=y+"-"+m;if(c
 for(var k=k0-2;k<=k0+2;k++){var d=ukDay(moonPhaseMs(k+0.5)),day=+d.slice(8,10);if(+d.slice(0,4)===y&&+d.slice(5,7)===m&&(!best||day<best))best=day}return c[key]=best}
 /* tonight's moon, drawn: the lit part in the page's ink over a faint disc with a fine rim, lit on the right while it waxes and the
    left while it wanes; the shadow's edge (half an ellipse) bulges into the lit half while it's a crescent, out of it once gibbous */
-function moonSVG(p,sz){sz=sz||40;var c=sz/2,r=c-1,x=Math.cos(2*Math.PI*p),rx=(Math.abs(x)*r).toFixed(2),w=p<0.5,o=w?1:0,n=w?(x<0?1:0):(x<0?0:1);
-return '<svg class="mmoon" viewBox="0 0 '+sz+' '+sz+'" width="'+sz+'" height="'+sz+'" aria-hidden="true"><circle cx="'+c+'" cy="'+c+'" r="'+r+'" style="fill:var(--ink);fill-opacity:.08;stroke:var(--ink);stroke-opacity:.35"/><path d="M'+c+' '+(c-r)+'A'+r+' '+r+' 0 0 '+o+' '+c+' '+(c+r)+'A'+rx+' '+r+' 0 0 '+n+' '+c+' '+(c-r)+'Z" style="fill:var(--ink);fill-opacity:.92"/></svg>'}
+function moonPath(p,r,c){var x=Math.cos(2*Math.PI*p),w=p<0.5;return 'M'+c+' '+(c-r)+'A'+r+' '+r+' 0 0 '+(w?1:0)+' '+c+' '+(c+r)+'A'+(Math.abs(x)*r).toFixed(2)+' '+r+' 0 0 '+(w===x<0?1:0)+' '+c+' '+(c-r)+'Z'}
+function moonSVG(p,sz){sz=sz||40;var c=sz/2,r=c-1;
+return '<svg class="mmoon" viewBox="0 0 '+sz+' '+sz+'" width="'+sz+'" height="'+sz+'" aria-hidden="true"><circle cx="'+c+'" cy="'+c+'" r="'+r+'" style="fill:var(--ink);fill-opacity:.08;stroke:var(--ink);stroke-opacity:.35"/><path d="'+moonPath(p,r,c)+'" style="fill:var(--ink);fill-opacity:.92"/></svg>'}
 /* how many mosaics a review is tiled into: a count anyone can see, with no names (online it comes from the server, which can count
    mosaics that are still private) */
 function tileN(id){if(id==null)return 0;id=String(id);if(!REMOTE){var n=0;Object.keys(S.mos||{}).forEach(function(k){(S.mos[k]||[]).forEach(function(x){if(x&&x.rid===id)n++})});return n}return (S.tileN||{})[id]||0}
@@ -4272,25 +4276,18 @@ var FDIR6=[["0,1,0","Y",1],["0,1,0","Y",-1],["1,0,0","X",1],["1,0,0","X",-1],["1
 function flipDir(){var b=store.get("ln_fbag",null);if(!Array.isArray(b)||!b.length||b.some(function(i){return !(i>=0&&i<6)})){b=[0,1,2,3,4,5];for(var i=5;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=b[i];b[i]=b[j];b[j]=t}}
 var d=FDIR6[b.pop()];store.set("ln_fbag",b);return {v:d[0],ax:d[1],sg:d[2]||(Math.random()<.5?1:-1)}}
 /* ---------- covers turning over ----------
-   Every cover that turns over (a review's, the one you've picked to feel, a song's page, Listen's) turns the same way, here: it springs up
-   off the page as it goes, the light leaves it as it passes edge-on, and it swings a touch past before it settles. It answers every tap:
-   one that lands mid-turn sends it straight back from wherever it had got to, at the speed it was going. Lying still, front or back, it's
-   a flat picture (so what's on its back is sharp, and a page full of them costs nothing); it's only in 3D while it turns (.tn) */
-var PSEU=!!(window.KeyframeEffect&&"pseudoElement" in KeyframeEffect.prototype);
-/* a spring t seconds on: how far it still has to go (it started d away, moving at v), and how fast it's moving */
-function springAt(d,v,t){var w=10.4,z=.71,a=z*w,b=w*Math.sqrt(1-z*z),e=Math.exp(-a*t),q=(v+a*d)/b,c=Math.cos(b*t),s=Math.sin(b*t);
-return [e*(d*c+q*s),e*(b*(q*c-d*s)-a*(d*c+q*s))]}
-function turnOver(f,cv,on){var T=f._tn,to=on?180:0,d=on?-180:180,v=0,dir,k,N=44,MS=740,a=[],sh=[],an,ks,op;f.classList.toggle("on",on);
+   Every cover that turns over (a review's, the one you've picked to feel, a song's page, Listen's) turns the same way, here: one plain, even
+   turn in six tenths of a second. It answers every tap: one that lands mid-turn sends it back from wherever it had got to. Lying still,
+   front or back, it's a flat picture (so what's on its back is sharp, and a page full of them costs nothing); it's only in 3D while it
+   turns (.tn) */
+function turnOver(f,cv,on){var T=f._tn,to=on?180:0,at=180-to,dir,an;f.classList.toggle("on",on);
 if(!cv.animate||amzCalm()){turnStop(f);return}
-if(T){var q=springAt(T.d,T.v,Math.max(0,(performance.now()-T.t)/1000));d=T.to+q[0]-to;v=q[1];dir=T.dir;f._tn=null;T.an.forEach(function(x){x.cancel()})}
+if(T){at=T.at+(T.to-T.at)*(T.an.effect.getComputedTiming().progress||0);dir=T.dir;f._tn=null;T.an.cancel()}
 else{dir=flipDir();f.dataset.ax=dir.ax;f.classList.add("tn")}
-for(k=0;k<=N;k++){var p=k/N,g=to+springAt(d,v,p*MS/1000)[0]*(1-Math.pow(p,7)),s=Math.abs(Math.sin(g*Math.PI/180));
-a.push({transform:"scale("+(1+.08*s).toFixed(4)+") rotate3d("+dir.v+","+(dir.sg*g).toFixed(2)+"deg)"});sh.push({opacity:(.5*s*s).toFixed(3)})}
-op={duration:MS,easing:"linear",fill:"both"};an=[cv.animate(a,op)];ks=cv.children;
-if(PSEU&&ks.length>1)try{an.push(ks[0].animate(sh,{duration:MS,easing:"linear",fill:"both",pseudoElement:"::after"}),ks[1].animate(sh,{duration:MS,easing:"linear",fill:"both",pseudoElement:"::before"}))}catch(e){}
-T=f._tn={d:d,v:v,to:to,t:performance.now(),dir:dir,an:an};an[0].onfinish=function(){if(f._tn===T)turnStop(f)}}
+an=cv.animate([at,to].map(function(g){return {transform:"rotate3d("+dir.v+","+(dir.sg*g).toFixed(2)+"deg)"}}),{duration:600,easing:"cubic-bezier(.45,.05,.25,1)",fill:"both"});
+T=f._tn={at:at,to:to,dir:dir,an:an};an.onfinish=function(){if(f._tn===T)turnStop(f)}}
 /* flat again, whichever side is up */
-function turnStop(f){var T=f._tn;f._tn=null;f.classList.remove("tn");if(T)T.an.forEach(function(x){x.cancel()})}
+function turnStop(f){var T=f._tn;f._tn=null;f.classList.remove("tn");if(T)T.an.cancel()}
 /* the softened cover behind the words on a back: the same small canvas as the glows, rather than a live blur that has to be worked out
    again at every step of the turn */
 function backBg(u){return u&&okArt(u)?'<canvas class="soft cbg" width="48" height="48" data-soft="'+esc(u)+'" data-blur="2.6"></canvas>':''}
@@ -4921,8 +4918,14 @@ side("sotd",S.sotdOK,"Song of the Day","M0 -150A150 150 0 0 0 0 150A75 75 0 0 1 
 side("wotd",S.wotdOK,"Word of the Day","M0 -150A150 150 0 0 1 0 150A75 75 0 0 1 0 0A75 75 0 0 0 0 -150Z",'<circle class="yye ye2" cx="0" cy="75" r="19"/>',
 '<text class="yyi yyabc" x="74" y="92">Abc</text>',[58,24,"Word"],[58,48,"of the Day"])+
 '</svg></div>'+dayMoon()+'</section>'}
-/* under it, the moon as it is tonight and the name of its phase */
-function dayMoon(){var p=moonAge();return '<p class="daym">'+moonSVG(p,44)+moonName(p)+'</p>'}
+/* under it, a circle of the same size: the moon as it is tonight, its dark side in the same black glass and its lit side pale, with its
+   seas (x, y, rx, ry) showing; then the name of its phase */
+var SEAS=[[-34,-72,50,43],[-88,-16,40,60],[-66,-52,34,34],[-52,44,42,30],[-14,60,30,21],[-84,62,18,17],[30,-62,31,28],[60,-24,38,30],[91,17,21,30],[61,38,16,16],[107,-50,14,11]];
+function dayMoon(){var p=moonAge(),lit=moonPath(p,150,0);return '<div class="yy"><svg viewBox="-160 -160 320 320" aria-hidden="true"><defs>'+
+'<radialGradient id="moG" gradientUnits="userSpaceOnUse" cx="-42" cy="-56" r="235"><stop offset="0" stop-color="#fbfaf7"/><stop offset=".5" stop-color="#dfdde5"/><stop offset="1" stop-color="#9f9cac"/></radialGradient>'+
+'<radialGradient id="moS"><stop offset="0" stop-color="#6f6c80" stop-opacity=".34"/><stop offset=".55" stop-color="#6f6c80" stop-opacity=".27"/><stop offset="1" stop-color="#6f6c80" stop-opacity="0"/></radialGradient>'+
+'<clipPath id="moL"><path d="'+lit+'"/></clipPath></defs><circle r="150" fill="url(#yyG2)"/><path d="'+lit+'" fill="url(#moG)"/><g clip-path="url(#moL)" fill="url(#moS)">'+
+SEAS.map(function(e){return '<ellipse cx="'+e[0]+'" cy="'+e[1]+'" rx="'+e[2]+'" ry="'+e[3]+'"/>'}).join("")+'</g><circle class="yyo" r="150"/></svg></div><p class="daym">'+moonName(p)+'</p>'}
 function wireToday(){var y=$(".yy.spin");S.yySpin=false;if(y)y.addEventListener("animationend",function(){y.classList.remove("spin")},{once:true});
 [].forEach.call(document.querySelectorAll(".yys"),function(g){g.onpointerenter=function(){if(g.nextElementSibling)g.parentNode.appendChild(g)}})
 /* the song's intro is got ready while you choose, so tapping Song starts it straight away, over this page */
