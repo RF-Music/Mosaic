@@ -16,6 +16,7 @@ export function Sheet({
   ink,
   soft,
   pad = 18,
+  top,
   onKeys,
   onClose,
   children,
@@ -27,6 +28,8 @@ export function Sheet({
   soft: string;
   // the room either side of its title
   pad?: number;
+  // how far down the screen its top edge always is, however much is in it (which then fills it). Without one it's as tall as what's in it
+  top?: number;
   // the keyboard's come up
   onKeys?: () => void;
   onClose: () => void;
@@ -101,6 +104,8 @@ export function Sheet({
     [drag, live, close],
   );
 
+  // (never so tall that the keyboard pushes its top off the screen)
+  const tall = top == null ? undefined : Math.round(Math.min(H - top, H - insets.top - 10 - keys));
   const y = Animated.subtract(Animated.add(a.interpolate({ inputRange: [0, 1], outputRange: [h || H, 0] }), drag), up);
   return (
     <Modal transparent animationType="none" onRequestClose={close} statusBarTranslucent>
@@ -110,14 +115,20 @@ export function Sheet({
       <Pressable style={{ flex: 1 }} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
       <Animated.View
         onLayout={(e) => setH(Math.ceil(e.nativeEvent.layout.height))}
-        style={[s.sheet, { backgroundColor: bg, paddingBottom: insets.bottom + 14, transform: [{ translateY: y }] }]}>
+        style={[s.sheet, { backgroundColor: bg, paddingBottom: insets.bottom + (tall ? 8 : 14), transform: [{ translateY: y }] }, tall ? { height: tall } : null]}>
         <View style={[s.head, { paddingHorizontal: pad }]} {...pull.panHandlers}>
-          <Text style={[s.title, { color: ink }]}>{title}</Text>
-          <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
-            <Text style={{ color: soft, fontSize: 24 }}>×</Text>
+          {/* (at a set height its title sits in the middle) */}
+          {tall ? <View style={s.side} /> : null}
+          <Text style={[tall ? s.titleMid : s.title, { color: ink }]}>{title}</Text>
+          <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close" style={tall ? s.side : null}>
+            <Text style={{ color: soft, fontSize: 24, lineHeight: 26, textAlign: 'right' }}>×</Text>
           </Pressable>
         </View>
-        {children({ max: Math.min(420, H - insets.top - insets.bottom - keys - 84), close })}
+        {tall ? (
+          <View style={{ flex: 1, paddingHorizontal: pad }}>{children({ max: tall, close })}</View>
+        ) : (
+          children({ max: Math.min(420, H - insets.top - insets.bottom - keys - 84), close })
+        )}
         {/* (more of it below the bottom of the screen, for when it springs or is pulled up a little) */}
         <View style={[s.under, { backgroundColor: bg }]} />
       </Animated.View>
@@ -129,5 +140,7 @@ const s = StyleSheet.create({
   sheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, paddingBottom: 8 },
   title: { fontFamily: F.bold, fontSize: 17 },
+  titleMid: { fontFamily: F.semibold, fontSize: 13.5 },
+  side: { width: 24 },
   under: { position: 'absolute', left: 0, right: 0, top: '100%', height: 80 },
 });

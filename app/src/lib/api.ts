@@ -329,19 +329,28 @@ export function toggleLike(rid: number | string, only?: 'on') {
 }
 
 /* ---------- comments ---------- */
-export async function addComment(rid: number | string, text: string) {
-  const r = await supabase.from('review_comments').insert({ review_id: rid, body: text }).select('id,created_at').single();
-  if (r.error || !r.data) return { error: (r.error && r.error.message) || 'x' };
+// under: the comment it's a reply to
+export async function addComment(rid: number | string, text: string, under?: number | null) {
+  const r = await supabase
+    .from('review_comments')
+    .insert({ review_id: rid, body: text, ...(under ? { parent_id: under } : {}) })
+    .select('*')
+    .single();
+  if (r.error || !r.data) {
+    toast("Couldn't post your comment. Try again.");
+    return { error: (r.error && r.error.message) || 'x' };
+  }
   S.mut++;
   (S.comments[rid] = S.comments[rid] || []).push({
     id: (r.data as any).id,
     user: S.user!,
     text,
-    date: String((r.data as any).created_at).slice(0, 10),
+    date: ukDay((r.data as any).created_at),
+    pid: (r.data as any).parent_id ?? null,
   });
   ease();
   emit();
-  return {};
+  return { id: (r.data as any).id as number };
 }
 export async function delComment(cid: number, rid: number | string) {
   const r = await supabase.from('review_comments').delete().eq('id', cid);
@@ -351,7 +360,8 @@ export async function delComment(cid: number, rid: number | string) {
   }
   S.mut++;
   const l = S.comments[rid];
-  if (l) S.comments[rid] = l.filter((c) => String(c.id) !== String(cid));
+  // (its replies go with it)
+  if (l) S.comments[rid] = l.filter((c) => String(c.id) !== String(cid) && String(c.pid) !== String(cid));
   ease();
   emit();
 }

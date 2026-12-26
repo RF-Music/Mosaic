@@ -40,7 +40,8 @@ export type Acct = {
   email?: string;
   notes?: Note[];
 };
-export type Comment = { id: number; user: string; text: string; date: string };
+// pid: the comment it's a reply to
+export type Comment = { id: number; user: string; text: string; date: string; pid: number | null };
 export type Msg = {
   id: number | string;
   from: string;
@@ -71,6 +72,8 @@ export const S = {
   likeAt: {} as Record<string, Record<string, string>>,
   reposts: {} as Record<string, string[]>,
   comments: {} as Record<string, Comment[]>,
+  // the database can keep replies to comments
+  repOK: false,
   social: false,
   msgOK: false,
   dm: [] as Msg[],
@@ -720,7 +723,7 @@ export async function loadRemote() {
     ),
     safe(supabase.from('review_likes').select('review_id,user_id,created_at')),
     safe(supabase.from('review_reposts').select('review_id,user_id')),
-    safe(supabase.from('review_comments').select('id,review_id,user_id,body,created_at').order('created_at', { ascending: true })),
+    safe(supabase.from('review_comments').select('*').order('created_at', { ascending: true })),
     safe(supabase.from('notifications').select('id,kind,review_id')),
     loadLater(),
     loadPlats(),
@@ -802,9 +805,11 @@ export async function loadRemote() {
             id: x.id,
             user: by[x.user_id].name,
             text: x.body,
-            date: String(x.created_at).slice(0, 10),
+            date: ukDay(x.created_at),
+            pid: x.parent_id ?? null,
           });
       });
+      S.repOK = (sr[2].data || []).some((x: any) => 'parent_id' in x);
       if (m && !sr[3].error) {
         const km: Record<string, any> = {};
         (sr[3].data || []).forEach((x: any) => {

@@ -1,4 +1,5 @@
 import { kvGet, kvSet } from './kv';
+import { regionName } from './regions';
 import { fold } from './util';
 
 /* ---------- questions for MusicBrainz ----------
@@ -49,17 +50,26 @@ function next() {
    Each is asked about once, then remembered on this phone ('' when nobody knows). */
 const SHORT: Record<string, string> = { GB: 'UK', US: 'USA', AE: 'UAE' };
 export function countryName(c: string) {
-  if (!c) return '';
-  if (SHORT[c]) return SHORT[c];
-  try {
-    return new Intl.DisplayNames(['en'], { type: 'region' }).of(c) || c;
-  } catch {
-    return c;
-  }
+  return !c ? '' : SHORT[c] || regionName(c) || c;
+}
+// a place with its country's name in full, if all it has is the code (Sturge Town, JM: how the app used to keep them)
+export function inFull(p: string) {
+  return p.replace(/(^|, )([A-Z]{2})$/, (all, a, c) => (regionName(c) ? a + countryName(c) : all));
 }
 let MEM: Record<string, string> | null = null;
 export function placesKnown() {
-  return MEM || (MEM = kvGet<Record<string, string>>('ln_loc', {}) || {});
+  if (MEM) return MEM;
+  const m = (MEM = kvGet<Record<string, string>>('ln_loc', {}) || {});
+  let old = false;
+  Object.keys(m).forEach((k) => {
+    const v = typeof m[k] === 'string' ? inFull(m[k]) : m[k];
+    if (v !== m[k]) {
+      m[k] = v;
+      old = true;
+    }
+  });
+  if (old) kvSet('ln_loc', m);
+  return m;
 }
 // the names to ask about: the whole name (Earth, Wind & Fire), then the first of several (Prince, of Prince & The Revolution)
 export function artistNames(a: unknown): string[] {

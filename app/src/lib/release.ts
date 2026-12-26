@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { songDetails } from './info';
 import { kvGet, kvSet } from './kv';
-import { artistNames, askPlaces, countryName, mbGet, placeOf } from './places';
+import { artistNames, askPlaces, countryName, inFull, mbGet, placeOf } from './places';
 import { plain } from './preview';
 import { infoKey, type SongRef } from './store';
 import { fold } from './util';
@@ -127,7 +127,7 @@ export function releaseText(o: Release | null) {
   const c = o.c ? OLD[o.c] || (/^X/.test(o.c) ? '' : countryName(o.c)) || o.n : '';
   const the = /^(UK|USA|UAE|Netherlands|Philippines|Bahamas|Maldives|Gambia|Soviet Union|Czech Republic|Dominican Republic|.* Islands)$/.test(c) ? 'the ' : '';
   if (c) return 'Released in ' + the + c + d;
-  return o.f ? 'From ' + o.f + (d ? ', released' + d : '') : d ? 'Released' + d : '';
+  return o.f ? 'From ' + inFull(o.f) + (d ? ', released' + d : '') : d ? 'Released' + d : '';
 }
 
 // the line about a song, as soon as it's known

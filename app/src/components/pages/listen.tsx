@@ -25,13 +25,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtBlur } from '@/components/art-blur';
 import { AnonAvatar, Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
+import { Comments } from '@/components/comments';
 import { Stats, useStats } from '@/components/cover-back';
 import { EarIcon } from '@/components/ear-icon';
 import { Flip } from '@/components/flip';
 import { GLASS_GIVE } from '@/components/glass';
 import { Pop, Press, usePresence } from '@/components/press';
 import { RatingCurve } from '@/components/rating-curve';
-import { Comments } from '@/components/review-card';
 import { ShareTray } from '@/components/share-tray';
 import { Sheet } from '@/components/sheet';
 import { WordText, wordJustShut } from '@/components/word-box';
@@ -44,7 +44,7 @@ import { ANON, S, acct, cardSig, cmN, inLater, likeN, liked, logged, mosHasRev, 
 import { F, LISTEN_THEME } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { UI, lockPager, nav, useStill } from '@/lib/ui';
-import { artAt, numS } from '@/lib/util';
+import { artAt, numS, pl } from '@/lib/util';
 
 // Listen, as in the home-screen app: swipe up through tiles. Behind each cover is the same artwork, blurred and as wide as the
 // screen, its top and bottom edges carried on up and down, a touch brighter the higher the stars. Each plays its preview (the
@@ -63,6 +63,8 @@ const GAP = 5;
 const STARS_W = 158;
 // the ear's apps: the gap between them and the ear (and between them and like, comment and share)
 const EAR_GAP = 6;
+// the room kept over the cover, under the review
+const OVER = 18;
 const VIEW = { itemVisiblePercentThreshold: 60 };
 const CLIP = 15;
 
@@ -449,7 +451,8 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
         </>
       ) : null}
       {heart ? <Heart key={heart.k} x={heart.x} y={heart.y} onDone={() => setHeart(null)} /> : null}
-      {sheet ? <Below kind={sheet.kind} r={sheet.r} open={active} onClose={() => setSheet(null)} /> : null}
+      {/* (comments always come up as far as the top of the like button) */}
+      {sheet ? <Below kind={sheet.kind} r={sheet.r} top={Math.round((H + cw + OVER) / 2 - 3 * BEAD - 2 * GAP)} open={active} onClose={() => setSheet(null)} /> : null}
     </View>
   );
 });
@@ -641,17 +644,22 @@ function Back({ r, size, onTap }: { r: Review; size: number; onTap: (e: GestureR
   );
 }
 
-// comments and the share tray, in a sheet over Listen (which goes back down if you open a page from it)
-function Below({ kind, r, open, onClose }: { kind: 'cm' | 'share'; r: Review; open: boolean; onClose: () => void }) {
-  const sc = useRef<ComponentRef<typeof ScrollView>>(null);
-  // (the box to type in is the last thing in it)
-  const end = () => kind === 'cm' && setTimeout(() => sc.current?.scrollToEnd({ animated: true }), 60);
-  const any = useSel(() => cmN(r.id));
+// comments and the share tray, in a sheet over Listen (which goes back down if you open a page from it). top: where the comments' top edge
+// always comes up to
+function Below({ kind, r, top, open, onClose }: { kind: 'cm' | 'share'; r: Review; top: number; open: boolean; onClose: () => void }) {
+  const n = useSel(() => cmN(r.id));
+  const look = { open, bg: '#1b1a1f', ink: '#fff', soft: 'rgba(255,255,255,0.7)', pad: 16, onClose };
+  if (kind === 'cm')
+    return (
+      <Sheet {...look} title={n ? pl(n, 'comment') : 'Comments'} top={top}>
+        {() => <Comments r={r} fill />}
+      </Sheet>
+    );
   return (
-    <Sheet title={kind === 'cm' ? 'Comments' : 'Share'} open={open} bg="#1b1a1f" ink="#fff" soft="rgba(255,255,255,0.7)" pad={16} onKeys={end} onClose={onClose}>
+    <Sheet {...look} title="Share">
       {({ max }) => (
-        <ScrollView ref={sc} style={{ maxHeight: max, flexGrow: 0, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled">
-          {kind === 'cm' ? any || S.user ? <Comments r={r} /> : null : <ShareTray r={r} />}
+        <ScrollView style={{ maxHeight: max, flexGrow: 0, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled">
+          <ShareTray r={r} />
         </ScrollView>
       )}
     </Sheet>
@@ -825,7 +833,7 @@ const s = StyleSheet.create({
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30, gap: 14 },
   noteText: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: 'rgba(255,255,255,0.72)', textAlign: 'center' },
   inner: { flex: 1 },
-  above: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 18 },
+  above: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: OVER },
   below: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
   byBox: { maxWidth: '80%' },
   by: { flexDirection: 'row', alignItems: 'center', gap: 8 },

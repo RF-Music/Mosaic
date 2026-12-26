@@ -79,6 +79,11 @@ export function ukDay(t?: string | number | Date) {
     return '';
   }
 }
+// how many days ago a day was: 3d (or today)
+export function daysAgo(day: string) {
+  const n = Math.round((Date.parse(ukDay() + 'T12:00:00Z') - Date.parse(String(day).slice(0, 10) + 'T12:00:00Z')) / 864e5);
+  return n > 0 ? n + 'd' : 'today';
+}
 export function ukLeft() {
   const p = ukParts(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
   if (!p.hour) return 0;

@@ -2,11 +2,12 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from 'expo-symbols';
 import { memo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 
 import { Vivid } from '@/components/art-blur';
 import { AnonAvatar, Avatar, StarBar } from '@/components/bits';
+import { Comments } from '@/components/comments';
 import { CoverBack } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
@@ -120,7 +121,11 @@ export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: 
       </View>
 
       {share ? <ShareTray r={r} /> : null}
-      {open && S.social ? <Comments r={r} /> : null}
+      {open && S.social ? (
+        <View style={st.cmts}>
+          <Comments r={r} />
+        </View>
+      ) : null}
     </View>
   );
 });
@@ -229,63 +234,6 @@ function Act({ label, n, onPress, children }: { label: string; n?: number; onPre
   );
 }
 
-// the comments under a review: read them, add yours, take yours away
-export function Comments({ r }: { r: Review }) {
-  useSel(() => (S.comments[r.id] || []).map((c) => c.id).join());
-  const cm = S.comments[r.id] || [];
-  const [txt, setTxt] = useState(S.draft[r.id] || '');
-  const [busy, setBusy] = useState(false);
-  const post = async () => {
-    const v = txt.trim();
-    if (!v || busy) return;
-    setBusy(true);
-    const res = await api.addComment(r.id, v.slice(0, 300));
-    setBusy(false);
-    if (!res.error) {
-      setTxt('');
-      S.draft[r.id] = '';
-    }
-  };
-  return (
-    <View style={st.cmts}>
-      {cm.map((c) => (
-        <View key={c.id} style={st.cm}>
-          <Text style={st.cmT}>
-            <Text style={{ fontFamily: F.bold }} onPress={() => nav.user(c.user, S.user)}>
-              {c.user}
-            </Text>{' '}
-            {c.text} <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 11.5 }}>{c.date}</Text>
-          </Text>
-          {c.user === S.user ? (
-            <Pressable onPress={() => api.delComment(c.id, r.id)} hitSlop={8} accessibilityLabel="Delete comment">
-              <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 16 }}>×</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ))}
-      <View style={st.cmf}>
-        <TextInput
-          value={txt}
-          onChangeText={(x) => {
-            setTxt(x);
-            S.draft[r.id] = x;
-          }}
-          placeholder="Add a comment"
-          placeholderTextColor="rgba(255,255,255,0.45)"
-          maxLength={300}
-          style={st.cmIn}
-          keyboardAppearance="dark"
-          returnKeyType="send"
-          onSubmitEditing={post}
-        />
-        <Press onPress={post} give={0.93} style={[st.post, (!txt.trim() || busy) && { opacity: 0.5 }]}>
-          <Text style={st.postT}>Post</Text>
-        </Press>
-      </View>
-    </View>
-  );
-}
-
 const st = StyleSheet.create({
   card: { borderRadius: 26, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: '#16151a', padding: 12 },
   hl: { borderColor: '#ff63ad', borderWidth: 1.5 },
@@ -307,11 +255,5 @@ const st = StyleSheet.create({
   acts: { flexDirection: 'row', alignItems: 'center' },
   act: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, minHeight: 32 },
   count: { fontFamily: F.medium, fontSize: 12.5, color: '#fff' },
-  cmts: { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)', gap: 6 },
-  cm: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  cmT: { flex: 1, fontFamily: F.regular, fontSize: 13.5, lineHeight: 19, color: '#fff' },
-  cmf: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  cmIn: { flex: 1, height: 36, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)', paddingHorizontal: 12, color: '#fff', fontFamily: F.regular, fontSize: 14 },
-  post: { height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: '#fff', justifyContent: 'center' },
-  postT: { fontFamily: F.semibold, fontSize: 12.5, color: '#16151a' },
+  cmts: { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
 });
