@@ -839,17 +839,25 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsb:disabled:hover svg{transform:none;background:rgba(255,255,255,.13)}
 .lsn .tray{left:auto;right:100%;margin:0 10px 0 0;transform:translate(6px,-50%)}
 .lsn .sendw.open .tray{transform:translate(0,-50%)}
-.lscm{position:absolute;left:50%;bottom:0;z-index:5;display:flex;flex-direction:column;width:min(460px,100vw);max-height:62vh;padding:12px 16px 18px;transform:translateX(-50%);border-radius:16px 16px 0 0;background:rgba(18,18,22,.95);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 -10px 40px rgba(0,0,0,.45);text-align:left;cursor:default;animation:lsup .22s ease-out}
+/* Listen's comments always come up to the same height: their top edge is level with the top of the like button (--gt), however many there are */
+.lscm{position:absolute;left:50%;top:var(--gt,55%);bottom:0;z-index:5;display:flex;flex-direction:column;box-sizing:border-box;width:min(max(460px,2*var(--chw) + 136px),100vw);padding:10px 16px 12px;transform:translateX(-50%);border-radius:16px 16px 0 0;background:rgba(18,18,22,.95);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 -10px 40px rgba(0,0,0,.45);text-align:left;cursor:default;animation:lsup .22s ease-out}
 .lscm[hidden]{display:none}
 @keyframes lsup{from{transform:translate(-50%,30px);opacity:0}}
-.lscmh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:14px}
-.lscx{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
-.lscx svg{width:16px;height:16px}
-.lscm .cmts{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;margin:0;padding:0;border:0;color:#fff;font-size:14px}
-.lscm .cm{display:flex;justify-content:space-between;gap:10px}
-.lscm .meta{color:rgba(255,255,255,.5)}
-.lscm .cmf input{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18)}
-.lscm .cx{color:rgba(255,255,255,.6)}
+.lscmh{flex:none;display:grid;grid-template-columns:28px 1fr 28px;align-items:center;margin-bottom:4px;font-size:13.5px;text-align:center}
+.lscmh b{grid-column:2;font-weight:600}
+.lscx{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;color:#fff;opacity:.75;cursor:pointer}
+.lscx:hover{opacity:1}
+.lscx svg{width:15px;height:15px;stroke-width:1.6}
+.lscm .cmts{flex:1;display:flex;flex-direction:column;gap:0;min-height:0;margin:0;padding:0;border:0;color:#fff}
+.lscm .cml{flex:1;align-content:start;gap:18px;min-height:0;padding:8px 0 14px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.lscm .cml::-webkit-scrollbar{display:none}
+.lscm .cmn{color:#fff}
+.lscm .cmnone{margin-top:26px}
+.lscm .cmf{flex:none;padding-top:10px;border-top:1px solid rgba(255,255,255,.13)}
+.lscm .cmf input{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.lscm .cmgo{color:#fff}
+/* (typing: the same height, sat on top of the keyboard) */
+html.kbo .lscm{top:auto;bottom:var(--kb,0px);height:min(100% - var(--gt,55%),var(--vvh,100vh) - 60px)}
 /* pause and play, just off the cover's top-left corner. (The cover itself turns over for the details; on the website that also throws the
    genre cloud out to its left, with a small box at its bottom-left corner to add yours) */
 .lspz{position:absolute;left:calc(50% - var(--chw) - 52px);top:var(--ct,30%);z-index:4;display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.13);color:#fff;cursor:pointer;transition:background .15s}
@@ -1046,11 +1054,46 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsheart svg{width:100%;height:100%;fill:#ff5c8a;stroke:#ff5c8a;filter:drop-shadow(0 6px 16px rgba(0,0,0,.4))}
 @keyframes lsheart{0%{transform:scale(.6);opacity:0}15%{transform:scale(1);opacity:1}30%{transform:scale(1)}100%{transform:translateY(-46px) scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.lss.playing .lscv .aglow,.lsheart,.rdo.pop,.lss.cur .lsrate .stars::after{animation:none}#rf #sv{transition:none}}
-.cmts{margin-top:8px;border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px}
-.cm{display:flex;justify-content:space-between;gap:8px;font-size:13px}
-.cm .cx{background:none;border:0;color:var(--mute);cursor:pointer;font-size:16px;line-height:1;padding:0 4px}
-.cm .cx:hover{color:var(--bad)}
-.cmf{display:flex;gap:6px;margin-top:2px}.cmf input{flex:1;min-width:0}
+/* comments: each hangs off its writer's picture, their name with what they said just under it, together as tall as the picture (a name's
+   line and a line of words: 16 + 20 = 36; 13 + 17 = 30 for a reply); then how long ago, Reply, and the replies, which open up under it */
+.cmts{margin-top:10px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:14px;text-align:left}
+.cml{display:grid;gap:16px;min-width:0}
+.cml:empty{display:none}
+.cm{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:10px;font-size:14.5px;line-height:20px}
+.cmav{display:block;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.cmav .av{width:100%;height:100%}
+.cmn{display:block;max-width:100%;padding:0;border:0;background:none;color:var(--ink);opacity:.68;font-family:inherit;font-size:13px;font-weight:600;line-height:16px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.cmn:hover{opacity:1}
+.cmx{margin:0;overflow-wrap:anywhere}
+.cmx b{font-weight:600;color:color-mix(in srgb,var(--pop) 78%,var(--ink))}
+.cmm,.cmrt{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;font-size:12px;line-height:16px}
+.cmm{margin-top:5px}
+.cmm>span{opacity:.58;font-variant-numeric:tabular-nums}
+.cmm button,.cmrt button{display:inline-flex;align-items:center;gap:5px;margin:-5px 0;padding:5px 0;border:0;background:none;color:inherit;opacity:.75;font:inherit;font-weight:500;cursor:pointer}
+.cmm button.cmd{opacity:.58;font-weight:400}
+@media (hover:hover){.cmm button:hover,.cmrt button:hover{opacity:1;color:var(--pop)}}
+.cmrs{display:grid;gap:13px;margin-top:11px}
+.cmrs .cm{grid-template-columns:30px minmax(0,1fr);font-size:13.5px;line-height:17px;animation:cvvin .25s ease both}
+.cmrs .cmav{width:30px;height:30px}.cmrs .cmn{font-size:11.5px;line-height:13px}
+.cmrt::before{content:"";width:20px;height:1px;margin-right:-10px;background:currentColor;opacity:.35}
+.cmrt svg{width:9px;height:6px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.cmnone{margin:0;font-size:13.5px;text-align:center;opacity:.6}
+/* writing one: your picture, a thin box, and an arrow to post it once there's something in it */
+.cmf{display:flex;align-items:center;gap:9px;margin:0}
+.cmf>.av{width:30px;height:30px}
+.cmfb{position:relative;flex:1;min-width:0;display:flex}
+.cmf input{flex:1;min-width:0;height:36px;padding:0 13px;border-radius:999px;font-size:14px}
+.cmfb:has(.cmrx) input{padding-right:34px}
+.cmrx{position:absolute;right:4px;top:4px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;color:inherit;opacity:.7;font-size:17px;line-height:1;cursor:pointer}
+.cmgo{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:1px solid var(--pop);border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.cmgo svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cmgo:hover{color:var(--pop)}
+.cmf:not(:has(input:not(:placeholder-shown))) .cmgo{display:none}
+/* on the home page's cards there's less room, so everything's a size down */
+.rev .cm{grid-template-columns:30px minmax(0,1fr);column-gap:9px;font-size:13.5px;line-height:17px}.rev .cmav{width:30px;height:30px}.rev .cmn{font-size:11.5px;line-height:13px}
+.rev .cmrs .cm{grid-template-columns:24px minmax(0,1fr);font-size:12.5px;line-height:15px}.rev .cmrs .cmav{width:24px;height:24px}.rev .cmrs .cmn{font-size:10.5px;line-height:12px}
+.rev .cmrt{gap:0 14px}.rev .cmrt::before{display:none}
+@media (pointer:coarse){.cmf input{font-size:16px}}
 
 /* send tray */
 .sendw{position:relative;display:inline-flex}
@@ -1907,7 +1950,7 @@ a.pl.act{padding:5px}
 .sdrr svg{color:#e0a526}
 .sdrt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sdr .act{flex:none;padding:5px 7px}
-.sdrows .cmts{margin:-4px 0 2px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--surface) 86%,transparent);border:1px solid var(--line)}
+.sdrows .cmts{margin:-4px 0 2px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--surface) 86%,transparent);border:1px solid var(--line)}
 .crown{color:#e0a526}
 /* while its intro plays the words wait; they come up one after another as the cover settles */
 .sdhero>:not(.sdaw){transition:opacity .6s ease var(--wd,0s),transform .75s cubic-bezier(.2,.7,.2,1) var(--wd,0s)}
@@ -2461,8 +2504,8 @@ html.pwa .lsn .lsact{transition:opacity .2s}
 html.pwa .lss:has(.lsear .ear.open) .lsact:not(.lsal){opacity:0;pointer-events:none}
 /* Listen in the app: the bar always shows, so the comments rise above it (and drop to the bottom while you type); the ear's apps
    let taps through to the ear, so a second tap folds them away */
-html.pwa .lsn .lscm{bottom:calc(var(--pbh) + 8px);width:calc(100vw - 20px);max-height:calc(100dvh - var(--pbh) - 140px);border-radius:20px}
-html.pwa.kbo .lsn .lscm{bottom:0;max-height:62vh;border-radius:16px 16px 0 0}
+html.pwa .lsn .lscm{bottom:calc(var(--pbh) + 8px);width:calc(100vw - 20px);border-radius:20px}
+html.pwa.kbo .lsn .lscm{bottom:var(--kb,0px);height:min(100% - var(--gt,55%) - var(--pbh) - 8px,var(--vvh,100vh) - 60px);border-radius:16px 16px 0 0}
 html.pwa .lsn .lsear .beads{pointer-events:none}
 html.pwa .lsn .lsear .bead{pointer-events:auto}
 /* Word of the Day's reviews that use the word, in the app: one to a row, the cover on the left and the review beside it */
@@ -3709,9 +3752,28 @@ if(S.laterOK&&!logged(r)){var lt=inLater(r);h+='<button type="button" class="act
 h+='</div>';
 if(S.social&&S.cm[id])h+=cmtsHTML(id);
 return h}
-function cmtsHTML(id){var cm=S.comments[id]||[];
-return '<div class="cmts">'+cm.map(function(c){return '<div class="cm"><span><b>'+uname(c.user)+'</b> '+esc(c.text)+' <span class="meta">'+esc(c.date)+'</span></span>'+(c.user===S.user?'<button type="button" class="cx" data-dcm="'+c.id+'" data-rid="'+id+'" aria-label="Delete comment">×</button>':'')+'</div>'}).join("")+
-'<form class="cmf" data-cf="'+id+'"><input id="cmi'+id+'" maxlength="300" placeholder="Add a comment" autocomplete="off" value="'+esc(S.draft[id]||"")+'"><button class="btn sm">Post</button></form></div>'}
+/* ---------- comments ----------
+   S.cmo: the threads that are open, by the comment they're under, and how many replies each is showing (three at first, then ten more at a
+   time). S.cmr: the comment you're replying to, by review. S.repOK: the database can keep replies (Reply isn't shown until it can) */
+S.cmo={};S.cmr={};S.repOK=!REMOTE;var CMFIRST=3,CMMORE=10;
+/* how many days ago a day was: 3d (or today) */
+function daysAgo(d){var n=Math.round((Date.parse(ukDay()+"T12:00:00Z")-Date.parse(String(d).slice(0,10)+"T12:00:00Z"))/864e5);return n>0?n+"d":"today"}
+function cmHTML(c,rid,n,under){var a=acct(c.user),nm=esc(c.user),t=c.text,
+/* a reply to a reply says who it's to */
+at=c.pid&&t.charAt(0)==="@"?accts.filter(function(x){return t.indexOf("@"+x.name+" ")===0}).sort(function(x,y){return y.name.length-x.name.length})[0]:null;
+return '<div class="cm" data-cm="'+c.id+'">'+(a?'<button type="button" class="cmav" data-u="'+nm+'" aria-label="'+nm+'’s profile">'+avatar(a)+'</button>':'<span class="cmav">'+avatar(null)+'</span>')+
+'<div class="cmb">'+(a?'<button type="button" class="cmn" data-u="'+nm+'">'+nm+'</button>':'<span class="cmn">'+nm+'</span>')+'<p class="cmx">'+(at?'<b>@'+esc(at.name)+'</b>'+esc(t.slice(at.name.length+1)):esc(t))+'</p>'+
+'<div class="cmm"><span>'+daysAgo(c.date)+'</span>'+(S.repOK&&S.user?'<button type="button" data-cmre="'+c.id+'" data-rid="'+rid+'" aria-label="Reply to '+nm+'">Reply</button>':'')+
+(c.user===S.user?'<button type="button" class="cmd" data-dcm="'+c.id+'" data-rid="'+rid+'" data-n="'+n+'" aria-label="Delete your comment">Delete</button>':'')+'</div>'+(under||'')+'</div></div>'}
+function cmtsHTML(id){var all=S.comments[id]||[],to=S.cmr[id],has={},DN='<svg viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg>',UP='<svg viewBox="0 0 10 6" aria-hidden="true"><path d="m1 5 4-4 4 4"/></svg>';
+all.forEach(function(c){has[c.id]=1});
+function fold(c,n,t,ic){return '<button type="button" data-cmth="'+c.id+'" data-rid="'+id+'" data-n="'+n+'">'+t+ic+'</button>'}
+return '<div class="cmts"><div class="cml">'+(all.filter(function(c){return !c.pid||!has[c.pid]}).map(function(c){
+var rs=all.filter(function(x){return x.pid&&String(x.pid)===String(c.id)}),n=rs.length,k=Math.min(n,S.cmo[c.id]||0);
+return cmHTML(c,id,n,n?'<div class="cmrs">'+rs.slice(0,k).map(function(x){return cmHTML(x,id,0)}).join("")+'<div class="cmrt">'+(k?(k<n?fold(c,k+CMMORE,'Show more',DN):'')+fold(c,0,'Close',UP):fold(c,CMFIRST,n===1?'1 reply':n+' replies',DN))+'</div></div>':'')}).join("")||
+(LS?'<p class="cmnone">No comments yet. Be the first.</p>':''))+'</div>'+
+'<form class="cmf" data-cf="'+id+'">'+avatar(me())+'<span class="cmfb"><input id="cmi'+id+'" maxlength="'+(to&&to.pid?298-to.user.length:300)+'" placeholder="'+(to?'Reply to '+esc(to.user):'Add a comment')+'" aria-label="'+(to?'Reply to '+esc(to.user):'Add a comment')+'" autocomplete="off" enterkeyhint="send" value="'+esc(S.draft[id]||"")+'">'+
+(to?'<button type="button" class="cmrx" data-cmrx="'+id+'" aria-label="Stop replying to '+esc(to.user)+'">×</button>':'')+'</span><button class="cmgo" aria-label="Post"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form></div>'}
 function friends(){var a=me();if(!a)return [];var fol=(a.following||[]).filter(acct),fb=accts.filter(function(x){return x.name!==S.user&&(x.following||[]).indexOf(S.user)>-1}).map(function(x){return x.name}),all=[];
 fol.concat(fb).forEach(function(n){if(n!==S.user&&all.indexOf(n)<0)all.push(n)});
 all.sort(function(x,y){return (fol.indexOf(y)>-1&&fb.indexOf(y)>-1)-(fol.indexOf(x)>-1&&fb.indexOf(x)>-1)});return all}
@@ -3754,7 +3816,7 @@ function resPaint(){var el=$("#sres");if(!el)return;el.classList.remove("busy");
    A page's words and buttons are written out as HTML from what's known (S), and morph() makes what's on screen match it by changing only
    what's different: a like changes one heart and one number, and every picture, glow, turned-over cover and half-typed comment round it
    is left exactly as it was. Reviews are matched by their id, so sorting or filtering moves them rather than drawing them again */
-var MKEYS=["data-revid","data-actfav","data-like","data-cmt","data-sw","data-later","data-cf","data-mo","data-rsong","data-dmw","data-tk"],MSTAY=["hl","pvno","spin","shut","sfoc","drag"];
+var MKEYS=["data-revid","data-actfav","data-like","data-cmt","data-sw","data-later","data-cf","data-cm","data-mo","data-rsong","data-dmw","data-tk"],MSTAY=["hl","pvno","spin","shut","sfoc","drag"];
 function mKey(n){if(n.nodeType!==1)return "";if(n.id)return "#"+n.id;for(var i=0;i<MKEYS.length;i++){var v=n.getAttribute(MKEYS[i]);if(v!=null)return MKEYS[i]+v}return ""}
 /* parts that look after themselves once they're drawn, and stay as they are unless what they show has changed: a soft glow, a review's
    words (split up for their meanings), a cover (it may be turned over), anything that's open, the Word of the Day's meaning */
@@ -3787,8 +3849,8 @@ function shuffleTo(el,f){var was={};if(!el||!el.animate||amzCalm()){f();return}v
 if(w){var dx=w.left-r.left,dy=w.top-r.top;if(Math.abs(dx)+Math.abs(dy)>1)c.animate([{transform:"translate("+dx+"px,"+dy+"px)"},{transform:"none"}],{duration:360,easing:"cubic-bezier(.2,.9,.25,1)"})}
 else c.animate([{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:260,easing:"cubic-bezier(.2,.8,.25,1)"})})}
 /* something opening out in the page (comments under a review), pushing what's below it down, and folding away again */
-function slideIn(e){if(!e||!e.animate||amzCalm())return;var cs=getComputedStyle(e),h=e.offsetHeight;e.style.overflow="hidden";
-e.animate([{height:"0px",opacity:0,marginTop:"0px",paddingTop:"0px"},{height:h+"px",opacity:1,marginTop:cs.marginTop,paddingTop:cs.paddingTop}],{duration:260,easing:"cubic-bezier(.2,.9,.25,1)"}).onfinish=function(){e.style.overflow=""}}
+function slideIn(e,done){if(!e||!e.animate||amzCalm()){if(done)done();return}var cs=getComputedStyle(e),h=e.offsetHeight;e.style.overflow="hidden";
+e.animate([{height:"0px",opacity:0,marginTop:"0px",paddingTop:"0px"},{height:h+"px",opacity:1,marginTop:cs.marginTop,paddingTop:cs.paddingTop}],{duration:260,easing:"cubic-bezier(.2,.9,.25,1)"}).onfinish=function(){e.style.overflow="";if(done)done()}}
 function slideOut(e,done){if(!e||!e.animate||amzCalm()){done();return}var cs=getComputedStyle(e);e.style.overflow="hidden";e.style.pointerEvents="none";
 e.animate([{height:e.offsetHeight+"px",opacity:1,marginTop:cs.marginTop,paddingTop:cs.paddingTop},{height:"0px",opacity:0,marginTop:"0px",paddingTop:"0px"}],{duration:190,easing:"cubic-bezier(.4,0,.6,1)",fill:"forwards"}).onfinish=done}
 /* a button's icon gives a little jump when what it does is turned on, and dips when it's turned off */
@@ -3811,12 +3873,23 @@ function revPaint(id,fid){id=String(id);var r=revOf(id),q=id.replace(/["\\]/g,""
 [].forEach.call(document.querySelectorAll('.rev[data-revid="'+q+'"]'),function(c){var a=c.querySelector(".acts");if(!a)return;var f=frag(actsHTML(r)),na=f.firstChild,nc=na.nextSibling,oc=a.nextElementSibling;
 if(oc&&!oc.classList.contains("cmts"))oc=null;morphOne(a,na);if(nc){if(oc)morphOne(oc,nc);else a.parentNode.insertBefore(nc,a.nextSibling)}else if(oc)oc.remove();cmWire(c)});
 if(fid){var e=document.getElementById(fid);if(e)e.focus({preventScroll:true})}}
-/* the comments under a review: writing one (what's half written is kept) and taking yours back */
-function cmWire(root){(root||document).querySelectorAll(".cmf").forEach(function(f){var id=f.dataset.cf,i=f.querySelector("input");i.oninput=function(){S.draft[id]=i.value};
-f.onsubmit=function(e){e.preventDefault();var t=i.value.trim();if(!t)return;i.disabled=true;var bad=function(){i.disabled=false;toast("Couldn't post your comment. Try again.")};
-api.addComment(id,t).then(function(res){if(res&&res.error){bad();return}S.draft[id]="";i.value="";i.disabled=false;revPaint(id,i.id);
-var c=i.isConnected&&i.closest(".cmts"),l=c&&c.querySelectorAll(".cm");if(l&&l.length)slideIn(l[l.length-1])}).catch(bad)}});
-(root||document).querySelectorAll("[data-dcm]").forEach(function(b){b.onclick=function(){var c=b.closest(".cm");if(b._go)return;b._go=1;api.delComment(b.dataset.dcm,b.dataset.rid).then(function(){slideOut(c,function(){revPaint(b.dataset.rid)})},function(){b._go=0})}})}
+/* someone's name or picture goes to their profile (out of Listen first, if that's where it was) */
+function uWire(root){(root||document).querySelectorAll("[data-u]").forEach(function(b){b.onclick=function(){var u=b.dataset.u;if(!acct(u))return;if(LS)closeListen();S.view=u;S.tab=u===S.user?"profile":"user";S.stack=[];S.shut=keepShut();appView()}})}
+/* the comments under a review: writing one (what's half written is kept), replying, opening a thread and taking yours back */
+function cmWire(root){if(root)uWire(root);(root||document).querySelectorAll(".cmf").forEach(function(f){var id=f.dataset.cf,i=f.querySelector("input");i.oninput=function(){S.draft[id]=i.value};
+/* (left with nothing written, a reply goes back to being a comment of its own) */
+i.onblur=function(){setTimeout(function(){if(document.activeElement!==i&&!i.value.trim()&&S.cmr[id]){delete S.cmr[id];revPaint(id)}},180)};
+f.onsubmit=function(e){e.preventDefault();var t=i.value.trim(),to=S.cmr[id],pid=to?to.pid||to.id:null;if(!t||i.disabled)return;i.disabled=true;var bad=function(){i.disabled=false;toast("Couldn't post your comment. Try again.")};
+api.addComment(id,(to&&to.pid?"@"+to.user+" ":"")+t,pid).then(function(res){if(res&&res.error){bad();return}S.draft[id]="";delete S.cmr[id];if(pid)S.cmo[pid]=999;i.value="";i.disabled=false;revPaint(id,i.id);
+/* the new one opens out where it's gone, and is brought into view */
+var c=i.isConnected&&i.closest(".cmts"),n=c&&res&&c.querySelector('[data-cm="'+res.id+'"]');if(!n)return;slideIn(n,function(){if(!n.isConnected)return;var l=n.closest(".cml"),b=amzCalm()?"auto":"smooth";
+/* (Listen's list scrolls by itself; on a card it's the page) */
+if(l.scrollHeight>l.clientHeight+1&&getComputedStyle(l).overflowY==="auto"){var d=n.getBoundingClientRect(),r=l.getBoundingClientRect(),y=d.bottom>r.bottom-14?d.bottom-r.bottom+14:d.top<r.top+8?d.top-r.top-8:0;if(y)l.scrollTo({top:l.scrollTop+y,behavior:b})}else n.scrollIntoView({block:"nearest",behavior:b})})}).catch(bad)}});
+(root||document).querySelectorAll("[data-dcm]").forEach(function(b){b.onclick=function(){var c=b.closest(".cm"),n=+b.dataset.n||0;if(b._go)return;if(n&&!confirm("Delete this comment? "+(n===1?"The reply to it goes too.":"The "+n+" replies to it go too.")))return;
+b._go=1;api.delComment(b.dataset.dcm,b.dataset.rid).then(function(){slideOut(c,function(){revPaint(b.dataset.rid)})},function(){b._go=0})}});
+(root||document).querySelectorAll("[data-cmre]").forEach(function(b){b.onclick=function(){var id=b.dataset.rid,c=(S.comments[id]||[]).filter(function(x){return String(x.id)===b.dataset.cmre})[0],i=b.closest(".cmts").querySelector(".cmf input");if(!c||!i)return;S.cmr[id]=c;revPaint(id,i.id)}});
+(root||document).querySelectorAll("[data-cmrx]").forEach(function(b){b.onclick=function(){var id=b.dataset.cmrx,i=b.closest(".cmf").querySelector("input");delete S.cmr[id];revPaint(id,i.id)}});
+(root||document).querySelectorAll("[data-cmth]").forEach(function(b){b.onclick=function(){S.cmo[b.dataset.cmth]=+b.dataset.n;revPaint(b.dataset.rid)}})}
 /* the same after a change of filter or order: the reviews slide to their new places */
 function reList(){var el=$("#list");if(!el)return;shuffleTo(el,function(){morph(el,listHTML())});bind()}
 function sendText(r){var t=String(r.text||"").trim();return (t?'“'+t+'” — '+r.title:'“'+r.title+'”')+' by '+r.artist+', rated '+rnum(r.rating).toFixed(1)+'/5 on Mosaic'}
@@ -4592,7 +4665,7 @@ document.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function()
 if(!confirm("Delete this review?"))return;api.delReview(b.dataset.del).then(function(){appView()}).catch(function(){toast("Couldn't delete it. Try again.")})}});
 document.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){
 openForm(S.reviews.filter(function(r){return r.id==b.dataset.edit})[0])}});
-document.querySelectorAll("[data-u]").forEach(function(b){b.onclick=function(){var u=b.dataset.u;if(!acct(u))return;S.view=u;S.tab=u===S.user?"profile":"user";S.stack=[];S.shut=keepShut();appView()}});
+uWire();
 document.querySelectorAll("[data-st]").forEach(function(b){b.onclick=function(){if(Date.now()-(SWX.up||0)<350)return;swTap(b.dataset.st)}});wireWheel();
 document.querySelectorAll("[data-rsong]").forEach(function(b){b.onclick=function(e){if(e.target.closest("[data-u]"))return;var r=revOf(b.dataset.rsong);if(r)openSong(revSong(r))}});
 function reviewFrom(src){var x=String(src).split(":"),it=S.res&&S.res[x[0]]&&S.res[x[0]][+x[1]];if(!it)return;if(dupSong(it)){openSong(songFromHit(it));return}S.bq=S.sq;S.pre=it;S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift();S.tab="review";appView()}
@@ -5640,12 +5713,12 @@ return earHTML(r,ids).replace(/--i:(\d+)"/g,function(m,i){var a=(-sp/2+(+i)*st)*
 function lsRepaint(){if(!LS)return;[].forEach.call(LS.list.querySelectorAll(".lsact"),function(a){var r=LS.items[+a.getAttribute("data-li")];if(r)morph(a,lsActs(r,a.classList.contains("lsal")))});lsCmPaint();bind()}
 function lsCmPaint(){if(!LS)return;[].forEach.call(LS.list.querySelectorAll(".lss"),function(x){var r=LS.items[+x.getAttribute("data-i")],c=x.querySelector(".lscm");if(!r||!c)return;var on=LS.cm===String(r.id);
 if(!on){if(!c.hidden){c.hidden=true;setTimeout(function(){if(c.hidden)c.innerHTML=""},220)}return}c.hidden=false;var f=LS.cmFocus||(c.querySelector("input")===document.activeElement);
-morph(c,'<div class="lscmh"><b>Comments</b><button type="button" class="lscx" data-lscx="1" aria-label="Close comments">'+lsIco("x")+'</button></div>'+cmtsHTML(String(r.id)).replace('id="cmi'+r.id+'"','id="lcmi'+r.id+'"'));
+morph(c,'<div class="lscmh"><b>'+(cmN(r.id)?pl(cmN(r.id),"comment"):'Comments')+'</b><button type="button" class="lscx" data-lscx="1" aria-label="Close comments">'+lsIco("x")+'</button></div>'+cmtsHTML(String(r.id)).replace('id="cmi'+r.id+'"','id="lcmi'+r.id+'"'));
 LS.cmFocus=false;if(f){var inp=c.querySelector("input");if(inp)inp.focus()}})}
 function lsClick(e){if(!LS)return;var t=e.target,b;
 if(t.closest(".lslen")){lsLenToggle();return}
 if(t.closest("[data-lsall]")){closeListen();openListen();return}
-if(b=t.closest("[data-lscm]")){var id=b.getAttribute("data-lscm");LS.cm=LS.cm===id?null:id;LS.cmFocus=!!LS.cm;lsRepaint();return}
+if(b=t.closest("[data-lscm]")){var id=b.getAttribute("data-lscm");LS.cm=LS.cm===id?null:id;LS.cmFocus=!!LS.cm&&!cmN(id)&&!pwaOn()&&matchMedia("(hover:hover)").matches;lsRepaint();return}
 if(t.closest("[data-lscx]")){LS.cm=null;lsRepaint();return}
 if(b=t.closest(".lspz")){if(b.closest(".lss")===LS.cur)lsToggle();return}
 if(b=t.closest("[data-lstfav]")){var r0=LS.items[+b.closest(".lss").getAttribute("data-i")];if(r0)tileToggle(revSong(r0),lsRepaint,r0.id);return}
@@ -5844,8 +5917,8 @@ async dmUnsend(id){dmSave(dmStore().filter(function(x){return String(x.id)!==Str
 async dmPoll(){var was={},before=dmSig();S.dm.forEach(function(x){was[x.id]=1});syncDm();S.dm.forEach(function(x){if(!was[x.id]&&x.to===S.user&&!x.read)DMIN=x});return dmSig()!==before},
 async persistToggle(kind,rid,add){saveSoc();if(add)notifyLocal(kind==="likes"?"like":"repost",rid)},
 async setLater(it,add,prev){saveLater();return {}},
-async addComment(rid,text){var a=S.comments[rid]=S.comments[rid]||[];a.push({id:Date.now(),user:S.user,text:text,date:new Date().toISOString().slice(0,10)});saveSoc();notifyLocal("comment",rid)},
-async delComment(cid,rid){S.comments[rid]=(S.comments[rid]||[]).filter(function(c){return String(c.id)!==String(cid)||c.user!==S.user});saveSoc()}
+async addComment(rid,text,pid){var a=S.comments[rid]=S.comments[rid]||[],n={id:Date.now(),user:S.user,text:text,date:ukDay(),pid:pid||null};a.push(n);saveSoc();notifyLocal("comment",rid);return {id:n.id}},
+async delComment(cid,rid){S.comments[rid]=(S.comments[rid]||[]).filter(function(c){return String(c.id)!==String(cid)&&String(c.pid)!==String(cid)});saveSoc()}
 };
 function notifyLocal(kind,rid){var r=S.reviews.filter(function(x){return String(x.id)===String(rid)})[0];if(!r||r.user===S.user)return;var o=acct(r.user);if(!o)return;o.notes=(o.notes||[]).filter(function(n){return kind==="comment"||!(n.by===S.user&&n.kind===kind&&String(n.rid)===String(rid))});o.notes.unshift({by:S.user,date:new Date().toISOString().slice(0,10),read:false,kind:kind,rid:rid});o.notes=o.notes.slice(0,30);store.set("ln_accounts",accts)}
 /* a genre nominated (or taken back) for a song: everyone else who has logged it gets one notification, gathering the genres while it's unread */
@@ -5872,7 +5945,7 @@ function safe(q){return Promise.resolve(q).then(null,function(e){return {error:e
 var mosP=safe(sb.from("month_tiles").select("user_id,title,artist,type,art,tid,review_id,created_at").eq("month",monthKey()).order("created_at")),sdP=sotdQ(),wdP=wotdQ();sdP.catch(function(){});wdP.catch(function(){});
 var rs=await Promise.all([sb.from("profiles").select("id,username,pic,created_at,platforms"),sb.from("reviews").select("*").order("created_at",{ascending:false}),sb.from("follows").select("follower,following"),sb.from("notifications").select("id,actor_id,read,created_at").order("created_at",{ascending:false}).limit(30),
 safe(sb.from("messages").select(DMC).or("sender.eq."+S.uid+",recipient.eq."+S.uid).order("created_at",{ascending:false}).limit(500)),
-safe(sb.from("review_likes").select("review_id,user_id,created_at")),safe(sb.from("review_reposts").select("review_id,user_id")),safe(sb.from("review_comments").select("id,review_id,user_id,body,created_at").order("created_at",{ascending:true})),safe(sb.from("notifications").select("id,kind,review_id,genres")),
+safe(sb.from("review_likes").select("review_id,user_id,created_at")),safe(sb.from("review_reposts").select("review_id,user_id")),safe(sb.from("review_comments").select("*").order("created_at",{ascending:true})),safe(sb.from("notifications").select("id,kind,review_id,genres")),
 loadLater(),loadPlats(),safe(sb.from("like_boosts").select("review_id,n,inf,cm_inf,rp_inf,sh_inf")),safe(sb.from("review_dwell").select("review_id,views,total_ms,skips")),safe(sb.rpc("anon_reviews"))]);
 for(var i=0;i<4;i++)if(rs[i].error)throw rs[i].error;
 var by={};
@@ -5891,7 +5964,7 @@ try{var sr=[rs[5],rs[6],rs[7],rs[8]];
 if(!sr[0].error&&!sr[1].error&&!sr[2].error){S.social=true;
 (sr[0].data||[]).forEach(function(x){if(by[x.user_id]){var nm=by[x.user_id].name;(S.likes[x.review_id]=S.likes[x.review_id]||[]).push(nm);(S.likeAt[x.review_id]=S.likeAt[x.review_id]||{})[nm]=ukDay(x.created_at)}});
 (sr[1].data||[]).forEach(function(x){if(by[x.user_id])(S.reposts[x.review_id]=S.reposts[x.review_id]||[]).push(by[x.user_id].name)});
-(sr[2].data||[]).forEach(function(x){if(by[x.user_id])(S.comments[x.review_id]=S.comments[x.review_id]||[]).push({id:x.id,user:by[x.user_id].name,text:x.body,date:String(x.created_at).slice(0,10)})});
+(sr[2].data||[]).forEach(function(x){if(by[x.user_id])(S.comments[x.review_id]=S.comments[x.review_id]||[]).push({id:x.id,user:by[x.user_id].name,text:x.body,date:ukDay(x.created_at),pid:x.parent_id==null?null:x.parent_id})});S.repOK=(sr[2].data||[]).some(function(x){return "parent_id" in x});
 if(m&&!sr[3].error){var km={};(sr[3].data||[]).forEach(function(x){km[x.id]=x});m.notes.forEach(function(n){var x=km[n.id];if(x&&x.kind&&x.kind!=="follow"){n.kind=x.kind;n.rid=x.review_id;if(x.genres)n.gs=x.genres}})}}}catch(e){S.social=false}
 S.laterOK=rs[9];if(!S.laterOK)S.later=[];
 S.platOK=rs[10];if(!S.platOK)S.plats=[];
@@ -5981,11 +6054,11 @@ async setLater(it,add,prev){if(!S.uid)return {error:"x"};var r;
 if(add){r=await sb.from("listen_later").insert({title:it.title,artist:it.artist,type:it.type,art:it.art||null,tid:it.tid})}
 else{var k=lkey(it),cur=(prev||[]).filter(function(x){return lkey(x)===k})[0]||it;r=await sb.from("listen_later").delete().eq("user_id",S.uid).eq("type",cur.type).eq("title",cur.title).eq("artist",cur.artist)}
 if(r.error&&r.error.code!=="23505")return {error:r.error.message};await loadLater();return {}},
-async addComment(rid,text){var r=await sb.from("review_comments").insert({review_id:rid,body:text}).select("id,created_at").single();
+async addComment(rid,text,pid){var w={review_id:rid,body:text};if(pid)w.parent_id=pid;var r=await sb.from("review_comments").insert(w).select("*").single();
 if(r.error||!r.data)return {error:(r.error&&r.error.message)||"x"};S.mut++;
-(S.comments[rid]=S.comments[rid]||[]).push({id:r.data.id,user:S.user,text:text,date:String(r.data.created_at).slice(0,10)});return {}},
+(S.comments[rid]=S.comments[rid]||[]).push({id:r.data.id,user:S.user,text:text,date:ukDay(r.data.created_at),pid:r.data.parent_id==null?null:r.data.parent_id});return {id:r.data.id}},
 async delComment(cid,rid){var r=await sb.from("review_comments").delete().eq("id",cid);if(r.error){toast("Couldn't delete that comment. Try again.");return}S.mut++;
-var l=S.comments[rid];if(l)S.comments[rid]=l.filter(function(c){return String(c.id)!==String(cid)})}
+var l=S.comments[rid];if(l)S.comments[rid]=l.filter(function(c){return String(c.id)!==String(cid)&&String(c.pid)!==String(cid)})}
 };
 /* ---------- Messages ----------
    Direct messages: text, and reviews shared from a review's share tray (each lands in your chat with that person). New messages
