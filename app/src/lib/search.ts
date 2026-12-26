@@ -1,17 +1,17 @@
-import { kvGet } from './kv';
+import { mbGet, placesKnown } from './places';
 import { S, gKey, type Review, type SongRef } from './store';
 import { fold, okArt, reEsc, upArt } from './util';
 
-// Search, as on the website: songs, albums and artists from Apple's catalogue; reviews on Mosaic (a song's own reviews when you
+// Search, as on the website: songs and artists from Apple's catalogue; reviews on Mosaic (a song's own reviews when you
 // searched its name, slips in spelling let off, then reviews that mention the words); profiles; and artists from a place (MusicBrainz).
 
 export type Hit = SongRef & { thumb: string; album: string };
-export type Res = { songs: Hit[] | null; albums: Hit[] | null; artists: { name: string; genre: string }[] | null };
+export type Res = { songs: Hit[] | null; artists: { name: string; genre: string }[] | null };
 
 export async function searchItunes(q: string): Promise<Res> {
   const base = 'https://itunes.apple.com/search?media=music&limit=20&term=' + encodeURIComponent(q);
   const r = await Promise.all(
-    ['song', 'album', 'musicArtist'].map((en) =>
+    ['song', 'musicArtist'].map((en) =>
       fetch(base + '&entity=' + en)
         .then((x) => {
           if (!x.ok) throw 0;
@@ -28,16 +28,11 @@ export async function searchItunes(q: string): Promise<Res> {
       r[0]
         .filter((t) => t.trackName && t.artistName && okArt(t.artworkUrl100))
         .map((t) => ({ title: t.trackName, artist: t.artistName, album: t.collectionName || '', art: upArt(t.artworkUrl100), thumb: th(t), tid: t.trackId, type: 'Song' as const })),
-    albums:
-      r[1] &&
-      r[1]
-        .filter((t) => t.collectionName && t.artistName && okArt(t.artworkUrl100))
-        .map((t) => ({ title: t.collectionName, artist: t.artistName, album: (t.releaseDate || '').slice(0, 4), art: upArt(t.artworkUrl100), thumb: th(t), tid: t.collectionId, type: 'Album' as const })),
-    artists: r[2] && r[2].filter((t) => t.artistName).map((t) => ({ name: t.artistName, genre: t.primaryGenreName || '' })),
+    artists: r[1] && r[1].filter((t) => t.artistName).map((t) => ({ name: t.artistName, genre: t.primaryGenreName || '' })),
   };
 }
 
-/* ---------- reviews: when what you searched is a song or album's name, that song's reviews first. Slips in spelling are let off
+/* ---------- reviews: when what you searched is a song's name, that song's reviews first. Slips in spelling are let off
    ("loose yourself to dance" finds Lose Yourself to Dance) and the artist's name can be in there too ---------- */
 function stoks(t: string) {
   return fold(t)
@@ -149,14 +144,7 @@ export function locSearch(q: string): Promise<Loc[] | null> {
   const had = LOCS[key] as Promise<Loc[] | null> | undefined;
   if (had) return had;
   const qq = q.replace(/["\\]/g, '');
-  const p = fetch(
-    'https://musicbrainz.org/ws/2/artist/?query=' + encodeURIComponent('area:"' + qq + '" OR beginarea:"' + qq + '"') + '&fmt=json&limit=100',
-    { headers: { Accept: 'application/json', 'User-Agent': 'Mosaic/1.0 (https://mosaicmusic.freddiepeyy.workers.dev)' } },
-  )
-    .then((r) => {
-      if (!r.ok) throw 0;
-      return r.json();
-    })
+  const p = mbGet('artist/?limit=100&query=' + encodeURIComponent('area:"' + qq + '" OR beginarea:"' + qq + '"'), true)
     .then((j: any) => {
       const cnt: Record<string, number> = {},
         nm: Record<string, string> = {};
@@ -179,7 +167,7 @@ export function locSearch(q: string): Promise<Loc[] | null> {
           n: cnt[fold(a.name)] || 0,
         };
       });
-      const mem = kvGet<Record<string, string>>('ln_loc', {}) || {};
+      const mem = placesKnown();
       Object.keys(cnt).forEach((k) => {
         const l = mem[k];
         if (typeof l === 'string' && fold(l).indexOf(key) > -1) list.push({ name: nm[k], place: l, tag: '', pop: 1e6, n: cnt[k] });

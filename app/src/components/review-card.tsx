@@ -7,23 +7,22 @@ import Svg, { Rect } from 'react-native-svg';
 
 import { Vivid } from '@/components/art-blur';
 import { AnonAvatar, Avatar, StarBar } from '@/components/bits';
-import { CoverBack, type Fact } from '@/components/cover-back';
+import { CoverBack } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
 import { Pop, Press } from '@/components/press';
 import { ShareTray } from '@/components/share-tray';
 import { WordText } from '@/components/word-box';
 import * as api from '@/lib/api';
-import { fmtDay, fmtLen, fmtRel, fmtTotal, useInfo } from '@/lib/info';
 import { ease, knock, tick } from '@/lib/motion';
-import { ANON, S, acct, cardSig, cmN, emit, inLater, likeN, liked, logged, mosHasRev, revSong, shN, songReviews, tileN, useSel, type Review } from '@/lib/store';
+import { ANON, S, acct, cardSig, cmN, emit, inLater, likeN, liked, logged, mosHasRev, revSong, shN, tileN, useSel, type Review } from '@/lib/store';
 import { F } from '@/lib/theme';
 import { nav } from '@/lib/ui';
-import { artAt, hueGrad, numS, okArt, pl, rnum } from '@/lib/util';
+import { artAt, hueGrad, numS, okArt, rnum } from '@/lib/util';
 
 // A review card, as the home page draws it, everywhere reviews are listed: artwork on the left (tap it and it turns over to show the
 // song's details), the song and the review on the right, the ear at the top right (tap to hear it; your apps drop down) with your
-// pencil on your own, and along the bottom who logged it, the stars, and tile, like, comment, share and listen later. Behind it all,
+// pencil on your own, and along the bottom who logged it, the stars, and tile, like, comment, share and feel later. Behind it all,
 // a soft blur of the artwork (light enough that its colours and shapes still show). Words are white on every look, as on the website.
 // Each card keeps an eye on what it shows (cardSig) and redraws itself only when that changes: a like redraws the one you liked.
 export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: boolean }) {
@@ -32,9 +31,8 @@ export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: 
   const card = useRef<ComponentRef<typeof View>>(null);
   const [flip, setFlip] = useState(false);
   const [share, setShare] = useState(false);
-  const [tracks, setTracks] = useState(false);
   const own = r.user === S.user && !r.via;
-  // posted anonymously (yours too): the ? picture, never the writer's
+  // posted anonymously (yours too): the hat and glasses, never the writer's picture
   const an = r.anon || r.user === ANON;
   const s = revSong(r);
   const open = !!S.cm[r.id];
@@ -65,7 +63,7 @@ export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: 
           onChange={setFlip}
           style={st.artBox}
           front={<Cover r={r} />}
-          back={<Back r={r} />}
+          back={<CoverBack s={s} size={150} posted={r.date} />}
         />
         <View style={st.info}>
           <View style={st.head}>
@@ -73,28 +71,12 @@ export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: 
               <Text style={st.title} numberOfLines={2} onPress={() => nav.song(s)} suppressHighlighting>
                 {r.title}
               </Text>
-              <View style={st.artistRow}>
-                <Text style={st.artist} numberOfLines={1}>
-                  {r.artist}
-                </Text>
-                {r.type === 'Album' ? (
-                  <Pressable
-                    onPress={() => {
-                      if (!r.tracks) return;
-                      ease();
-                      setTracks((x) => !x);
-                    }}
-                    style={st.albTag}
-                    hitSlop={6}
-                    accessibilityLabel={r.tracks ? `Show the ${pl(r.tracks.length, 'song')} ${r.user} rated on this album` : 'Album'}>
-                    <Text style={st.albT}>Album</Text>
-                    {r.tracks ? <SymbolView name={tracks ? 'chevron.down' : 'chevron.right'} size={8} weight="bold" tintColor="#fff" /> : null}
-                  </Pressable>
-                ) : null}
-              </View>
+              <Text style={st.artist} numberOfLines={1}>
+                {r.artist}
+              </Text>
             </View>
             <View style={st.tr}>
-              <Ear k={'rv:' + r.id} song={{ ...s, tracks: r.tracks }} clip={r.clip} size={21} within={card} />
+              <Ear k={'rv:' + r.id} song={s} clip={r.clip} size={21} within={card} />
               {own ? (
                 <Press onPress={() => nav.log({ id: r.id })} hitSlop={8} accessibilityLabel="Edit your review" box={{ marginTop: 10 }}>
                   <SymbolView name="pencil" size={15} weight="light" tintColor="#fff" />
@@ -110,8 +92,6 @@ export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: 
           ) : null}
         </View>
       </View>
-
-      {tracks && r.tracks ? <Tracks r={r} /> : null}
 
       <View style={st.foot}>
         {an ? (
@@ -159,69 +139,6 @@ function Cover({ r }: { r: Review }) {
   );
 }
 
-// the back of a cover, laid out to fill its square: how everyone rated it big at the top, then (for a song) its album with room for
-// two lines, then the rest in a two-by-two grid; the details fill in as they arrive (a song's own page has the same back, bigger)
-function Back({ r }: { r: Review }) {
-  const s = revSong(r);
-  useSel(() =>
-    songReviews(s)
-      .map((x) => x.rating)
-      .join(),
-  );
-  const o = useInfo(s) || {};
-  const rs = songReviews(s),
-    n = rs.length,
-    av = n ? rs.reduce((a, x) => a + rnum(x.rating), 0) / n : 0;
-  const w = !!o.busy;
-  // short (14 Dec, or Sep 2025 for an older one) so it fits at the details' one size
-  const posted = fmtDay(r.date);
-  const facts: Fact[] =
-    r.type === 'Album'
-      ? [
-          ['calendar', 'Released', fmtRel(o), w],
-          ['clock', 'Length', fmtTotal(o.ms), w],
-          ['music.note.list', 'Tracks', o.count ? String(o.count) : '', w],
-          ['pencil.line', 'Posted', posted, false],
-        ]
-      : [
-          ['calendar', 'Released', fmtRel(o), w],
-          ['clock', 'Length', fmtLen(o.ms), w],
-          ['metronome', 'BPM', o.bpm ? String(o.bpm) : '', w || !!o.bpmBusy],
-          ['pencil.line', 'Posted', posted, false],
-        ];
-  return <CoverBack art={r.art} avg={av} n={n} album={r.type !== 'Album' ? [o.album || '', w] : undefined} facts={facts} />;
-}
-
-// an album review's rated songs, best first (same rating: album order); equal ratings share a place, 1-3 get gold, silver and bronze
-const MEDAL = ['', '#e2b33c', '#c9ccd3', '#c9824a'];
-function Tracks({ r }: { r: Review }) {
-  const t = r.tracks!.map((x, i) => ({ x, i, v: rnum(x.r) })).sort((a, b) => b.v - a.v || a.i - b.i);
-  let rk = 0,
-    pv: number | null = null;
-  return (
-    <View style={st.trk}>
-      <Text style={st.trkH}>{pl(t.length, 'song')} rated</Text>
-      {t.map((o, j) => {
-        if (o.v !== pv) {
-          rk = j + 1;
-          pv = o.v;
-        }
-        return (
-          <View key={j} style={st.trkRow}>
-            <View style={[st.trkN, rk < 4 && { borderColor: MEDAL[rk], borderWidth: 1.5 }]}>
-              <Text style={[st.trkNT, rk < 4 && { color: MEDAL[rk] }]}>{rk}</Text>
-            </View>
-            <Text style={st.trkT} numberOfLines={1}>
-              {o.x.t}
-            </Text>
-            <Text style={st.trkV}>★ {o.v.toFixed(1)}</Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 const GRID = (
   <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.8} strokeLinejoin="round">
     <Rect x={3.5} y={3.5} width={7} height={7} rx={1.6} />
@@ -239,7 +156,7 @@ const GRID_ON = (
   </Svg>
 );
 
-// tile, like, comments, share and listen later, with their counts (an infinite one is ∞)
+// tile, like, comments, share and feel later, with their counts (an infinite one is ∞)
 function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: boolean; onShare: () => void }) {
   const lk = liked(r.id);
   const tl = mosHasRev(r.id);
@@ -289,7 +206,7 @@ function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: bo
       </Act>
       {S.laterOK && !logged(s) ? (
         <Act
-          label={inLater(s) ? 'Remove from listen later' : 'Listen later'}
+          label={inLater(s) ? 'Remove from feel later' : 'Feel later'}
           onPress={() => {
             tick();
             api.toggleLater(s);
@@ -381,10 +298,7 @@ const st = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   tr: { alignItems: 'center', minWidth: 24, zIndex: 5 },
   title: { fontFamily: F.bold, fontSize: 18, lineHeight: 22, color: '#fff' },
-  artistRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
-  artist: { fontFamily: F.medium, fontSize: 14.5, lineHeight: 19, color: 'rgba(255,255,255,0.88)', flexShrink: 1 },
-  albTag: { flexDirection: 'row', alignItems: 'center', gap: 3, borderWidth: 0.75, borderColor: 'rgba(255,255,255,0.45)', borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
-  albT: { fontFamily: F.semibold, fontSize: 10, color: '#fff' },
+  artist: { fontFamily: F.medium, fontSize: 14.5, lineHeight: 19, color: 'rgba(255,255,255,0.88)', marginTop: 3 },
   body: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: '#fff', textAlign: 'center' },
   words: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 2 },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 2 },
@@ -393,13 +307,6 @@ const st = StyleSheet.create({
   acts: { flexDirection: 'row', alignItems: 'center' },
   act: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, minHeight: 32 },
   count: { fontFamily: F.medium, fontSize: 12.5, color: '#fff' },
-  trk: { marginTop: 10, padding: 10, borderRadius: 14, backgroundColor: 'rgba(0,0,0,0.3)' },
-  trkH: { fontFamily: F.semibold, fontSize: 12, color: 'rgba(255,255,255,0.75)', marginBottom: 6 },
-  trkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
-  trkN: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  trkNT: { fontFamily: F.bold, fontSize: 10.5, color: '#fff' },
-  trkT: { flex: 1, fontFamily: F.regular, fontSize: 13, color: '#fff' },
-  trkV: { fontFamily: F.semibold, fontSize: 12, color: '#fff' },
   cmts: { marginTop: 12, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)', gap: 6 },
   cm: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   cmT: { flex: 1, fontFamily: F.regular, fontSize: 13.5, lineHeight: 19, color: '#fff' },

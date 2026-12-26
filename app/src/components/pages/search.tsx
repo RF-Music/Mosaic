@@ -16,7 +16,6 @@ import { UI, useUISel } from '@/lib/ui';
 // what the box asks for, following the compass's needle
 const HINT: Record<Kind, string> = {
   reviews: 'Search reviews',
-  albums: 'Search albums',
   songs: 'Search songs',
   artists: 'Search artists',
   profiles: 'Search people',

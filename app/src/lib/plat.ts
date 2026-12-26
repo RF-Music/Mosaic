@@ -39,7 +39,7 @@ function appleStore() {
   }
 }
 
-// where a song or album opens in an app: its search for the title and artist
+// where a song opens in an app: its search for the title and artist
 export function platUrl(id: string, t: { title: string; artist: string }) {
   const p = PLATIDX[id];
   const q = encodeURIComponent((String(t.title) + ' ' + String(t.artist)).slice(0, 160));

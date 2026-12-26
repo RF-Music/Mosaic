@@ -5,13 +5,11 @@ import { kvGet, kvSet } from './kv';
 import type { SongRef } from './store';
 import { fold, okId } from './util';
 
-// Previews: Apple's 30-second preview of a song (for an album, the reviewer's favourite track if they rated tracks, otherwise the
-// first), and its Apple Music link. Each is looked up once and kept while the app is open. Songs are looked up by the Apple id they
-// were logged with; Apple sometimes takes a release down (and often puts it back up under a new id), so when an id finds nothing the
-// song is looked for again by name before giving up on it.
+// Previews: Apple's 30-second preview of a song, and its Apple Music link. Each is looked up once and kept while the app is open. Songs
+// are looked up by the Apple id they were logged with; Apple sometimes takes a release down (and often puts it back up under a new id),
+// so when an id finds nothing the song is looked for again by name before giving up on it.
 
-export type Preview = { url: string; link: string; track: string; bad?: boolean };
-type PSong = SongRef & { tracks?: { t: string; r: number }[] | null };
+export type Preview = { url: string; link: string; bad?: boolean };
 
 function okPrev(u: unknown) {
   const s = String(u ?? '');
@@ -21,10 +19,10 @@ function okLink(u: unknown) {
   const s = String(u ?? '');
   return /^https:\/\/(music|itunes|geo\.music)\.apple\.com\/[^\s"'<>]+$/i.test(s) ? s : '';
 }
-function key(s: PSong) {
+function key(s: SongRef) {
   return s.type + '|' + (okId(s.tid) ? String(s.tid) : s.title.toLowerCase() + '|' + s.artist.toLowerCase());
 }
-async function itunes(u: string): Promise<any[]> {
+export async function itunes(u: string): Promise<any[]> {
   const res = await fetch(u);
   if (!res.ok) throw new Error('bad');
   const j = await res.json();
@@ -33,15 +31,15 @@ async function itunes(u: string): Promise<any[]> {
 
 // null: looked up along with lots of others and not there, so it's looked for on its own once it's wanted
 const PREV = new Map<string, Promise<Preview | null>>();
-const NONE: Preview = { url: '', link: '', track: '' };
+const NONE: Preview = { url: '', link: '' };
 // ids Apple no longer has
 const GONE = new Set<string>();
 
-/* ---------- finding a song (or album) again by name ---------- */
+/* ---------- finding a song again by name ---------- */
 const low = (v: unknown) => String(v ?? '').toLowerCase();
 // capitals, accents and punctuation don't matter, nor does a "2015 Remaster" tag. Remix, live and the like do, so the wrong version
 // never plays
-function plain(v: unknown) {
+export function plain(v: unknown) {
   return fold(v)
     .replace(/\s*(?:[([]|[-–—]\s)[^()[\]]*\bremaster(?:ed)?\b[^()[\]]*[)\]]?/g, ' ')
     .replace(/&/g, ' and ')
@@ -65,19 +63,18 @@ export function byName(s: SongRef): Promise<any> {
 }
 // Apple's US shop (the one everything's looked up in), then the UK's. One with a preview if there is one
 async function hunt(s: SongRef) {
-  const alb = s.type === 'Album';
   let any = false,
     spare: any;
   for (const cc of ['us', 'gb']) {
     const rows = await itunes(
-      `https://itunes.apple.com/search?media=music&country=${cc}&limit=25&entity=${alb ? 'album' : 'song'}&term=${encodeURIComponent(s.title + ' ' + s.artist)}`,
+      `https://itunes.apple.com/search?media=music&country=${cc}&limit=25&entity=song&term=${encodeURIComponent(s.title + ' ' + s.artist)}`,
     );
     if (rows.length) any = true;
-    const name = (x: any) => (alb ? x.collectionName : x.trackName);
+    const name = (x: any) => x.trackName;
     const fit = rows
       .filter((x) => same(name(x), s.title) && same(x.artistName, s.artist))
       .sort((a, b) => Number(low(name(b)) === low(s.title)) - Number(low(name(a)) === low(s.title)));
-    const hit = alb ? fit[0] : fit.find((x) => okPrev(x.previewUrl));
+    const hit = fit.find((x) => okPrev(x.previewUrl));
     if (hit) return hit;
     spare = spare ?? fit[0];
   }
@@ -87,7 +84,7 @@ async function hunt(s: SongRef) {
   return spare;
 }
 
-export function prevFor(s: PSong): Promise<Preview> {
+export function prevFor(s: SongRef): Promise<Preview> {
   const k = key(s);
   const had = PREV.get(k);
   if (had) return had.then((p) => p ?? prevFor(s));
@@ -98,41 +95,21 @@ export function prevFor(s: PSong): Promise<Preview> {
   PREV.set(k, p);
   return p;
 }
-async function look(s: PSong): Promise<Preview> {
-  let id = okId(s.tid);
-  if (s.type !== 'Album') {
-    const was = id && !GONE.has(id) ? (await itunes(`https://itunes.apple.com/lookup?id=${id}`)).find((x) => x.wrapperType === 'track') : undefined;
-    const t = was && okPrev(was.previewUrl) ? was : ((await byName(s)) ?? was);
-    return { url: t ? okPrev(t.previewUrl) : '', link: t ? okLink(t.trackViewUrl) : '', track: '' };
-  }
-  let rows = id ? await itunes(`https://itunes.apple.com/lookup?id=${id}&entity=song&limit=200`) : [];
-  if (!rows.length) {
-    const hit = await byName(s);
-    id = okId(hit?.collectionId);
-    if (!id) return NONE;
-    rows = await itunes(`https://itunes.apple.com/lookup?id=${id}&entity=song&limit=200${hit.country === 'GBR' ? '&country=gb' : ''}`);
-  }
-  const col = rows.find((x) => x.wrapperType === 'collection');
-  const tr = rows
-    .filter((x) => x.wrapperType === 'track' && okPrev(x.previewUrl))
-    .sort((a, b) => (a.discNumber || 1) - (b.discNumber || 1) || (a.trackNumber || 0) - (b.trackNumber || 0));
-  const fav = [...(s.tracks || [])].sort((a, b) => b.r - a.r)[0];
-  const t2 = (fav ? tr.find((x) => low(x.trackName) === low(fav.t)) : undefined) ?? tr[0];
-  return {
-    url: t2 ? okPrev(t2.previewUrl) : '',
-    link: okLink(col?.collectionViewUrl) || (t2 ? okLink(t2.trackViewUrl) : ''),
-    track: t2 ? String(t2.trackName ?? '') : '',
-  };
+async function look(s: SongRef): Promise<Preview> {
+  const id = okId(s.tid);
+  const was = id && !GONE.has(id) ? (await itunes(`https://itunes.apple.com/lookup?id=${id}`)).find((x) => x.wrapperType === 'track') : undefined;
+  const t = was && okPrev(was.previewUrl) ? was : ((await byName(s)) ?? was);
+  return t ? { url: okPrev(t.previewUrl), link: okLink(t.trackViewUrl) } : NONE;
 }
 
 // songs with an iTunes id are looked up many at a time, so swiping fast through Listen doesn't run into Apple's limits. Any that
 // aren't there wait until you get to them, rather than all being looked for at once
-export function prefetchPrev(list: PSong[]) {
+export function prefetchPrev(list: SongRef[]) {
   const ids: string[] = [];
-  const by = new Map<string, PSong>();
+  const by = new Map<string, SongRef>();
   for (const s of list) {
     const id = okId(s.tid);
-    if (s.type !== 'Song' || !id || PREV.has(key(s)) || by.has(id)) continue;
+    if (!id || PREV.has(key(s)) || by.has(id)) continue;
     ids.push(id);
     by.set(id, s);
   }
@@ -140,13 +117,13 @@ export function prefetchPrev(list: PSong[]) {
   if (!some.length) return;
   const req = itunes(`https://itunes.apple.com/lookup?id=${some.join(',')}`);
   for (const id of some) {
-    const k = key(by.get(id) as PSong);
+    const k = key(by.get(id) as SongRef);
     PREV.set(
       k,
       req.then(
         (rows) => {
           const t = rows.find((x) => x.wrapperType === 'track' && String(x.trackId) === id);
-          if (t && okPrev(t.previewUrl)) return { url: okPrev(t.previewUrl), link: okLink(t.trackViewUrl), track: '' };
+          if (t && okPrev(t.previewUrl)) return { url: okPrev(t.previewUrl), link: okLink(t.trackViewUrl) };
           PREV.delete(k);
           // the others were there and this one wasn't, so it's gone (when none are, Apple just didn't answer)
           if (rows.length && !t) GONE.add(id);
@@ -246,7 +223,7 @@ export function pvStop() {
 
 // fade: the song comes in quietly and swells (Song of the Day's intro starts it under the flipping covers). seen: started from an
 // ear, so it plays only while what the ear belongs to is on screen
-export async function pvToggle(k: string, s: PSong, clip?: number | null, fade?: boolean, seen?: boolean) {
+export async function pvToggle(k: string, s: SongRef, clip?: number | null, fade?: boolean, seen?: boolean) {
   if (PV.key === k || PV.busy === k) {
     pvStop();
     return;
@@ -268,7 +245,7 @@ export async function pvToggle(k: string, s: PSong, clip?: number | null, fade?:
   } catch {}
   if (!player) player = createAudioPlayer(null, { updateInterval: 250 });
   const long = pvLong();
-  const st = !long && s.type === 'Song' && clip != null ? clip : 0;
+  const st = !long && clip != null ? clip : 0;
   stopAt = long ? 0 : st + 15;
   player.replace({ uri: p.url });
   PV.busy = null;

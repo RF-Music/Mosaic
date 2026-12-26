@@ -5,7 +5,7 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { BackLink, Meta } from '@/components/bits';
 import { useChrome } from '@/components/page';
-import { S, acct, revRow, revSong, useStore, type Review } from '@/lib/store';
+import { S, acct, isSong, revRow, revSong, useStore, type Review } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { F, useTheme } from '@/lib/theme';
 import { nav } from '@/lib/ui';
@@ -48,7 +48,7 @@ export default function LifeScreen() {
             page(from + 1000);
             return;
           }
-          LIFE[u] = all.map((x) => revRow(x, u));
+          LIFE[u] = all.filter(isSong).map((x) => revRow(x, u));
           bump((x) => x + 1);
         },
         () => {},

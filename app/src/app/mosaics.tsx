@@ -3,6 +3,7 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Avatar, Card, Empty, H, Meta } from '@/components/bits';
 import { MosaicGrid } from '@/components/mosaic-grid';
 import { Page } from '@/components/page';
+import { ScrollThrough } from '@/components/scroll-through';
 import { S, acct, me, mosOf, mosOpen, mosRevealDay, mosRevealMoon, useStore, MOSN } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { nav } from '@/lib/ui';
@@ -42,19 +43,23 @@ export default function MosaicsScreen() {
             rc = tl.filter((x) => x.rid).length;
           return (
             <Card key={n}>
-              <Pressable onPress={() => nav.user(n, S.user)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-                <Avatar a={acct(n)} size={34} />
-                <View>
-                  <Text style={{ fontFamily: F.semibold, fontSize: 15, color: t.ink }}>
-                    {n}
-                    {n === S.user ? ' (you)' : ''}
-                  </Text>
-                  <Meta>
-                    {pl(tl.length, 'tile')}
-                    {rc ? ' · ' + pl(rc, 'review') : ''}
-                  </Meta>
-                </View>
-              </Pressable>
+              {/* whose it is (tap for their profile), and beside that a way to scroll through it, one review at a time */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+                <Pressable onPress={() => nav.user(n, S.user)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Avatar a={acct(n)} size={34} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: F.semibold, fontSize: 15, color: t.ink }} numberOfLines={1}>
+                      {n}
+                      {n === S.user ? ' (you)' : ''}
+                    </Text>
+                    <Meta>
+                      {pl(tl.length, 'tile')}
+                      {rc ? ' · ' + pl(rc, 'review') : ''}
+                    </Meta>
+                  </View>
+                </Pressable>
+                <ScrollThrough name={n} />
+              </View>
               <MosaicGrid tiles={tl} size={width - 28 - 32} />
             </Card>
           );

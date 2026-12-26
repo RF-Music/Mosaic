@@ -8,8 +8,8 @@ import { SearchBody } from '@/components/search-body';
 import { addRecent, recents } from '@/lib/recent';
 import { F, useTheme } from '@/lib/theme';
 
-// The + (Log): the search page with its wheel and a box to type in right there; pick a song or album from the results to log it
-// (one you've already logged opens its page)
+// The +: the search page with its wheel and a box to type in right there; pick a song from the results to feel it
+// (one you've already felt opens its page)
 export default function LogSearchScreen() {
   const { t } = useTheme();
   const [q, setQ] = useState('');
@@ -43,7 +43,7 @@ export default function LogSearchScreen() {
             addRecent(q);
             setSq(q);
           }}
-          accessibilityLabel="Search for a song or album to feel"
+          accessibilityLabel="Search for a song to feel"
         />
       </View>
       {q.trim().length < 2 ? (
@@ -59,7 +59,7 @@ export default function LogSearchScreen() {
               ))}
             </View>
           ) : null}
-          <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: t.soft }}>Search for a song or album, then pick it to feel it.</Text>
+          <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: t.soft }}>Search for a song, then pick it to feel it.</Text>
         </View>
       ) : null}
       <SearchBody q={sq} kind={kind} setKind={setKind} />

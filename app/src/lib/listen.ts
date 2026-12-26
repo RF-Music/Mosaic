@@ -1,5 +1,5 @@
 import { kvGet, kvSet } from './kv';
-import { S, cmN, feed, infoKey, likeN, mosOf, revOf, revSong, rpN, shN, type Review } from './store';
+import { MOSN, S, cmN, feed, infoKey, likeN, mosKey, mosOf, revOf, revSong, rpN, shN, type Review } from './store';
 import { supabase } from './supabase';
 import { okArt } from './util';
 
@@ -11,7 +11,7 @@ import { okArt } from './util';
 // - your own tiles count for half
 // - reviews people linger on are pushed up and ones people skip past are held back (once there are a few views)
 // The order is then drawn at random, weighted by score, so it's different every time you open Listen. The tiles come from the home
-// page with its filters (or your mosaic, from its preview); one per song, the best-scoring one. What you've seen is remembered on
+// page with its filters (or someone's mosaic, in its own order); one per song, the best-scoring one. What you've seen is remembered on
 // this phone.
 
 const LSEEN = 'ln_lseen';
@@ -60,12 +60,18 @@ function score(r: Review, seen: Record<string, Seen>, now: number) {
   return fresh * eng * sf * (r.user === S.user ? 0.5 : 1) * dwellBoost(r.id);
 }
 
-// Listen's tiles: from the home page's list (its filters), or your own mosaic's tiled reviews
-export function listenItems(src: 'home' | 'mosaic'): Review[] {
-  if (src === 'mosaic')
-    return mosOf(S.user)
-      .map((it) => (it.rid ? revOf(it.rid) : undefined))
-      .filter((r): r is Review => !!r && okArt(r.art));
+// a mosaic's reviews, in the order they were tiled, to scroll through. (A tile from before reviews could be tiled has only its song: that
+// person's own review of it, if they've written one)
+export function mosaicReviews(name: string | null | undefined): Review[] {
+  return mosOf(name)
+    .slice(0, MOSN)
+    .map((it) => (it.rid ? revOf(it.rid) : undefined) || S.reviews.find((r) => r.user === name && !r.anon && !r.via && mosKey(r) === mosKey(it)))
+    .filter((r, i, l): r is Review => !!r && okArt(r.art) && l.indexOf(r) === i);
+}
+
+// Listen's tiles: from the home page's list (its filters), or someone's mosaic
+export function listenItems(who: string | null): Review[] {
+  if (who) return mosaicReviews(who);
   const seen = seenAll(),
     now = Date.now(),
     best: Record<string, { r: Review; sc: number }> = {};

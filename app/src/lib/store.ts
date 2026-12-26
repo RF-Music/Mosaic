@@ -3,13 +3,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { fullMoonDay } from './moon';
 import { validPlats } from './plat';
 import { supabase } from './supabase';
-import { cleanTracks, fold, monthKey, okArt, okId, okPic, rnum, ukDay, upArt } from './util';
+import { fold, monthKey, okArt, okId, okPic, rnum, ukDay, upArt } from './util';
 
 // Everything the app knows, in one place, loaded the way the website loads it (one round of requests for it all). Screens read
 // from S and redraw whenever something changes (emit()).
 
-export type Track = { d: number; n: number; t: string; r: number };
-export type Kind = 'Song' | 'Album';
+// Mosaic is for songs. (There used to be albums too: any still in the database are left where they are, and never loaded)
+export type Kind = 'Song';
+const isSong = (x: any) => !!x && x.type !== 'Album';
 export type Review = {
   id: number;
   title: string;
@@ -21,7 +22,6 @@ export type Review = {
   rating: number;
   text: string;
   rename: boolean;
-  tracks: Track[] | null;
   user: string;
   date: string;
   at: string;
@@ -94,7 +94,6 @@ export const S = {
   mut: 0,
   // the home page's filters (kept while the app is open, like the site)
   scope: 'all' as 'all' | 'fol' | 'unl',
-  type: 'All' as 'All' | Kind,
   sort: 'new' as 'new' | 'top' | 'hot',
   q: '',
   // comments open under a review, and what you'd started typing in them
@@ -201,7 +200,7 @@ export function songReviews(s: SongRef) {
     a = s.artist.toLowerCase();
   return S.reviews.filter((r) => r.type === s.type && r.title.toLowerCase() === t && r.artist.toLowerCase() === a);
 }
-// have you logged this song or album? (once you have, there's no Listen later for it)
+// have you felt this song? (once you have, there's no Feel later for it)
 export function logged(it: SongRef | null | undefined) {
   if (!it || !S.user) return false;
   return mineKeys().has(mosKey({ type: it.type, title: it.title || '', artist: it.artist || '' }));
@@ -218,18 +217,16 @@ function mineKeys() {
   }
   return MINE.k;
 }
-// your review of this song or album, if you've logged it
+// your review of this song, if you've felt it
 export function myReview(it: SongRef | null | undefined, skip?: number | string) {
   if (!it || !S.user) return null;
-  const ty = it.type === 'Album' ? 'Album' : 'Song',
-    t = String(it.title).toLowerCase(),
+  const t = String(it.title).toLowerCase(),
     a = String(it.artist).toLowerCase();
   return (
     S.reviews.find(
       (r) =>
         r.user === S.user &&
         !r.via &&
-        r.type === ty &&
         String(r.id) !== String(skip) &&
         r.title.toLowerCase() === t &&
         r.artist.toLowerCase() === a,
@@ -248,7 +245,7 @@ export function mosOf(n: string | null | undefined): Tile[] {
   return Array.isArray(t) ? t : [];
 }
 export function mosKey(t: { type?: string; title: string; artist: string }) {
-  return (t.type === 'Album' ? 'Album' : 'Song') + '|' + String(t.title).toLowerCase() + '|' + String(t.artist).toLowerCase();
+  return 'Song|' + String(t.title).toLowerCase() + '|' + String(t.artist).toLowerCase();
 }
 export function mosHas(t: SongRef) {
   const k = mosKey(t);
@@ -284,7 +281,7 @@ export function mosItem(t: Partial<Tile> & { title: string; artist: string }, ri
     rid: rv != null && rv !== '' ? String(rv) : null,
     title: String(t.title || '').slice(0, 200),
     artist: String(t.artist || '').slice(0, 200),
-    type: t.type === 'Album' ? 'Album' : 'Song',
+    type: 'Song',
     art: okArt(t.art) ? upArt(t.art) : '',
     tid: okId(t.tid) ? Number(t.tid) : null,
   };
@@ -300,15 +297,15 @@ export function mosRows(n: number) {
   return o;
 }
 
-/* ---------- Listen later ---------- */
+/* ---------- Feel later (its table is still called listen_later) ---------- */
 export function lkey(t: { type?: string; title: string; artist: string }) {
-  return (t.type === 'Album' ? 'Album' : 'Song') + '|' + fold(t.title) + '|' + fold(t.artist);
+  return 'Song|' + fold(t.title) + '|' + fold(t.artist);
 }
 export function laterItem(t: { title: string; artist: string; type?: string; art?: string; tid?: unknown }): LaterItem {
   return {
     title: String(t.title || '').slice(0, 80),
     artist: String(t.artist || '').slice(0, 80),
-    type: t.type === 'Album' ? 'Album' : 'Song',
+    type: 'Song',
     art: okArt(t.art) ? t.art : '',
     tid: /^\d{1,15}$/.test(String(t.tid)) ? Number(t.tid) : null,
   };
@@ -323,7 +320,6 @@ let LATER: { l: LaterItem[]; k: Set<string> } | null = null;
 export function sdSame(r: { type?: string; title: string; artist: string } | null | undefined, s: SdSong | null | undefined) {
   return (
     !!(r && s) &&
-    r!.type === 'Song' &&
     String(r!.title).toLowerCase() === String(s!.title).toLowerCase() &&
     String(r!.artist).toLowerCase() === String(s!.artist).toLowerCase()
   );
@@ -383,7 +379,7 @@ function sdThin(l: Review[]) {
   return any ? l.filter((r) => !cut[r.id]) : l;
 }
 
-/* ---------- the home page's list: Everyone / People I follow / Unreviewed, All / Album / Song, Newest / Highest rated / Most
+/* ---------- the home page's list: Everyone / People I follow / Unreviewed, Newest / Highest rated / Most
    interacted, and the artist (or other) search chip ---------- */
 export function feed() {
   let l = S.reviews.slice();
@@ -392,7 +388,6 @@ export function feed() {
     l = l.filter((r) => fl.includes(r.user));
   }
   if (S.scope === 'unl' && S.user) l = l.filter((r) => r.user !== S.user && !logged(revSong(r)));
-  if (S.type !== 'All') l = l.filter((r) => r.type === S.type);
   if (!S.q) l = sdThin(l);
   if (S.q) {
     const q = S.q.toLowerCase();
@@ -407,7 +402,7 @@ export function feedSig() {
   S.reviews.forEach((r) => {
     h = (Math.imul(h, 31) + r.id + r.rating * 10 + r.text.length * 7 + r.title.length) | 0;
   });
-  return [S.scope, S.type, S.sort, S.q, S.user, S.loadedAt, S.reviews.length, h, S.scope === 'fol' ? me()?.following.join() : '', S.sotdOK].join('|');
+  return [S.scope, S.sort, S.q, S.user, S.loadedAt, S.reviews.length, h, S.scope === 'fol' ? me()?.following.join() : '', S.sotdOK].join('|');
 }
 // everything a review's card shows that can change while it's on the screen, as one value
 export function cardSig(r: Review) {
@@ -417,14 +412,12 @@ export function cardSig(r: Review) {
   return [
     r.title,
     r.artist,
-    r.type,
     r.art,
     r.rating,
     r.text,
     r.date,
     r.anon,
     r.clip,
-    r.tracks ? r.tracks.map((x) => x.t + x.r).join() : '',
     S.user,
     S.social,
     S.mosOK,
@@ -566,26 +559,25 @@ function revRow(x: any, name: string): Review {
     id: x.id,
     title: String(x.title ?? ''),
     artist: String(x.artist ?? ''),
-    type: x.type === 'Album' ? 'Album' : 'Song',
+    type: 'Song',
     art: x.art || '',
     tid: x.tid ?? null,
     clip: x.clip == null || !Number.isFinite(+x.clip) ? null : +x.clip,
     rating: rnum(x.rating),
     text: x.body || '',
     rename: !!x.rename,
-    tracks: cleanTracks(x.tracks),
     user: name,
     date: String(x.created_at).slice(0, 10),
     at: x.created_at,
   };
 }
-export { revRow };
+export { revRow, isSong };
 
 export async function loadLater() {
   try {
     const r = await supabase.from('listen_later').select('title,artist,type,art,tid').order('created_at', { ascending: false });
     if (r.error) return false;
-    S.later = (r.data || []).map(laterItem);
+    S.later = (r.data || []).filter(isSong).map(laterItem);
     return true;
   } catch {
     return false;
@@ -613,14 +605,14 @@ export async function loadMosaic(pre?: PromiseLike<any>) {
     const r: any = await (pre || mosQ());
     if (r.error) return false;
     const m: Record<string, Tile[]> = {};
-    (r.data || []).forEach((x: any) => {
+    (r.data || []).filter(isSong).forEach((x: any) => {
       const n = acctById(x.user_id)?.name;
       if (!n) return;
       const k = 'u:' + n;
       (m[k] = m[k] || []).push({
         title: x.title,
         artist: x.artist,
-        type: x.type === 'Album' ? 'Album' : 'Song',
+        type: 'Song',
         art: okArt(x.art) ? x.art : '',
         tid: x.tid,
         rid: x.review_id != null ? String(x.review_id) : null,
@@ -747,12 +739,12 @@ export async function loadRemote() {
   (rs[2].data || []).forEach((f: any) => {
     if (by[f.follower] && by[f.following]) by[f.follower].following.push(by[f.following].name);
   });
-  let reviews: Review[] = (rs[1].data || []).map((x: any) => revRow(x, by[x.user_id] ? by[x.user_id].name : 'Unknown'));
+  let reviews: Review[] = (rs[1].data || []).filter(isSong).map((x: any) => revRow(x, by[x.user_id] ? by[x.user_id].name : 'Unknown'));
   // other people's anonymous reviews come without a writer: they show as Anonymous
   if (rs[13] && !rs[13].error)
     reviews = reviews
       .concat(
-        (rs[13].data || []).map((x: any) => {
+        (rs[13].data || []).filter(isSong).map((x: any) => {
           const o = revRow(x, ANON);
           o.anon = true;
           return o;
@@ -881,7 +873,6 @@ export function resetStore() {
   S.wotd = { days: {}, admin: false };
   S.wotdOK = false;
   S.scope = 'all';
-  S.type = 'All';
   S.sort = 'new';
   S.q = '';
   S.cm = {};

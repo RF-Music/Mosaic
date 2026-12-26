@@ -6,17 +6,12 @@ import { tick } from '@/lib/motion';
 import { S, emit, useSel } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 
-// The home page's filters, as on the website: who (Everyone, People I follow, Unreviewed), what (All, Album, Song) and the order
+// The home page's filters, as on the website: who (Everyone, People I follow, Unreviewed) and the order
 // (Newest, Highest rated, Most interacted); and the chip for a search, such as an artist's reviews, with its × to clear it
 const SCOPES: [typeof S.scope, string][] = [
   ['all', 'Everyone'],
   ['fol', 'People I follow'],
   ['unl', 'Unreviewed'],
-];
-const TYPES: [typeof S.type, string][] = [
-  ['All', 'All'],
-  ['Album', 'Album'],
-  ['Song', 'Song'],
 ];
 const SORTS: [typeof S.sort, string][] = [
   ['new', 'Newest'],
@@ -25,7 +20,7 @@ const SORTS: [typeof S.sort, string][] = [
 ];
 
 export function HomeTools() {
-  useSel(() => [S.scope, S.type, S.sort, S.q].join('|'));
+  useSel(() => [S.scope, S.sort, S.q].join('|'));
   return (
     <View style={{ marginBottom: 12 }}>
       {S.q ? (
@@ -42,7 +37,6 @@ export function HomeTools() {
       ) : null}
       <View style={s.row}>
         <Pick title="Show" opts={SCOPES} cur={S.scope} set={(v) => (S.scope = v)} />
-        <Pick title="Type" opts={TYPES} cur={S.type} set={(v) => (S.type = v)} />
         <Pick title="Sort" opts={SORTS} cur={S.sort} set={(v) => (S.sort = v)} />
       </View>
     </View>

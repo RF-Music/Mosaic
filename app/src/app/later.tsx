@@ -11,8 +11,8 @@ import { F, useTheme } from '@/lib/theme';
 import { nav } from '@/lib/ui';
 import { artAt, hueGrad, okArt, pl } from '@/lib/util';
 
-// Listen later, as on the website: everything you've saved, as a mosaic as square as it can be, newest first. Tap a tile for the
-// song (to play it, log it, or take it off); the × takes it off straight away
+// Feel later, as on the website: everything you've saved, as a mosaic as square as it can be, newest first. Tap a tile for the
+// song (to play it, feel it, or take it off); the × takes it off straight away
 export default function LaterScreen() {
   const { t } = useTheme();
   useStore();
@@ -23,7 +23,7 @@ export default function LaterScreen() {
   const sz = Math.floor((width - 28 - (cols - 1) * 4) / cols);
   return (
     <Page back="Back to my profile">
-      <H>Listen later</H>
+      <H>Feel later</H>
       {n ? <Meta style={{ marginTop: 4, marginBottom: 12 }}>{pl(n, 'song')} saved. Tap one to open it.</Meta> : null}
       {S.platOK && n && !S.plats.length ? (
         <Text onPress={nav.editProfile} style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink, textDecorationLine: 'underline', marginBottom: 12 }}>
@@ -31,7 +31,7 @@ export default function LaterScreen() {
         </Text>
       ) : null}
       {!n ? (
-        <Empty>Nothing saved yet. Tap the bookmark on a review, or “Listen later” on a song page, to keep it here.</Empty>
+        <Empty>Nothing saved yet. Tap the bookmark on a review, or “Feel later” on a song page, to keep it here.</Empty>
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
           {l.map((it) => (
@@ -53,7 +53,7 @@ export default function LaterScreen() {
                 hitSlop={6}
                 box={{ position: 'absolute', top: 4, right: 4 }}
                 style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}
-                accessibilityLabel={`Take “${it.title}” off listen later`}>
+                accessibilityLabel={`Take “${it.title}” off feel later`}>
                 <Text style={{ color: '#fff', fontSize: 14, lineHeight: 16 }}>×</Text>
               </Press>
             </View>

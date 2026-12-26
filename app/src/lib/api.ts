@@ -39,7 +39,7 @@ import { supabase } from './supabase';
 import { toast } from './toast';
 import { monthKey, monthName, okPic, ukDay } from './util';
 
-// Everything that changes something, the same calls the website makes. Likes, follows, tiles and Listen later show straight away
+// Everything that changes something, the same calls the website makes. Likes, follows, tiles and Feel later show straight away
 // and are saved behind (in click order); if a save fails it's put back, with a note.
 
 const WQ: Record<string, Promise<unknown>> = {};
@@ -223,14 +223,12 @@ export async function setPlats(list: string[]) {
 export type ReviewDraft = {
   title: string;
   artist: string;
-  type: 'Song' | 'Album';
   art?: string;
   tid?: string | number | null;
   rating: number;
   text: string;
   rename: boolean;
   anon: boolean;
-  tracks?: { d: number; n: number; t: string; r: number }[] | null;
   clip?: number | null;
 };
 
@@ -238,15 +236,14 @@ export async function saveReview(o: ReviewDraft, r?: Review | null): Promise<{ e
   const row = {
     title: o.title,
     artist: o.artist,
-    type: o.type,
+    type: 'Song',
     art: o.art || null,
     tid: o.tid || null,
     rating: o.rating,
     body: o.text,
     rename: !!o.rename,
     anon: !!o.anon,
-    tracks: o.type === 'Album' && o.tracks ? o.tracks : null,
-    clip: o.type === 'Song' && o.clip != null ? o.clip : null,
+    clip: o.clip != null ? o.clip : null,
   };
   const save = (rw: typeof row) =>
     (r ? supabase.from('reviews').update(rw).eq('id', r.id) : supabase.from('reviews').insert(rw)).select('*').single();
@@ -384,7 +381,7 @@ export function toggleFol(n: string) {
     });
 }
 
-/* ---------- Listen later ---------- */
+/* ---------- Feel later (its table is still called listen_later) ---------- */
 export function toggleLater(t: SongRef) {
   const add = !S.later.some((x) => lkey(x) === lkey(t)),
     prev = S.later.slice(),
@@ -411,12 +408,12 @@ export function toggleLater(t: SongRef) {
   })().catch(() => {
     S.later = prev;
     emit();
-    toast("Couldn't update your listen later list. Try again.");
+    toast("Couldn't update your feel later list. Try again.");
   });
 }
 
 /* ---------- tiles: with rid, that review (taking the place of the song, or of another review of it, if either is already in);
-   without, the song or album itself ---------- */
+   without, the song itself ---------- */
 async function tileApi(it: Tile) {
   if (!S.uid) return { error: 'x' };
   const r = await supabase.from('month_tiles').insert({

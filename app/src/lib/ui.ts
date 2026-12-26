@@ -22,7 +22,7 @@ export const UI = {
   pos: new Animated.Value(0),
   pager: null as Pager | null,
   // over the five pages: how many pages deep you've gone (0: on the five), and whether that page is one of your profile's own
-  // (settings, Listen later...), so the bar lights up Profile, or a search's results, so it lights up Search
+  // (settings, Feel later...), so the bar lights up Profile, or a search's results, so it lights up Search
   depth: 0,
   profileDeep: false,
   searchDeep: false,
@@ -49,8 +49,8 @@ export const UI = {
   findKey: 0,
   // until when a jump between pages far apart is under way (the pager's own reports wait, so the bar's bubble can glide)
   jumpUntil: 0,
-  // what Listen plays next time it opens: Home's list (with its filters), or your mosaic's tiled reviews
-  listenSrc: 'home' as 'home' | 'mosaic',
+  // whose mosaic Listen scrolls through next time it opens (null: Home's list, with its filters)
+  listenTo: null as string | null,
 };
 
 let v = 0;
@@ -215,18 +215,24 @@ export function songFromParams(p: Record<string, string | string[] | undefined>)
   return {
     title: g('title'),
     artist: g('artist'),
-    type: g('type') === 'Album' ? 'Album' : 'Song',
+    type: 'Song',
     art: g('art'),
     tid: g('tid') || null,
     album: g('album'),
   };
 }
 
+// scroll through someone's mosaic: Listen, with their tiled reviews one after another
+export function scrollMosaic(name: string) {
+  UI.listenTo = name;
+  goPage(P.listen);
+}
+
 export const nav = {
   song: (s: SongRef, extra?: Record<string, string>) => push('/song', { ...songParams(s), ...(extra || {}) }),
   user: (name: string, me?: string | null) => (name === me ? goPage(P.profile) : push('/user', { name })),
   search: (q: string) => push('/search', { q }),
-  // the Log page: a song or album to log, or one of your reviews to edit
+  // the Feel it page: a song to feel, or one of your reviews to edit
   log: (p: { id?: number | string; song?: SongRef; from?: string }) =>
     push('/log', { ...(p.id != null ? { id: String(p.id) } : {}), ...(p.song ? songParams(p.song) : {}), ...(p.from ? { from: p.from } : {}) }),
   logSearch: () => push('/log-search'),

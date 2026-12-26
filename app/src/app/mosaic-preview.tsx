@@ -5,14 +5,15 @@ import { Btn, Card, Empty, H, Meta } from '@/components/bits';
 import { MosaicGrid } from '@/components/mosaic-grid';
 import { Page } from '@/components/page';
 import { ReviewCard } from '@/components/review-card';
+import { ScrollThrough } from '@/components/scroll-through';
 import * as api from '@/lib/api';
 import { S, mosOf, mosOpen, mosRevealDay, mosRevealMoon, revOf, useStore, MOSN, type Review } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
-import { P, UI, goPage, nav } from '@/lib/ui';
+import { nav } from '@/lib/ui';
 import { artAt, monthName, okArt } from '@/lib/util';
 
-// Your mosaic, behind the eye on your profile: as everyone will see it, then every tile listed to scroll through, with Listen for
-// the tiled reviews and a way to take each tiled song out
+// Your mosaic, behind the eye on your profile: as everyone will see it, then every tile listed, with a way to scroll through
+// the tiled reviews in Listen and to take each tiled song out
 export default function MosaicPreviewScreen() {
   const { t } = useTheme();
   useStore();
@@ -26,17 +27,7 @@ export default function MosaicPreviewScreen() {
     <Page back="Back to my profile">
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <H>Your {mn} mosaic</H>
-        {revs.some((r) => okArt(r.art)) ? (
-          <Btn
-            label="Listen"
-            kind="ghost"
-            small
-            onPress={() => {
-              UI.listenSrc = 'mosaic';
-              goPage(P.listen);
-            }}
-          />
-        ) : null}
+        {S.user ? <ScrollThrough name={S.user} /> : null}
       </View>
       <Meta style={{ marginTop: 4, marginBottom: 14 }}>
         {open

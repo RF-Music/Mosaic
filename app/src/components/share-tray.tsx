@@ -204,7 +204,6 @@ function StoryCard({ r }: { r: Review }) {
         </Text>
         <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 12.5, color: 'rgba(255,255,255,0.72)', marginTop: 4 }}>
           {r.artist}
-          {r.type === 'Album' ? ' · Album' : ''}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 16 }}>
           <StarBar value={r.rating} width={120} color="#fff" empty="rgba(255,255,255,0.26)" />

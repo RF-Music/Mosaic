@@ -2,6 +2,7 @@ import { setAudioModeAsync, useAudioPlayer, type AudioStatus } from 'expo-audio'
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import Svg, { Path } from 'react-native-svg';
 import { memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -24,11 +25,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArtBlur } from '@/components/art-blur';
 import { AnonAvatar, Avatar, PlatLogo, StarBar } from '@/components/bits';
 import { BAR_H } from '@/components/bottom-bar';
+import { Stats, useStats } from '@/components/cover-back';
 import { EarIcon } from '@/components/ear-icon';
 import { Flip } from '@/components/flip';
 import { GLASS_GIVE } from '@/components/glass';
-import { LoggedMark } from '@/components/logged-mark';
-import { MapLink } from '@/components/map-link';
 import { Pop, Press, usePresence } from '@/components/press';
 import { RatingCurve } from '@/components/rating-curve';
 import { Comments } from '@/components/review-card';
@@ -36,7 +36,6 @@ import { ShareTray } from '@/components/share-tray';
 import { Sheet } from '@/components/sheet';
 import { WordText, wordJustShut } from '@/components/word-box';
 import * as api from '@/lib/api';
-import { fmtDay, fmtLen, fmtRel, fmtTotal, useInfo } from '@/lib/info';
 import { glowOf, listenItems, logDwell, markSeen } from '@/lib/listen';
 import { knock, Motion, tick } from '@/lib/motion';
 import { BIG3, PLATIDX, platUrl } from '@/lib/plat';
@@ -45,19 +44,18 @@ import { ANON, S, acct, cardSig, cmN, inLater, likeN, liked, logged, mosHasRev, 
 import { F, LISTEN_THEME } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { UI, lockPager, nav, useStill } from '@/lib/ui';
-import { artAt, numS, rnum } from '@/lib/util';
+import { artAt, numS } from '@/lib/util';
 
 // Listen, as in the home-screen app: swipe up through tiles. Behind each cover is the same artwork, blurred and as wide as the
 // screen, its top and bottom edges carried on up and down, a touch brighter the higher the stars. Each plays its preview (the
-// 15 seconds its reviewer picked, or the whole 30); a tap pauses it and a double tap likes. Who logged it, their stars (in a flat
-// line) and the review under them sit above the cover, and the song's name at the bottom. Just off the cover's top corners: the i on the
-// left, the only way to turn the cover over (a tap on it pauses), showing the rating graph and the details (you can still swipe on
-// to the next song, or across to another page, with it turned over, except while a finger slides along the graph, which holds
-// everything still), and the ear on the right, its arrow under it, which drops
-// your apps straight down, each in a bubble of its own, never over like, comment and share. Those run up from the cover's
-// bottom-right corner, listen later and tile up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its
-// filters), or your mosaic (with Your mosaic × top left to go back to Home's). Swipe off to another page and back and it's the
-// same song, carrying on where it was.
+// 15 seconds its reviewer picked, or the whole 30). A tap on the cover turns it over, for the rating graph and the details (you can
+// still swipe on to the next song, or across to another page, with it turned over, except while a finger slides along the graph, which
+// holds everything still), and a double tap likes. Who felt it, their stars (in a flat line) and the review under them sit above the
+// cover, and the song's name at the bottom. Just off the cover's top corners: pause on the left, and the ear on the right, its arrow
+// under it, which drops your apps straight down, each in a bubble of its own, never over like, comment and share. Those run up from the
+// cover's bottom-right corner, feel later and tile up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its
+// filters), or from someone's mosaic, to scroll through it (with Fred's mosaic × top left to go back to Home's). Swipe off to another
+// page and back and it's the same song, carrying on where it was.
 
 const BG = '#050507';
 const BEAD = 33;
@@ -69,15 +67,15 @@ const VIEW = { itemVisiblePercentThreshold: 60 };
 const CLIP = 15;
 
 // Home's filters, which shape Listen's list
-const homeKey = () => [S.scope, S.type, S.q].join('|');
+const homeKey = () => [S.scope, S.q].join('|');
 
-type Note = { track: string; none: boolean; bad?: boolean };
+type Note = { none: boolean; bad?: boolean };
 type Live = { id: number; has: boolean; st: number; end: number; seek: number | null; jump: number };
 // what's showing now, for the handlers to look at (so they stay the same ones, and a slide only redraws when something on it changes)
-type At = { cur: number; ear: number | null; held: boolean; items: Review[] | null };
+type At = { cur: number; ear: number | null; info: number | null; items: Review[] | null };
 
 function windowFor(r: Review, long: boolean) {
-  const c = r.type === 'Song' && r.clip != null ? r.clip : 0;
+  const c = r.clip ?? 0;
   return long ? { st: 0, end: 0 } : { st: c, end: c + CLIP };
 }
 
@@ -106,19 +104,19 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
     now: Live;
     want: boolean;
     at: At;
-    tap: { t: number; was: boolean | null };
+    tap: { t: number; was: number | null | undefined };
     pick?: ReturnType<typeof setTimeout>;
     dw: { r?: Review; t: number; hid: number; hs: number };
   }>(() => ({
     now: { id: -1, has: false, st: 0, end: 0, seek: null, jump: 0 },
     want: false,
-    at: { cur: 0, ear: null, held: false, items: null },
-    tap: { t: 0, was: null },
+    at: { cur: 0, ear: null, info: null, items: null },
+    tap: { t: 0, was: undefined },
     dw: { t: 0, hid: 0, hs: 0 },
   }));
   useEffect(() => {
-    live.at = { cur, ear, held, items };
-  }, [live, cur, ear, held, items]);
+    live.at = { cur, ear, info, items };
+  }, [live, cur, ear, info, items]);
 
   // the cover's size: up to 400 across, never crowding the buttons either side
   const cw = Math.round(2 * Math.min(200, W / 2 - 66, screenH * 0.23));
@@ -146,14 +144,14 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
     d.r = undefined;
   }, [live]);
 
-  // fill Listen afresh (a new order each time), from Home's list or your mosaic's tiles
-  const src = useRef<{ from: 'home' | 'mosaic'; key: string } | null>(null);
-  const [fromMos, setFromMos] = useState(false);
-  const fill = useCallback((from: 'home' | 'mosaic') => {
-    const l = listenItems(from);
-    src.current = { from, key: homeKey() };
-    setFromMos(from === 'mosaic');
-    prefetchPrev(l.map((r) => ({ ...revSong(r), tracks: r.tracks })));
+  // fill Listen afresh (a new order each time), from Home's list, or with someone's mosaic
+  const src = useRef<{ who: string | null; key: string } | null>(null);
+  const [mosaic, setMosaic] = useState<string | null>(null);
+  const fill = useCallback((who: string | null) => {
+    const l = listenItems(who);
+    src.current = { who, key: homeKey() };
+    setMosaic(who);
+    prefetchPrev(l.map(revSong));
     setItems(l);
     setCur(0);
     setEar(null);
@@ -162,7 +160,7 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
   }, []);
 
   // opening Listen. Back from another page it's the same song, carrying on where it was, with nothing filled or loaded again. It's
-  // only filled afresh the first time, for your mosaic, after Home's filters change, or once you've got to the end
+  // only filled afresh the first time, to scroll through a mosaic, after Home's filters change, or once you've got to the end
   useEffect(() => {
     if (!active) {
       dwEnd();
@@ -172,10 +170,10 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
       return;
     }
     pvStop();
-    const want = UI.listenSrc;
-    UI.listenSrc = 'home';
+    const want = UI.listenTo;
+    UI.listenTo = null;
     const was = src.current;
-    const keep = want !== 'mosaic' && !!items?.length && !!was && (was.from === 'mosaic' || was.key === homeKey()) && cur < items.length - 1;
+    const keep = !want && !!items?.length && !!was && (!!was.who || was.key === homeKey()) && cur < items.length - 1;
     if (!keep) fill(want);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
@@ -235,13 +233,13 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
     // a lookup that doesn't get through is tried once more while you're still here
     let again: ReturnType<typeof setTimeout> | undefined;
     const load = (last: boolean) =>
-      prevFor({ ...revSong(r), tracks: r.tracks }).then((p) => {
+      prevFor(revSong(r)).then((p) => {
         if (gone) return;
         if (p.bad && !last) {
           again = setTimeout(() => load(true), 4000);
           return;
         }
-        setNotes((m) => ({ ...m, [r.id]: { track: r.type === 'Album' ? p.track : '', none: !p.url, bad: p.bad } }));
+        setNotes((m) => ({ ...m, [r.id]: { none: !p.url, bad: p.bad } }));
         if (!p.url) return;
         const w = windowFor(r, pvLong());
         L.st = w.st;
@@ -253,7 +251,7 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
       });
     load(false);
     const next = items[cur + 1];
-    if (next) prevFor({ ...revSong(next), tracks: next.tracks });
+    if (next) prevFor(revSong(next));
     return () => {
       gone = true;
       clearTimeout(seen);
@@ -262,20 +260,13 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, cur, active]);
 
-  // only plays while Listen is showing, the app is open, and it hasn't been paused with a tap. (A tap shows at once and its sound
-  // follows a blink later: a second one in that time makes it a like, and the song plays on without a gap)
+  // only plays while Listen is showing, the app is open, and it hasn't been paused
   useEffect(() => {
     live.want = active && awake && !held && !sheet;
     const L = live.now;
     if (!L.has) return;
-    const go = () => {
-      if (live.now !== L) return;
-      if (!live.want) player.pause();
-      else if (L.seek == null) player.play();
-    };
-    if (Date.now() - live.tap.t > 80) return go();
-    const tm = setTimeout(go, 190);
-    return () => clearTimeout(tm);
+    if (!live.want) player.pause();
+    else if (L.seek == null) player.play();
   }, [active, awake, held, sheet, player, live]);
 
   useEffect(() => {
@@ -306,47 +297,48 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
     [live],
   );
 
-  // a tap on the slide pauses or plays it (or puts away the apps, or a word's meaning); a double tap likes, with a heart where you
-  // tapped, and leaves the song as it was
+  // a tap on the cover turns it over straight away, and back again; a second tap close behind makes it a like, with a heart where you
+  // tapped, and puts the cover back how it was. A tap anywhere else puts away what's open: the apps, a word's meaning, or the details
   const [heart, setHeart] = useState<{ x: number; y: number; k: number } | null>(null);
   const onTap = useCallback(
-    (i: number, e: GestureResponderEvent) => {
-      const { cur: c, ear: apps, held: h, items: l } = live.at;
+    (i: number, e: GestureResponderEvent, cover: boolean) => {
+      const { cur: c, ear: apps, info: side, items: l } = live.at;
       if (i !== c || wordJustShut()) return;
       const t = Date.now(),
         x = e.nativeEvent.pageX,
         y = e.nativeEvent.pageY;
       const r = l?.[i];
+      if (!r) return;
       if (t - live.tap.t < 280) {
         const was = live.tap.was;
-        live.tap = { t: 0, was: null };
-        if (was != null) setHeld(was);
-        if (r && S.social) {
+        live.tap = { t: 0, was: undefined };
+        if (was !== undefined) setInfo(was);
+        if (S.social) {
           knock();
           api.toggleLike(r.id, 'on');
           setHeart({ x, y, k: t });
         }
         return;
       }
-      live.tap = { t, was: null };
+      live.tap = { t, was: undefined };
       if (apps != null) {
         setEar(null);
-        return;
+        if (!cover) return;
       }
-      // the cover only turns with the i, never with a tap; a tap still pauses or plays
-      if (!live.now.has) return;
-      live.tap.was = h;
-      setHeld(!h);
+      if (!cover && side == null) return;
+      live.tap.was = side;
+      tick();
+      setInfo(side === r.id ? null : cover ? r.id : null);
     },
     [live],
   );
+  const onHold = useCallback(() => {
+    tick();
+    setHeld((h) => !h);
+  }, []);
   const onEar = useCallback((id: number) => {
     tick();
     setEar((e) => (e === id ? null : id));
-  }, []);
-  const onInfo = useCallback((id: number) => {
-    tick();
-    setInfo((x) => (x === id ? null : id));
   }, []);
   const onSheet = useCallback((kind: 'cm' | 'share', r: Review) => setSheet({ kind, r }), []);
 
@@ -375,7 +367,7 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
   // on a short phone a long song name, or a line under it, comes down as far as the hint, so the hint steps aside for it
   const at = items?.[cur];
   const under = at && notes[at.id];
-  const hintFits = (H - cw) / 2 - bottom > 170 || !(at && (at.title.length > 26 || under?.none || under?.track));
+  const hintFits = (H - cw) / 2 - bottom > 170 || !(at && (at.title.length > 26 || under?.none));
 
   return (
     <View style={s.page} onLayout={(e) => setH(Math.round(e.nativeEvent.layout.height))}>
@@ -408,7 +400,7 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
               playing={active && awake && !sheet && index === cur && !held && !!notes[item.id] && !notes[item.id].none}
               onTap={onTap}
               onEar={onEar}
-              onInfo={onInfo}
+              onHold={onHold}
               onSheet={onSheet}
             />
           )}
@@ -428,11 +420,13 @@ export const ListenPage = memo(function ListenPage({ active }: { active: boolean
         />
       )}
 
-      {fromMos ? (
+      {mosaic ? (
         <View style={[s.srcWrap, { top: insets.top + 12 }]}>
-          <Press onPress={() => fill('home')} accessibilityLabel="Playing your mosaic. Back to everything" hitSlop={6} give={GLASS_GIVE}>
+          <Press onPress={() => fill(null)} accessibilityLabel={`Scrolling through ${mosaic === S.user ? 'your' : mosaic + '’s'} mosaic. Back to everything`} hitSlop={6} give={GLASS_GIVE}>
             <Glass style={s.src}>
-              <Text style={s.lenText}>Your mosaic</Text>
+              <Text style={[s.lenText, { flexShrink: 1 }]} numberOfLines={1}>
+                {mosaic === S.user ? 'Your' : mosaic + '’s'} mosaic
+              </Text>
               <SymbolView name="xmark" size={9} weight="semibold" tintColor="#fff" />
             </Glass>
           </Press>
@@ -474,15 +468,14 @@ type SlideProps = {
   earOpen: boolean;
   infoOpen: boolean;
   playing: boolean;
-  onTap: (i: number, e: GestureResponderEvent) => void;
+  onTap: (i: number, e: GestureResponderEvent, cover: boolean) => void;
   onEar: (id: number) => void;
-  onInfo: (id: number) => void;
+  onHold: () => void;
   onSheet: (kind: 'cm' | 'share', r: Review) => void;
 };
 
-const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progress, note, earOpen, infoOpen, playing, onTap, onEar, onInfo, onSheet }: SlideProps) {
+const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progress, note, earOpen, infoOpen, playing, onTap, onEar, onHold, onSheet }: SlideProps) {
   useSel(() => cardSig(r));
-  const stopped = usePresence(held && !infoOpen);
   const gl = glowOf(r.rating);
   // like, comment and share (just share when the social side is off), up from the cover's bottom-right corner
   const nAct = S.social ? 3 : 1;
@@ -495,10 +488,10 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
   const nameTop = Math.max(10, Math.min(22, Math.floor(under - 120)));
   const song = revSong(r);
   const mine = myReview(song);
-  // posted anonymously (yours too): the ? picture and no name
+  // posted anonymously (yours too): the hat and glasses, and no name
   const an = r.anon || r.user === ANON;
   return (
-    <Pressable onPress={(e) => onTap(i, e)} style={{ width: W, height: H, overflow: 'hidden', backgroundColor: BG }} accessibilityLabel={`${r.title} by ${r.artist}`} accessibilityHint={held ? 'Plays the preview' : 'Pauses the preview'}>
+    <Pressable onPress={(e) => onTap(i, e, false)} accessible={false} style={{ width: W, height: H, overflow: 'hidden', backgroundColor: BG }}>
       <ArtBlur art={r.art} t={LISTEN_THEME} w={W} h={H} cy={H / 2} dim={0.46 - 0.12 * gl} />
 
       {/* the cover sits in the very middle of the screen: who logged it, the stars and the review stack up from its top edge, and
@@ -531,9 +524,11 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
 
         <View style={[s.coverRow, { height: cw }]}>
           <View style={s.gutter}>
-            <View style={s.infoAt}>
-              <Bead label={infoOpen ? 'Hide the details' : 'Details'} on={infoOpen} onPress={() => onInfo(r.id)}>
-                <SymbolView name="info" size={15} weight="medium" tintColor="#fff" />
+            <View style={[s.pauseAt, note?.none && { opacity: 0.4 }]}>
+              <Bead label={held ? 'Play' : 'Pause'} on={held} onPress={note?.none ? undefined : onHold}>
+                <Svg width={17} height={17} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+                  <Path d={held ? 'M7.6 4.9v14.2L19 12z' : 'M8.6 5v14M15.4 5v14'} />
+                </Svg>
               </Bead>
             </View>
             <View style={s.colLeft}>
@@ -541,7 +536,7 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
                 <Act
                   icon={inLater(song) ? 'bookmark.fill' : 'bookmark'}
                   lit={inLater(song)}
-                  label={inLater(song) ? 'Remove from listen later' : 'Listen later'}
+                  label={inLater(song) ? 'Remove from feel later' : 'Feel later'}
                   onPress={() => api.toggleLater(song)}
                 />
               ) : null}
@@ -558,31 +553,22 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
             </View>
           </View>
 
-          <View style={{ width: cw, height: cw }}>
+          {/* the cover: a tap turns it over, and back (a finger sliding along the graph on its back is only ever that) */}
+          <Pressable
+            onPress={(e) => onTap(i, e, true)}
+            style={{ width: cw, height: cw }}
+            accessibilityRole="button"
+            accessibilityLabel={`${r.title} by ${r.artist}`}
+            accessibilityHint={infoOpen ? 'Hides the details' : 'Shows the details'}>
             <Flip
               on={infoOpen}
               tap={false}
               radius={10}
               style={{ width: cw, height: cw }}
               front={<Image source={{ uri: artAt(r.art, 600) }} style={[s.cover, { width: cw, height: cw }]} contentFit="cover" transition={160} />}
-              back={<Back r={r} />}
+              back={<Back r={r} size={cw} onTap={(e) => onTap(i, e, true)} />}
             />
-            {stopped.here ? (
-              <Animated.View
-                style={[
-                  s.paused,
-                  {
-                    opacity: stopped.a.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
-                    transform: [{ scale: stopped.a.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
-                  },
-                ]}
-                pointerEvents="none">
-                <View style={s.playDot}>
-                  <SymbolView name="play.fill" size={26} tintColor="#fff" />
-                </View>
-              </Animated.View>
-            ) : null}
-          </View>
+          </Pressable>
 
           <View style={s.gutter}>
             <View style={s.colRight}>
@@ -605,7 +591,6 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
 
           {/* Felt or Not felt, with the pencil to edit your review */}
           <View style={s.logged}>
-            <LoggedMark on={!!mine} size={10} />
             <Text style={s.loggedT}>{mine ? 'Felt' : 'Not felt'}</Text>
             {mine ? (
               <Press onPress={() => nav.log({ id: mine.id })} hitSlop={8} accessibilityLabel="Edit your review">
@@ -614,14 +599,12 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
             ) : null}
           </View>
 
-          <Text style={[s.title, { marginTop: nameTop }]} numberOfLines={under < 155 && (note?.none || note?.track) ? 1 : 2} onPress={() => nav.song(song)} suppressHighlighting>
+          <Text style={[s.title, { marginTop: nameTop }]} numberOfLines={under < 155 && note?.none ? 1 : 2} onPress={() => nav.song(song)} suppressHighlighting>
             {r.title}
           </Text>
           <Text style={s.artist} numberOfLines={1}>
             {r.artist}
-            {r.type === 'Album' ? ' · Album' : ''}
           </Text>
-          {note?.track ? <Text style={s.small}>Playing “{note.track}”</Text> : null}
           {note?.none ? <Text style={s.small}>{note.bad ? 'Couldn’t load the preview' : 'No preview for this one'}</Text> : null}
         </View>
       </View>
@@ -629,72 +612,29 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
   );
 });
 
-// the back of Listen's cover, laid out exactly the same way on every song: the average along the top, the same rating graph as a
-// song's page, and always the same five details along the bottom (a song's album, release, where the artist is from, length and
-// BPM; an album's release, where from, tracks, length and when it was posted). One still on its way shows …, one that's unknown a
-// dash, so nothing ever grows or shrinks with what's known. The details are all one size: one too long for its line (a long album
-// name, say) is cut off with … rather than shrunk. Where the artist is from has its globe, to see it on a map
-function Back({ r }: { r: Review }) {
+// the back of Listen's cover: the rating graph a song's page has, then the same details as every other cover's back, all one size
+const ROW = 25;
+function Back({ r, size, onTap }: { r: Review; size: number; onTap: (e: GestureResponderEvent) => void }) {
   const s0 = revSong(r);
   useSel(() =>
     songReviews(s0)
       .map((x) => x.rating)
       .join(),
   );
-  const o = useInfo(s0) || {};
+  const list = useStats(s0, r.date);
   const rs = songReviews(s0);
-  // the graph's height: whatever the average and the five details leave, the same every time
+  // the graph's height: whatever the details leave, the same every time
   const [gh, setGh] = useState(0);
-  // every row in both columns is the same height, so each name sits level with its detail. It grows and shrinks with the phone's text
-  // size, as the words in it do (the names used to follow the text size while the details' rows stayed put, so they drifted apart)
-  const rowH = 21 * useWindowDimensions().fontScale;
-  const rows: [string, string, boolean][] =
-    r.type === 'Album'
-      ? [
-          ['Released', fmtRel(o), !!o.busy],
-          ['From', o.loc || '', !!o.locBusy],
-          ['Tracks', o.count ? String(o.count) : '', !!o.busy],
-          ['Length', fmtTotal(o.ms), !!o.busy],
-          ['Posted', fmtDay(r.date), false],
-        ]
-      : [
-          ['Album', o.album || '', !!o.busy],
-          ['Released', fmtRel(o), !!o.busy],
-          ['From', o.loc || '', !!o.locBusy],
-          ['Length', fmtLen(o.ms), !!o.busy],
-          ['BPM', o.bpm ? String(o.bpm) : '', !!o.busy || !!o.bpmBusy],
-        ];
-  const avg = rs.length ? rs.reduce((a, x) => a + rnum(x.rating), 0) / rs.length : 0;
+  const scale = useWindowDimensions().fontScale;
   return (
     <View style={{ flex: 1, backgroundColor: '#141218' }}>
       <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} blurRadius={24} />
       <View style={s.backIn}>
-        <Text style={s.backH}>
-          {avg ? avg.toFixed(2) : '–'} <Text style={s.backS}>avg of {rs.length}</Text>
-        </Text>
-        <View style={s.backGraph} onLayout={(e) => setGh(Math.floor(e.nativeEvent.layout.height))}>
-          {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" /> : null}
+        <View style={{ flex: 1, marginBottom: 4 }} onLayout={(e) => setGh(Math.floor(e.nativeEvent.layout.height))}>
+          {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" onTap={onTap} /> : null}
         </View>
-        {/* the names in one column, as wide as the longest, and the details in the other, so each detail gets all the width left;
-            row for row the two columns are the same height, so they stay level */}
-        <View style={s.backRows}>
-          <View>
-            {rows.map(([k]) => (
-              <View key={k} style={[s.backKRow, { height: rowH }]}>
-                <Text style={s.backK}>{k}</Text>
-              </View>
-            ))}
-          </View>
-          <View style={{ flex: 1 }}>
-            {rows.map(([k, v, w]) => (
-              <View key={k} style={[s.backVRow, { height: rowH }]}>
-                <Text style={[s.backV, !v && { opacity: 0.5 }]} numberOfLines={1}>
-                  {v || (w ? '…' : '—')}
-                </Text>
-                {k === 'From' && v ? <MapLink place={v} size={13} /> : null}
-              </View>
-            ))}
-          </View>
+        <View style={{ height: list.length * ROW * Math.max(1, scale) }}>
+          <Stats list={list} size={size} />
         </View>
       </View>
     </View>
@@ -758,7 +698,7 @@ function Bead({ label, children, onPress, on = false }: { label: string; childre
     </Press>
   );
 }
-// like, comment, share, listen later and tile, with their counts on a little white pill at the corner. lit: whether it's on, for the
+// like, comment, share, feel later and tile, with their counts on a little white pill at the corner. lit: whether it's on, for the
 // ones you turn on and off: they jump as you do, with a light tap under your finger
 function Act({
   icon,
@@ -898,11 +838,9 @@ const s = StyleSheet.create({
   coverRow: { flexDirection: 'row', alignSelf: 'stretch' },
   gutter: { flex: 1 },
   cover: { borderRadius: 10 },
-  paused: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  playDot: { padding: 20, borderRadius: 40, backgroundColor: 'rgba(0,0,0,0.5)' },
   colRight: { position: 'absolute', left: 10, bottom: 0, gap: GAP },
   colLeft: { position: 'absolute', right: 10, bottom: 0, gap: GAP },
-  infoAt: { position: 'absolute', right: 10, top: 0 },
+  pauseAt: { position: 'absolute', right: 10, top: 0 },
   ear: { position: 'absolute', left: 10, top: 0, width: BEAD, alignItems: 'center', zIndex: 5 },
   // the ear with its arrow tucked in under it, the pair sitting in the middle of the bead
   earIn: { alignItems: 'center', marginTop: -1 },
@@ -919,20 +857,10 @@ const s = StyleSheet.create({
   quote: { fontFamily: F.regular, fontSize: 22, lineHeight: 27, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
   small: { fontFamily: F.regular, fontSize: 12.5, color: 'rgba(255,255,255,0.6)', marginTop: 6, textAlign: 'center' },
   lenWrap: { position: 'absolute', right: 16 },
-  srcWrap: { position: 'absolute', left: 16 },
+  srcWrap: { position: 'absolute', left: 16, maxWidth: '62%' },
   src: { height: 34, paddingHorizontal: 14, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 7 },
   len: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   lenText: { fontFamily: F.semibold, fontSize: 13, color: '#fff', fontVariant: ['tabular-nums'] },
   hint: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontFamily: F.regular, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
-  backIn: { flex: 1, paddingHorizontal: 12, paddingTop: 9, paddingBottom: 11 },
-  backH: { fontFamily: F.bold, fontSize: 18, lineHeight: 22, color: '#fff' },
-  backS: { fontFamily: F.regular, fontSize: 11, color: 'rgba(255,255,255,0.7)' },
-  backGraph: { flex: 1, marginTop: 4, marginBottom: 6 },
-  backRows: { flexDirection: 'row', gap: 12 },
-  // the details about as big as the average above them, all one size; each name and its detail sit in rows of one height (Back's
-  // rowH), so they stay level
-  backK: { fontFamily: F.medium, fontSize: 16, lineHeight: 21, color: 'rgba(255,255,255,0.68)' },
-  backKRow: { justifyContent: 'center' },
-  backVRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  backV: { flexShrink: 1, fontFamily: F.semibold, fontSize: 16, lineHeight: 21, color: '#fff' },
+  backIn: { flex: 1, paddingHorizontal: 13, paddingTop: 11, paddingBottom: 5 },
 });

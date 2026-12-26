@@ -202,7 +202,7 @@ function Tab({ t, i, hi, label, bare, mini, children }: { t: Theme; i: number; h
   );
 }
 
-// your menu: Listen later, My likes and comments, Privacy and account, Sign out, Good to know
+// your menu: Feel later, My likes and comments, Privacy and account, Sign out, Good to know
 function Menu({ t, onSignOut }: { t: Theme; onSignOut: () => void }) {
   // (once it's open, the wall of covers that turns in as you sign out is got ready, in case you do)
   useEffect(() => {
@@ -222,7 +222,7 @@ function Menu({ t, onSignOut }: { t: Theme; onSignOut: () => void }) {
   return (
     <Glass theme={t} radius={18} style={s.menuIn}>
       {later ? (
-        <MItem t={t} label="Listen later" onPress={close(nav.later)}>
+        <MItem t={t} label="Feel later" onPress={close(nav.later)}>
           {n ? <Text style={[s.mCount, { color: t.soft }]}>{n}</Text> : null}
           <View style={{ flexDirection: 'row', marginLeft: 'auto' }}>
             {[0, 1, 2].map((k) => (

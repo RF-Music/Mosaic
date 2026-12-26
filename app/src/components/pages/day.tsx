@@ -15,13 +15,14 @@ import { MoonDisc } from '@/components/moon-face';
 import { useChrome } from '@/components/page';
 import { Pop, Press } from '@/components/press';
 import { Comments } from '@/components/review-card';
-import { sdAfter, sdAhead, sdCool, sdCover, sdGo, sdRunning, sdTarget, sdWarm, useSdPhase, type Rect } from '@/components/sd-intro';
+import { FLY, sdAfter, sdAhead, sdCool, sdCover, sdGo, sdRunning, sdTarget, sdWarm, useSdPhase, type Rect } from '@/components/sd-intro';
 import * as api from '@/lib/api';
 import { cleanWord, dictFull, dictRoot, dictShort, DWORD, type Full, type Sense } from '@/lib/dict';
 import { kvGet, kvSet } from '@/lib/kv';
 import { moonAge, moonName } from '@/lib/moon';
 import { ease, knock, tick } from '@/lib/motion';
 import { PV, pvStop, pvToggle } from '@/lib/preview';
+import { loadRelease, useReleaseText } from '@/lib/release';
 import { showTopBar, useHideOnScroll } from '@/lib/scroll';
 import { searchItunes, type Hit } from '@/lib/search';
 import { ANON, acct, cmN, emit, likeN, liked, myReview, revSong, S, standings, useStoreOn, type Review, type SdSong, type SongRef } from '@/lib/store';
@@ -78,12 +79,19 @@ export const DayPage = memo(function DayPage() {
   useEffect(() => {
     if ((part !== 'sotd' || !on) && PV.key && PV.key.startsWith('sotd:')) pvStop();
   }, [part, on]);
-  // if Song of the Day's opening is due, its covers are fetched ahead of time: a moment after the app opens, or now if you're here already
+  // where and when the song came out is looked up ahead of time, and if its opening is due so are the covers for it: a moment after the app
+  // opens, or now if you're here already
   const song = S.sotdOK ? S.sotd.days[ukDay()] : undefined;
   const art = song && song.art;
   useEffect(() => {
-    if (!song || !sdIntroDue(song)) return;
-    const tm = setTimeout(() => sdAhead(song), on ? 0 : 1500);
+    if (!song) return;
+    const tm = setTimeout(
+      () => {
+        if (sdIntroDue(song)) sdAhead(song);
+        loadRelease(sdRef(song)).catch(() => {});
+      },
+      on ? 0 : 1500,
+    );
     return () => clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [art, on]);
@@ -284,7 +292,7 @@ function Sotd({ on }: { on: boolean }) {
   const ent = sl.find((x) => x.user === S.user);
   const mine = s && !ent ? myReview({ title: s.title, artist: s.artist, type: 'Song' }) : null;
   // the opening: while it runs the page is in place behind the covers, all but its own cover, its words and its ear. The words rise in
-  // (rise, 0 to 1) as the covers fade away, the cover comes up under the one that's landing on it, and the ear slides in last
+  // (rise, 0 to 1) as the song settles into its place, the cover comes up under the one that's landing on it, and the ear slides in last
   const ph = useSdPhase();
   const opening = ph === 'run' || ph === 'lift';
   // until it's been worked out whether the opening plays this time, a page that might play it stays empty: the song never shows for a
@@ -294,7 +302,7 @@ function Sotd({ on }: { on: boolean }) {
   const earIn = useRef(new Animated.Value(sdRunning() ? 0 : 1)).current;
   const rise = useRef(new Animated.Value(sdRunning() ? 0 : 1)).current;
   useEffect(() => {
-    if (ph === 'lift') Animated.timing(rise, { toValue: 1, duration: 940, easing: Easing.linear, useNativeDriver: true }).start();
+    if (ph === 'lift') Animated.timing(rise, { toValue: 1, delay: FLY - 850, duration: 940, easing: Easing.linear, useNativeDriver: true }).start();
     else if (ph === 'land') Animated.timing(earIn, { toValue: 1, duration: 500, delay: 120, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: true }).start();
     else if (ph === 'off') {
       // (however it ended, everything's there)
@@ -473,6 +481,10 @@ function Sotd({ on }: { on: boolean }) {
                   <Btn label="Feel it" onPress={() => nav.log({ song: sdRef(s), from: 'sotd' })} />
                 )}
               </Animated.View>
+              {/* where it came out, and when */}
+              <Animated.View style={line(0.38, 0.8)}>
+                <CameOut s={s} ink={t.ink} />
+              </Animated.View>
               <Animated.Text style={[st.sdst, { color: t.ink }, line(0.41, 0.83, 0.72)]}>
                 {stat ? stat + ' ' : ''}How does this make you feel? The most-liked review by midnight wins. Closes in {leftText()}.
               </Animated.Text>
@@ -531,6 +543,16 @@ function Sotd({ on }: { on: boolean }) {
       </ScrollView>
     </View>
   );
+}
+
+// "Released in the UK on 11 July 1969". (Its line is kept for it while it's looked up, and it fades in if it's late)
+function CameOut({ s, ink }: { s: SdSong; ink: string }) {
+  const text = useReleaseText(sdRef(s));
+  const [v] = useState(() => new Animated.Value(text ? 1 : 0));
+  useEffect(() => {
+    if (text) Animated.timing(v, { toValue: 1, duration: CALM ? 0 : 450, useNativeDriver: true }).start();
+  }, [text, v]);
+  return <Animated.Text style={[st.sdrel, { color: ink, opacity: v }]}>{text}</Animated.Text>;
 }
 
 // the big cover: the song's colours with its name, and the artwork over them once it loads
@@ -1277,7 +1299,8 @@ const st = StyleSheet.create({
   sdt: { fontFamily: F.semibold, fontSize: 28, lineHeight: 32, letterSpacing: -0.5, marginTop: 22, textAlign: 'center' },
   sdby: { fontFamily: F.regular, fontSize: 16, opacity: 0.75, marginTop: 6, marginBottom: 18, textAlign: 'center' },
   btns: { flexDirection: 'row', gap: 8, justifyContent: 'center', flexWrap: 'wrap' },
-  sdst: { fontFamily: F.regular, fontSize: 13, lineHeight: 19, opacity: 0.72, marginTop: 14, textAlign: 'center', maxWidth: 330 },
+  sdrel: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, minHeight: 20, marginTop: 14, textAlign: 'center', maxWidth: 330 },
+  sdst: { fontFamily: F.regular, fontSize: 13, lineHeight: 19, opacity: 0.72, marginTop: 8, textAlign: 'center', maxWidth: 330 },
   sdr: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth },
   sdrr: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   act: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 5 },

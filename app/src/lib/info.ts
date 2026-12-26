@@ -1,32 +1,21 @@
 import { useEffect, useReducer } from 'react';
 
-import { kvGet, kvSet } from './kv';
+import { askPlaces, placeOf } from './places';
 import { byName } from './preview';
 import { infoKey, type SongRef } from './store';
-import { supabase } from './supabase';
-import { fold, okId } from './util';
+import { okId } from './util';
 
-// A song's or album's details, as the website shows them on the back of a cover and on its page: the album, when it came out,
-// where the artist is from (MusicBrainz), the length, the BPM (Mosaic's track-info function) and, for an album, its tracks.
-// Each is looked up once and kept while the app is open.
+// A song's details, as the back of its cover shows them: when it came out, how long it is and where the artist is from. Each is looked
+// up once and kept while the app is open.
 
 export type Info = {
   busy?: boolean;
   failed?: boolean;
   year?: string;
   rel?: string;
-  genre?: string;
-  album?: string;
-  albumId?: string;
-  albumArtist?: string;
-  count?: number;
-  tracks?: { n: number; d: number; title: string; ms: number }[];
   ms?: number;
-  bpm?: number | null;
-  bpmBusy?: boolean;
   loc?: string;
   locBusy?: boolean;
-  p?: Promise<void>;
 };
 
 const INFO: Record<string, Info> = {};
@@ -61,12 +50,7 @@ export function fmtLen(ms?: number) {
     z = (n: number) => String(n).padStart(2, '0');
   return h ? h + ':' + z(m) + ':' + z(r) : m + ':' + z(r);
 }
-// an album's running time in minutes (72 min): short enough to fit any back of a cover at its one size
-export function fmtTotal(ms?: number) {
-  if (!ms) return '';
-  return Math.round(ms / 60000) + ' min';
-}
-// a day, short enough for the same small spaces: 14 Dec this year, Sep 2025 before then
+// a day, short enough for the back of any cover: 14 Dec this year, Sep 2025 before then
 export function fmtDay(d: unknown) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(okDate(d));
   if (!m) return '';
@@ -80,108 +64,36 @@ async function rows(u: string): Promise<any[]> {
   return Array.isArray(j?.results) ? j.results : [];
 }
 
-async function itunesInfo(s: SongRef): Promise<Info> {
-  const alb = s.type === 'Album';
+// what Apple knows about a song
+export async function songDetails(s: SongRef): Promise<Pick<Info, 'year' | 'rel' | 'ms'>> {
   let id = okId(s.tid);
   if (!id) {
     const low = (v: unknown) => String(v || '').toLowerCase();
-    const hit = (
-      await rows(
-        'https://itunes.apple.com/search?media=music&limit=10&entity=' + (alb ? 'album' : 'song') + '&term=' + encodeURIComponent(s.title + ' ' + s.artist),
-      )
-    ).find((r) => low(alb ? r.collectionName : r.trackName) === low(s.title) && low(r.artistName) === low(s.artist));
-    id = hit ? okId(alb ? hit.collectionId : hit.trackId) : '';
+    const hit = (await rows('https://itunes.apple.com/search?media=music&limit=10&entity=song&term=' + encodeURIComponent(s.title + ' ' + s.artist))).find(
+      (r) => low(r.trackName) === low(s.title) && low(r.artistName) === low(s.artist),
+    );
+    id = hit ? okId(hit.trackId) : '';
     if (!id) return {};
   }
-  const rs = await rows('https://itunes.apple.com/lookup?id=' + id + (alb ? '&entity=song&limit=200' : ''));
-  if (alb) {
-    const col = rs.find((r) => r.wrapperType === 'collection'),
-      tr = rs.filter((r) => r.wrapperType === 'track' && r.kind === 'song');
-    if (!col && !tr.length) return {};
-    const tracks = tr
-      .map((t) => ({ n: +t.trackNumber || 0, d: +t.discNumber || 1, title: String(t.trackName || ''), ms: okMs(t.trackTimeMillis) }))
-      .filter((t) => t.title)
-      .sort((a, b) => a.d - b.d || a.n - b.n);
-    return {
-      year: okYear(col && col.releaseDate),
-      rel: okDate(col && col.releaseDate),
-      genre: String((col && col.primaryGenreName) || ''),
-      album: String((col && col.collectionName) || s.title),
-      count: (col && +col.trackCount) || tracks.length,
-      tracks,
-      ms: tracks.length && tracks.every((t) => t.ms) ? tracks.reduce((a, t) => a + t.ms, 0) : 0,
-    };
-  }
+  const rs = await rows('https://itunes.apple.com/lookup?id=' + id);
   // (a song whose id Apple no longer has is found again by name, as its preview is)
-  const t0 = rs.find((r) => r.wrapperType === 'track') ?? (await byName(s).catch(() => undefined));
-  if (!t0) return {};
-  return {
-    year: okYear(t0.releaseDate),
-    rel: okDate(t0.releaseDate),
-    genre: String(t0.primaryGenreName || ''),
-    album: String(t0.collectionName || ''),
-    albumId: okId(t0.collectionId),
-    albumArtist: String(t0.collectionArtistName || t0.artistName || ''),
-    ms: okMs(t0.trackTimeMillis),
-  };
+  const t = rs.find((r) => r.wrapperType === 'track') ?? (await byName(s).catch(() => undefined));
+  return t ? { year: okYear(t.releaseDate), rel: okDate(t.releaseDate), ms: okMs(t.trackTimeMillis) } : {};
 }
 
-async function fetchBpm(s: SongRef, ms?: number) {
-  const r = await supabase.functions.invoke('track-info', { body: { title: s.title, artist: s.artist, ms: ms || 0 } });
-  if (r.error || !r.data) return null;
-  const b = Math.round(Number((r.data as any).bpm));
-  return b >= 40 && b <= 260 ? b : null;
-}
-
-// where the artist is from (MusicBrainz: the town they started out in and their country), looked up once per artist and remembered
-const LOCX: Record<string, string> = { GB: 'UK', US: 'USA', AE: 'UAE' };
-function locName(c: string) {
-  if (!c) return '';
-  if (LOCX[c]) return LOCX[c];
-  try {
-    return new Intl.DisplayNames(['en'], { type: 'region' }).of(c) || c;
-  } catch {
-    return c;
-  }
-}
 function loadLoc(s: SongRef, o: Info) {
   if (o.loc != null || o.locBusy) return;
-  const who = String(s.artist || '')
-    .split(/\s+(?:&|and|x|feat\.?|ft\.?|featuring|with)\s+|,\s*/i)[0]
-    .trim();
-  const key = fold(who),
-    mem = kvGet<Record<string, string>>('ln_loc', {}) || {};
-  if (!who) {
-    o.loc = '';
-    return;
-  }
-  if (typeof mem[key] === 'string') {
-    o.loc = mem[key];
+  const l = placeOf(s.artist);
+  if (l !== null) {
+    o.loc = l;
     return;
   }
   o.locBusy = true;
-  fetch('https://musicbrainz.org/ws/2/artist/?query=' + encodeURIComponent('artist:"' + who.replace(/"/g, '') + '"') + '&fmt=json&limit=5', {
-    headers: { Accept: 'application/json', 'User-Agent': 'Mosaic/1.0 (https://mosaicmusic.freddiepeyy.workers.dev)' },
-  })
-    .then((x) => {
-      if (!x.ok) throw 0;
-      return x.json();
-    })
-    .then((j: any) => {
-      const a = (j.artists || []).find((x: any) => +x.score >= 90 && fold(x.name) === key),
-        city = a && a['begin-area'] && a['begin-area'].name,
-        ctry = a ? (a.country ? locName(a.country) : (a.area && a.area.name) || '') : '';
-      o.loc = city && ctry && fold(city) !== fold(ctry) ? city + ', ' + ctry : city || ctry || '';
-      mem[key] = o.loc!;
-      kvSet('ln_loc', mem);
-    })
-    .catch(() => {
-      o.loc = '';
-    })
-    .then(() => {
-      o.locBusy = false;
-      paint();
-    });
+  askPlaces([s.artist], undefined, true).then(() => {
+    o.loc = placeOf(s.artist) || '';
+    o.locBusy = false;
+    paint();
+  });
 }
 
 export function getInfo(s: SongRef): Info {
@@ -191,32 +103,24 @@ export function getInfo(s: SongRef): Info {
     loadLoc(s, o);
     return o;
   }
-  o = INFO[k] = { busy: true, bpmBusy: false };
-  o.p = (async () => {
-    try {
-      Object.assign(o, await itunesInfo(s));
-    } catch {
-      o.failed = true;
-    }
-    o.busy = false;
-    const want = s.type === 'Song' && !o.failed;
-    o.bpmBusy = want;
-    paint();
-    if (!want) return;
-    try {
-      o.bpm = await fetchBpm(s, o.ms);
-    } catch {
-      o.bpm = null;
-    }
-    o.bpmBusy = false;
-    paint();
-  })();
+  o = INFO[k] = { busy: true };
+  songDetails(s)
+    .then(
+      (x) => Object.assign(o, x),
+      () => {
+        o.failed = true;
+      },
+    )
+    .then(() => {
+      o.busy = false;
+      paint();
+    });
   loadLoc(s, o);
   return o;
 }
 
 // a screen showing a song's details redraws as they arrive
-export function useInfo(s: SongRef | null | undefined, on = true): Info | null {
+export function useInfo(s: SongRef | null | undefined): Info | null {
   const [, bump] = useReducer((x: number) => x + 1, 0);
   useEffect(() => {
     subs.add(bump);
@@ -224,6 +128,5 @@ export function useInfo(s: SongRef | null | undefined, on = true): Info | null {
       subs.delete(bump);
     };
   }, []);
-  if (!s || !on) return null;
-  return getInfo(s);
+  return s ? getInfo(s) : null;
 }

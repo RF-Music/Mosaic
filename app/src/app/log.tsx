@@ -16,7 +16,6 @@ import {
   PanResponder,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -30,22 +29,20 @@ import { BackLink, Btn } from '@/components/bits';
 import { useChrome } from '@/components/page';
 import { Pop, Press, usePresence } from '@/components/press';
 import * as api from '@/lib/api';
-import { useInfo } from '@/lib/info';
 import { knock, tick } from '@/lib/motion';
 import { prevFor, pvStop } from '@/lib/preview';
 import { S, emit, inLater, loadLater, myReview, revOf, revSong, useStore, type SongRef } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { P, goPage, songFromParams, useHoldStill, useStill } from '@/lib/ui';
+import { P, goPage, songFromParams, useHoldStill } from '@/lib/ui';
 import { artAt, chained, clipWords, hueGrad, okArt, rnum, starPct, STAR_PATH, wordsOf } from '@/lib/util';
 
 // The Log page, laid out like Listen: behind it the artwork, blurred and as wide as the screen, spreading out from the cover; the
 // stars (press on them and slide along: they follow in tenths of a star; a plain tap gives a half or whole star) and the name above
 // a big cover, the part of a song that plays in Listen right under it, then how it makes you feel (as big as the name, as in Listen):
-// up to five words, and it can't be left out. Then an album's tracks to rate, posting anonymously, and deleting a review you're
+// up to five words, and it can't be left out. Then posting anonymously, and deleting a review you're
 // editing. A tap on the cover plays the part you've picked. A tap on the words box brings up the writer, docked on top of the keyboard.
-// The page never moves: it doesn't scroll (the cover takes whatever height the rest leaves, and only an album's tracks scroll, in
-// their own space), and it can't be swiped away (_layout.tsx), so sliding along the stars or the part that plays is only ever that.
+// The page never moves: it doesn't scroll (the cover takes whatever height the rest leaves), and it can't be swiped away (_layout.tsx), so sliding along the stars or the part that plays is only ever that.
 
 const CLIPW = 15;
 const STAR_W = 190;
@@ -65,17 +62,10 @@ export default function LogScreen() {
   const p = useLocalSearchParams<Record<string, string>>();
   const r = p.id ? revOf(p.id) || null : null;
   const s: SongRef | null = useMemo(() => (r ? revSong(r) : songFromParams(p)), [r, p]);
-  const alb = s?.type === 'Album';
-  const song = s?.type === 'Song';
   const [rating, setRating] = useState(r ? r.rating : 0);
   const [text, setText] = useState(r ? r.text : '');
   const [anon, setAnon] = useState(!!r?.anon);
-  const [clip, setClip] = useState<number | null>(r && r.type === 'Song' && r.clip != null ? r.clip : null);
-  const [rt, setRt] = useState<Record<string, number>>(() => {
-    const o: Record<string, number> = {};
-    (r?.tracks || []).forEach((x) => (o[x.t.toLowerCase()] = x.r));
-    return o;
-  });
+  const [clip, setClip] = useState<number | null>(r ? r.clip : null);
   const [err, setErr] = useState('');
   const [dupe, setDupe] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -83,14 +73,11 @@ export default function LogScreen() {
   const [hs, setHs] = useState({ k: 0, a: 0, b: 0 });
   // writing your words (the writer is up, over the keyboard)
   const [writing, setWriting] = useState(false);
-  // a finger sliding along a track's stars holds the tracks still
-  const still = useStill();
   // the middle of the cover, so the blur behind it spreads out from it
   const [mid, setMid] = useState<number | null>(null);
-  const info = useInfo(alb ? s : null);
-  const cp = useClip(song ? s : null);
+  const cp = useClip(s);
   // the play button on the cover, while there's something to play and it isn't playing
-  const idle = usePresence(song && !!cp.url && !cp.playing);
+  const idle = usePresence(!!cp.url && !cp.playing);
   const n = wordsOf(text);
   // putting something right takes its message away
   const rate = (v: number | ((x: number) => number)) => {
@@ -104,15 +91,14 @@ export default function LogScreen() {
 
   if (!s) return null;
   const art = okArt(s.art) ? s.art! : '';
-  // the cover: as big as the rest of the page leaves room for (an album's is kept small, so its tracks get the room). Until the rest has
-  // been laid out, about what it will be
+  // the cover: as big as the rest of the page leaves room for. Until the rest has been laid out, about what it will be
   const room = SH - c.top - c.bottom;
   const big = Math.min(W - 80, 340);
   const used = hs.a && hs.b ? hs.k + hs.a + hs.b : 372;
-  const cw = Math.round(alb ? Math.max(64, Math.min(132, room * 0.19)) : Math.max(56, Math.min(big, room - used)));
+  const cw = Math.round(Math.max(56, Math.min(big, room - used)));
   const L = Math.min(CLIPW, cp.dur);
   const from = Math.min(clip ?? 0, Math.max(0, cp.dur - L));
-  const canPlay = song && !!cp.url;
+  const canPlay = !!cp.url;
   const edge = edgeOf(t);
   // what the words box asks while it's empty
   const hint = ASK;
@@ -137,29 +123,24 @@ export default function LogScreen() {
       setWriting(true);
       return;
     }
-    if (!(rating > 0)) return setErr(alb ? 'Choose a star rating for the whole album.' : 'Choose a star rating.');
+    if (!(rating > 0)) return setErr('Choose a star rating.');
     if (wordsOf(txt) > 5)
       return setErr(
         chained(txt) ? 'Reviews are limited to 5 words, and joined-up words like best-album-ever count separately. Shorten it to save.' : 'Reviews are limited to 5 words. Shorten it to save.',
       );
-    const tracks = alb
-      ? (info?.tracks || [])
-          .map((x) => ({ d: x.d, n: x.n, t: x.title, r: rnum(rt[x.title.toLowerCase()] || 0) }))
-          .filter((x) => x.r > 0)
-      : null;
     setBusy(true);
     pvStop();
     cp.stop();
     const wasL = S.laterOK && inLater(s);
     // (renaming isn't part of the app: a review written as a rename on the website keeps that when it's edited here)
     const res = await api
-      .saveReview({ title: s.title, artist: s.artist, type: s.type, art: s.art, tid: s.tid, rating, text: txt, rename: !!r?.rename && !!txt, anon, tracks: tracks && tracks.length ? tracks : null, clip: s.type === 'Song' ? clip : null }, r)
+      .saveReview({ title: s.title, artist: s.artist, art: s.art, tid: s.tid, rating, text: txt, rename: !!r?.rename && !!txt, anon, clip }, r)
       .catch(() => ({ error: "Couldn't save. Check your connection and try again." }));
     setBusy(false);
     if (res.error) return setErr(res.error);
     if (wasL) api.toggleLater(s);
     else if (S.laterOK && !r) loadLater().then(emit);
-    if (!r) toast(wasL ? 'Felt, and taken off your listen later.' : 'Felt.');
+    if (!r) toast(wasL ? 'Felt, and taken off your feel later.' : 'Felt.');
     goPage(P.profile);
   }
 
@@ -189,7 +170,7 @@ export default function LogScreen() {
           <BackLink />
         </View>
         {/* on a tall screen the spare room goes above and below, a touch more below */}
-        {alb ? null : <View style={{ flexGrow: 1 }} />}
+        <View style={{ flexGrow: 1 }} />
 
         {/* above the cover: the stars, then the name */}
         <View style={st.above} onLayout={(e) => tall('a', e.nativeEvent.layout.height)}>
@@ -225,7 +206,6 @@ export default function LogScreen() {
           </Text>
           <Text style={[st.artist, { color: t.soft }]} numberOfLines={1}>
             {s.artist}
-            {alb ? ' · Album' : ''}
           </Text>
         </View>
 
@@ -262,14 +242,12 @@ export default function LogScreen() {
         </View>
 
         {/* under it: the part that plays, your words, then post */}
-        <View style={alb ? { flex: 1, minHeight: 0 } : null} onLayout={alb ? undefined : (e) => tall('b', e.nativeEvent.layout.height)}>
-          {song ? (
-            cp.url === '' ? (
-              <Text style={[st.none, { color: t.soft }]}>No preview for this one</Text>
-            ) : (
-              <ClipStrip s={s} w={big} clip={clip} setClip={setClip} cp={cp} />
-            )
-          ) : null}
+        <View onLayout={(e) => tall('b', e.nativeEvent.layout.height)}>
+          {cp.url === '' ? (
+            <Text style={[st.none, { color: t.soft }]}>No preview for this one</Text>
+          ) : (
+            <ClipStrip s={s} w={big} clip={clip} setClip={setClip} cp={cp} />
+          )}
 
           {/* your words, as they'll show: a tap brings up the writer */}
           <Pressable
@@ -293,7 +271,7 @@ export default function LogScreen() {
             <Text style={[st.err, { color: t.bad }]} accessibilityLiveRegion="polite">
               {dupe ? (
                 <>
-                  You’ve already reviewed this {alb ? 'album' : 'song'}.{' '}
+                  You’ve already reviewed this song.{' '}
                   <Text
                     style={{ textDecorationLine: 'underline', fontFamily: F.semibold }}
                     onPress={() => {
@@ -310,39 +288,6 @@ export default function LogScreen() {
             </Text>
             <Text style={[st.wc, { color: n > 5 ? t.bad : t.soft }]}>{n} / 5 words</Text>
           </View>
-
-          {/* an album's tracks: the only thing here that scrolls, in the space between your words and posting */}
-          {alb && info?.tracks?.length ? (
-            <View style={{ flex: 1, minHeight: 0, marginTop: 8 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={[st.label, { color: t.ink }]}>Rate the tracks</Text>
-                <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft }}>
-                  {Object.values(rt).filter((v) => v > 0).length} of {info.tracks.length} rated
-                </Text>
-              </View>
-              <ScrollView style={{ flex: 1, marginTop: 6 }} scrollEnabled={!still} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
-                {info.tracks.map((x, i) => {
-                  const k = x.title.toLowerCase();
-                  return (
-                    <View key={i} style={st.trk}>
-                      <Text style={{ fontFamily: F.medium, fontSize: 12, color: t.soft, width: 20, textAlign: 'right' }}>{x.n || ''}</Text>
-                      <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 14, color: t.ink }} numberOfLines={1}>
-                        {x.title}
-                      </Text>
-                      <Stars value={rt[k] || 0} onChange={(v) => setRt((o) => ({ ...o, [k]: v }))} size={18} />
-                      {rt[k] ? (
-                        <Pressable onPress={() => setRt((o) => ({ ...o, [k]: 0 }))} hitSlop={6} accessibilityLabel={`Clear rating for ${x.title}`}>
-                          <Text style={{ color: t.soft, fontSize: 15 }}>×</Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          ) : alb ? (
-            <View style={{ flex: 1 }} />
-          ) : null}
 
           <View style={st.acts}>
             <Press
@@ -375,7 +320,7 @@ export default function LogScreen() {
             </Text>
           ) : null}
         </View>
-        {alb ? null : <View style={{ flexGrow: 1.3 }} />}
+        <View style={{ flexGrow: 1.3 }} />
       </View>
     </View>
   );
@@ -808,8 +753,6 @@ const st = StyleSheet.create({
   under: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 12, marginTop: 8, minHeight: 25 },
   wc: { fontFamily: F.regular, fontSize: 12.5, lineHeight: 17 },
   note: { fontFamily: F.medium, fontSize: 12, marginTop: 6 },
-  label: { fontFamily: F.semibold, fontSize: 14 },
-  trk: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   err: { flex: 1, fontFamily: F.medium, fontSize: 13, lineHeight: 17 },
   acts: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   anon: { height: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth * 2, flexDirection: 'row', alignItems: 'center', gap: 6 },

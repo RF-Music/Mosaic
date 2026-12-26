@@ -22,7 +22,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
   const [locs, setLocs] = useState<Loc[] | null | 'busy' | 'err'>(null);
   const w = q.trim();
   const res = got && got.r;
-  const old = !!got && got.w !== w && (kind === 'songs' || kind === 'albums' || kind === 'artists');
+  const old = !!got && got.w !== w && (kind === 'songs' || kind === 'artists');
 
   useEffect(() => {
     if (w.length < 2) {
@@ -170,9 +170,9 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
           ))}
         </View>
       );
-  } else if (!res || (old && !(res[kind as 'songs' | 'albums' | 'artists'] || []).length)) body = <ActivityIndicator color={t.soft} style={{ marginTop: 30 }} />;
+  } else if (!res || (old && !(res[kind as 'songs' | 'artists'] || []).length)) body = <ActivityIndicator color={t.soft} style={{ marginTop: 30 }} />;
   else {
-    const items = res[kind as 'songs' | 'albums' | 'artists'];
+    const items = res[kind as 'songs' | 'artists'];
     if (items === null) body = <Empty>Search isn’t available right now. Profiles still work.</Empty>;
     else if (!items.length) body = <Empty>No {kind} found for “{w}”.</Empty>;
     else if (kind === 'artists')
@@ -187,7 +187,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
         </View>
       ));
     else
-      body = (res[kind as 'songs' | 'albums'] || []).map((it, i) => (
+      body = (res.songs || []).map((it, i) => (
         <Pressable key={i} onPress={() => pick(it)} style={row}>
           <Pressable onPress={() => nav.song(it)} accessibilityLabel={`About “${it.title}”`}>
             <Image source={{ uri: it.thumb }} style={st.thumb} />
@@ -198,7 +198,6 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
             </Text>
             <Text style={[st.meta, { color: t.soft }]} numberOfLines={1}>
               {it.artist}
-              {it.type === 'Album' && it.album ? ' · ' + it.album : ''}
             </Text>
           </View>
           {myReview(it) ? <Text style={[st.tag, { color: t.ink, borderColor: t.line }]}>Felt</Text> : null}

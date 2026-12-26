@@ -1,4 +1,4 @@
-// The little label that fades in under something tapped, drawn over everything else (the ? on an anonymous review says
+// The little label that fades in under something tapped, drawn over everything else (an anonymous review's picture says
 // "Anonymous review"). Any new touch anywhere fades it out again, so a scroll starting or another button closes it: the app's root,
 // and any sheet a label can open in, call hideTip as each touch starts.
 export type Tip = { id: number; x: number; y: number; w: number; h: number; text: string };

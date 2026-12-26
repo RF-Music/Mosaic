@@ -28,7 +28,7 @@ export function Ear({
   onOpen,
 }: {
   k: string;
-  song: SongRef & { tracks?: { t: string; r: number }[] | null };
+  song: SongRef;
   clip?: number | null;
   size?: number;
   color?: string;

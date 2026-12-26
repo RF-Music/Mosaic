@@ -191,21 +191,6 @@ export function clipWords(t: string, n: number) {
   return t;
 }
 
-export function cleanTracks(a: unknown): { d: number; n: number; t: string; r: number }[] | null {
-  if (!Array.isArray(a)) return null;
-  const o = a
-    .slice(0, 300)
-    .filter((x) => x && typeof x.t === 'string' && x.t)
-    .map((x) => ({
-      d: Math.max(1, Math.round(+x.d) || 1),
-      n: Math.max(0, Math.round(+x.n) || 0),
-      t: String(x.t).slice(0, 200),
-      r: rnum(x.r),
-    }))
-    .filter((x) => x.r > 0);
-  return o.length ? o : null;
-}
-
 export function shuffle<T>(a: T[]) {
   a = a.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -213,17 +198,6 @@ export function shuffle<T>(a: T[]) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
-}
-
-export function fmtLen(ms?: number) {
-  if (!ms || !Number.isFinite(ms)) return '';
-  const s = Math.round(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-export function fmtTotal(ms?: number) {
-  if (!ms || !Number.isFinite(ms)) return '';
-  const m = Math.round(ms / 60000);
-  return m >= 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m} min`;
 }
 
 export function sleep(ms: number) {

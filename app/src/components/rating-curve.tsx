@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Easing, PanResponder, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Easing, PanResponder, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
 import { useHoldStill } from '@/lib/ui';
@@ -70,6 +70,7 @@ export function RatingCurve({
   ink = '#fff',
   sel,
   onPick,
+  onTap,
 }: {
   rs: Review[];
   height?: number;
@@ -77,6 +78,8 @@ export function RatingCurve({
   // the rating picked (to show just those reviews), and what happens when one is picked
   sel?: number | null;
   onPick?: (v: number | null) => void;
+  // a quick tap on it, rather than a slide along it (on the back of Listen's cover, which a tap turns over)
+  onTap?: (e: GestureResponderEvent) => void;
 }) {
   const [W, setW] = useState(0);
   const H = height;
@@ -102,6 +105,7 @@ export function RatingCurve({
   }, [draw]);
   // holds the page still while a finger is on the graph (and lets go if it's taken away mid-slide)
   const hold = useHoldStill();
+  const [down] = useState(() => ({ at: 0 }));
   useEffect(() => {
     setCur(sel != null ? Math.round(sel * 10) : null);
   }, [sel]);
@@ -128,14 +132,19 @@ export function RatingCurve({
         // a finger on the graph keeps it until it lets go: nothing else gets to scroll or swipe in the meantime
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (e) => {
+          down.at = Date.now();
           hold(true);
           setTouch(true);
           setCur(snap(at(e.nativeEvent.locationX)));
         },
         onPanResponderMove: (e) => setCur(snap(at(e.nativeEvent.locationX))),
-        onPanResponderRelease: (e) => {
+        onPanResponderRelease: (e, g) => {
           hold(false);
           setTouch(false);
+          if (onTap && Date.now() - down.at < 250 && Math.hypot(g.dx, g.dy) < 8) {
+            setCur(null);
+            return onTap(e);
+          }
           const i = snap(at(e.nativeEvent.locationX));
           if (onPick && cnt(i)) onPick(sel != null && Math.round(sel * 10) === i ? null : i / 10);
         },
@@ -145,7 +154,7 @@ export function RatingCurve({
         },
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [W, pc, sel, onPick],
+    [W, pc, sel, onPick, onTap],
   );
 
   const line = W ? rdPath(d, X1, H, L) : '';

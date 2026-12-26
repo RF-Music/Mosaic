@@ -7,16 +7,14 @@ import { Animated, Linking, ScrollView, StyleSheet, Text, View, useWindowDimensi
 
 import { ArtBlur } from '@/components/art-blur';
 import { BackLink, Empty, PlatLogo, StarBar } from '@/components/bits';
-import { CoverBack, type Fact } from '@/components/cover-back';
+import { CoverBack } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
-import { LoggedMark } from '@/components/logged-mark';
 import { useChrome } from '@/components/page';
 import { Pop, Press, usePresence } from '@/components/press';
 import { RatingCurve, starLab } from '@/components/rating-curve';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
-import { fmtDay, fmtLen, fmtRel, fmtTotal, okDate, useInfo } from '@/lib/info';
 import { knock, Motion, tick, useSettled } from '@/lib/motion';
 import { platUrl } from '@/lib/plat';
 import { useHideOnScroll } from '@/lib/scroll';
@@ -25,11 +23,11 @@ import { F, useTheme } from '@/lib/theme';
 import { goPage, nav, songFromParams, useStill } from '@/lib/ui';
 import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
 
-// A song's (or album's) page, as in the home-screen app: behind it the artwork, blurred and as wide as the screen, spreading out from
+// A song's page, as in the home-screen app: behind it the artwork, blurred and as wide as the screen, spreading out from
 // the cover as in Listen; the cover big across the top. Tap the artwork and it turns over to show the details, laid out as on the
 // home page's cards (plus where the artist is from, with its globe). Under it, Felt or Not felt with the pencil (or the +) and
 // the ear (tap it to hear the song) right beside it, then the name and who it's by, then the rating and its graph, where you
-// listen, an album's tracks, and every review of it. Songs aren't tiled from here: tiles come from reviews.
+// listen, and every review of it. Songs aren't tiled from here: tiles come from reviews.
 export default function SongScreen() {
   const { t } = useTheme();
   const c = useChrome();
@@ -61,7 +59,7 @@ export default function SongScreen() {
   const still = useStill();
   const sc = useRef<ComponentRef<typeof ScrollView>>(null);
   const [flip, setFlip] = useState(false);
-  // your apps, open beside the ear: Listen later steps aside for them
+  // your apps, open beside the ear: Feel later steps aside for them
   const [apps, setApps] = useState(false);
   const later = usePresence(!apps);
   const [sdist, setSdist] = useState<number | null>(null);
@@ -69,9 +67,6 @@ export default function SongScreen() {
   const [listY, setListY] = useState(0);
   // the middle of the cover, so the blur behind it spreads out from it
   const [mid, setMid] = useState<number | null>(null);
-  const o = useInfo(s) || {};
-  const alb = s.type === 'Album',
-    what = alb ? 'album' : 'song';
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rs = useMemo(() => (s ? songReviews(s) : []), [s, sig]);
   const n = rs.length,
@@ -101,27 +96,6 @@ export default function SongScreen() {
   if (!s) return <Empty>That page isn’t here any more.</Empty>;
   const art = okArt(s.art) ? s.art! : '';
   const g = hueGrad(s.title + s.artist);
-
-  // the back of the cover: the home page's card back, blown up to fit this cover. Where a card has when its review was posted, this
-  // has when someone first logged it here; where the artist is from gets a line of its own (with its globe) under the album
-  const first = rs
-    .map((r) => okDate(r.date))
-    .filter(Boolean)
-    .sort()[0];
-  const facts: Fact[] = alb
-    ? [
-        ['calendar', 'Released', fmtRel(o), !!o.busy],
-        ['clock', 'Length', fmtTotal(o.ms), !!o.busy],
-        ['music.note.list', 'Tracks', o.count ? String(o.count) : '', !!o.busy],
-        ['pencil.line', 'First felt', fmtDay(first), false],
-      ]
-    : [
-        ['calendar', 'Released', fmtRel(o), !!o.busy],
-        ['clock', 'Length', fmtLen(o.ms), !!o.busy],
-        ['metronome', 'BPM', o.bpm ? String(o.bpm) : '', !!o.busy || !!o.bpmBusy],
-        ['pencil.line', 'First felt', fmtDay(first), false],
-      ];
-  const albName = o.album || s.album || '';
 
   // edges and the card, see-through so the blur shows
   const edge = art ? (t.dark ? 'rgba(255,255,255,0.24)' : 'rgba(0,0,0,0.18)') : t.line;
@@ -156,35 +130,18 @@ export default function SongScreen() {
                   {art ? <Image source={{ uri: artAt(art, 600) }} style={StyleSheet.absoluteFill} transition={160} /> : null}
                 </View>
               }
-              back={
-                <CoverBack
-                  art={art}
-                  avg={avg}
-                  n={n}
-                  album={alb ? undefined : [albName, !!o.busy]}
-                  onAlbum={
-                    albName && o.albumId
-                      ? () => nav.song({ title: albName, artist: o.albumArtist || s.artist, type: 'Album', tid: o.albumId, art: s.art })
-                      : undefined
-                  }
-                  place={[o.loc || '', !!o.locBusy]}
-                  facts={facts}
-                  k={A / 216}
-                />
-              }
+              back={<CoverBack s={s} size={A} />}
             />
           </View>
         </View>
 
-        {/* Felt or Not felt, with the pencil (or the +) and the ear beside it (your apps open out to its right), and Listen
-            later */}
+        {/* Felt or Not felt, with the pencil (or the +) and the ear beside it (your apps open out to its right), and Feel later */}
         <View style={st.badge}>
-          <LoggedMark on={!!mine} size={11} light={!t.dark} />
           <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{mine ? 'Felt' : 'Not felt'}</Text>
           <Press
             onPress={() => (mine ? nav.log({ id: mine.id }) : nav.log({ song: s }))}
             hitSlop={8}
-            accessibilityLabel={mine ? 'Edit your review' : `Feel this ${what}`}
+            accessibilityLabel={mine ? 'Edit your review' : 'Feel this song'}
             style={[st.skb, { borderColor: edge }]}>
             <SymbolView name={mine ? 'pencil' : 'plus'} size={14} weight="light" tintColor={t.ink} />
           </Press>
@@ -204,7 +161,7 @@ export default function SongScreen() {
                 <Pop on={inLater(s)}>
                   <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={13} weight="light" tintColor={t.ink} />
                 </Pop>
-                <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Listen later'}</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Feel later'}</Text>
               </Press>
             </Animated.View>
           ) : null}
@@ -237,7 +194,7 @@ export default function SongScreen() {
           ) : (
             <>
               <Text style={[st.avg, { color: t.ink, fontSize: 20 }]}>No ratings yet</Text>
-              <Text style={[st.meta, { color: t.soft }]}>Be the first to feel this {what}.</Text>
+              <Text style={[st.meta, { color: t.soft }]}>Be the first to feel this song.</Text>
             </>
           )}
           {S.platOK ? (
@@ -258,7 +215,6 @@ export default function SongScreen() {
               )}
             </View>
           ) : null}
-          {alb && o.tracks && o.tracks.length ? <AlbumTracks s={s} /> : null}
         </View>
 
         <View style={st.revH} onLayout={(e) => setListY(e.nativeEvent.layout.y)}>
@@ -283,47 +239,9 @@ export default function SongScreen() {
             ))}
           </Animated.View>
         ) : (
-          <Empty>Nobody has felt this {what} yet.</Empty>
+          <Empty>Nobody has felt this song yet.</Empty>
         )}
       </ScrollView>
-    </View>
-  );
-}
-
-// an album's tracks, with the average rating each got from people who rated tracks on Mosaic
-function AlbumTracks({ s }: { s: SongRef }) {
-  const { t } = useTheme();
-  const o = useInfo(s) || {};
-  const av: Record<string, number[]> = {};
-  songReviews(s).forEach((r) =>
-    (r.tracks || []).forEach((x) => {
-      const k = x.t.toLowerCase();
-      (av[k] = av[k] || []).push(x.r);
-    }),
-  );
-  const multi = (o.tracks || []).some((x) => x.d > 1);
-  let disc = 0;
-  return (
-    <View style={{ marginTop: 16 }}>
-      <Text style={[st.h2, { color: t.ink, fontSize: 17, marginBottom: 6 }]}>Tracks</Text>
-      {(o.tracks || []).map((x, i) => {
-        const a = av[x.title.toLowerCase()];
-        const m = a ? a.reduce((p, q) => p + q, 0) / a.length : 0;
-        const head = multi && x.d !== disc ? ((disc = x.d), true) : false;
-        return (
-          <View key={i}>
-            {head ? <Text style={[st.meta, { color: t.soft, marginTop: 8 }]}>Disc {x.d}</Text> : null}
-            <View style={st.track}>
-              <Text style={[st.tn, { color: t.soft }]}>{x.n || ''}</Text>
-              <Text style={[st.tt, { color: t.ink }]} numberOfLines={1}>
-                {x.title}
-              </Text>
-              {a ? <Text style={[st.ta, { color: t.ink }]}>★ {m.toFixed(2)}</Text> : null}
-              <Text style={[st.td, { color: t.soft }]}>{fmtLen(x.ms)}</Text>
-            </View>
-          </View>
-        );
-      })}
     </View>
   );
 }

@@ -26,20 +26,23 @@ import { MosaicGrid } from '@/components/mosaic-grid';
 import { useChrome } from '@/components/page';
 import { PopIn, Press } from '@/components/press';
 import { ReviewCard } from '@/components/review-card';
+import { ScrollThrough } from '@/components/scroll-through';
 import { Sheet } from '@/components/sheet';
 import { TOP_H } from '@/components/top-bar';
 import * as api from '@/lib/api';
+import { findReviews, usePlaces } from '@/lib/find';
 import { knock, tick } from '@/lib/motion';
 import { useHideOnScroll } from '@/lib/scroll';
 import { moonAge, moonName } from '@/lib/moon';
-import { S, acct, followersOf, isFol, likeN, mosOf, mosOpen, mosRevealDay, mosRevealMoon, sortRevs, useSel, useStore, useStoreOn, MOSN, type Kind, type Review } from '@/lib/store';
+import { S, acct, followersOf, isFol, likeN, mosOf, mosOpen, mosRevealDay, mosRevealMoon, sortRevs, useSel, useStore, useStoreOn, MOSN, type Review } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { UI, nav, useShowing, useUISel } from '@/lib/ui';
-import { fold, monthName, numS, okPic, pl } from '@/lib/util';
+import { monthName, numS, okPic, pl } from '@/lib/util';
 
 // Someone's profile (or your own): the picture (tap to see it bigger) with their followers and following (tap for the lists), reviews
 // and likes in a column beside it; under the picture the name and when they joined, with the Follow button on someone else's and
-// your pencil on yours; the month's mosaic (yours behind the eye); then their reviews, with a magnifying glass to search them.
+// your pencil on yours; the month's mosaic (yours behind the eye); then their reviews, with a magnifying glass to search them
+// (by what they felt, the artist, the song or where the artist is from).
 export const ProfileView = memo(function ProfileView({ name, own }: { name: string; own: boolean }) {
   const { t } = useTheme();
   const v = useStoreOn(useShowing());
@@ -58,7 +61,6 @@ export const ProfileView = memo(function ProfileView({ name, own }: { name: stri
   // the search box is open: room under the list, so the box can stay in the middle however few reviews match
   const [finding, setFinding] = useState(false);
   const [pq, setPq] = useState('');
-  const [type, setType] = useState<'All' | Kind>('All');
   const [sort, setSort] = useState<'new' | 'top' | 'hot'>('new');
   // tapping Profile while you're on it goes back to the top
   useEffect(() => {
@@ -102,19 +104,9 @@ export const ProfileView = memo(function ProfileView({ name, own }: { name: stri
 
   // anonymous reviews never show on a profile, not even on their writer's own (nor in its counts below)
   const all = S.reviews.filter((r) => r.user === name && !r.anon);
-  const items = useMemo(() => {
-    let l = all.slice();
-    if (type !== 'All') l = l.filter((r) => r.type === type);
-    if (pq) {
-      const ws = fold(pq).split(/\s+/).filter(Boolean);
-      l = l.filter((r) => {
-        const hay = fold(r.title + ' ' + r.artist);
-        return ws.every((w) => hay.includes(w));
-      });
-    }
-    return sortRevs(l, sort);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v, name, pq, type, sort]);
+  const places = usePlaces(all, finding);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const items = useMemo(() => sortRevs(pq ? findReviews(all, pq) : all.slice(), sort), [v, name, pq, sort, places.n]);
 
   if (!acct(name)) return <Empty>That profile isn’t here any more.</Empty>;
   return (
@@ -145,8 +137,7 @@ export const ProfileView = memo(function ProfileView({ name, own }: { name: stri
               setPq={setPq}
               found={items.length}
               total={all.length}
-              type={type}
-              setType={setType}
+              looking={places.busy}
               sort={sort}
               setSort={setSort}
               onFind={onFind}
@@ -159,7 +150,7 @@ export const ProfileView = memo(function ProfileView({ name, own }: { name: stri
       }
       ListEmptyComponent={
         <Empty>
-          {pq ? `No reviews match “${pq}”.` : own ? "You haven't felt anything yet. Tap + to feel your first song or album." : 'No reviews from this person yet.'}
+          {pq ? (places.busy ? 'Looking up where these artists are from…' : `No reviews match “${pq}”.`) : own ? "You haven't felt anything yet. Tap + to feel your first song." : 'No reviews from this person yet.'}
         </Empty>
       }
     />
@@ -173,8 +164,8 @@ function Gap() {
   return <View style={{ height: 14 }} />;
 }
 
-// Over someone's reviews, one row: on your own profile the type (All) on the left and the order (Newest) on the right, and between
-// them, in the middle, a magnifying glass. Tap it and it opens out into a search box across the whole row, over the two, with the
+// Over someone's reviews, one row: on your own profile the order (Newest) on the left, and in the middle a magnifying glass. Tap it and
+// it opens out into a search box across the whole row, with the
 // keyboard up, and the page moves so the box sits in the middle of the screen; × folds it back, and so does leaving the box empty.
 const FIND = 36;
 function RevTools({
@@ -184,8 +175,7 @@ function RevTools({
   setPq,
   found,
   total,
-  type,
-  setType,
+  looking,
   sort,
   setSort,
   onFind,
@@ -197,8 +187,8 @@ function RevTools({
   setPq: (q: string) => void;
   found: number;
   total: number;
-  type: 'All' | Kind;
-  setType: (k: 'All' | Kind) => void;
+  // where some of the artists are from is still being looked up
+  looking: boolean;
   sort: 'new' | 'top' | 'hot';
   setSort: (s: 'new' | 'top' | 'hot') => void;
   // the box opening or folding back, and where the row sits
@@ -234,16 +224,6 @@ function RevTools({
       {own ? (
         <Animated.View style={[st.toolsSide, { opacity: fade }]} pointerEvents={open ? 'none' : 'auto'}>
           <Pick
-            title="Type"
-            opts={[
-              ['All', 'All'],
-              ['Album', 'Album'],
-              ['Song', 'Song'],
-            ]}
-            cur={type}
-            set={(x) => setType(x as 'All' | Kind)}
-          />
-          <Pick
             title="Sort"
             opts={[
               ['new', 'Newest'],
@@ -274,7 +254,8 @@ function RevTools({
                 autoFocus
                 value={pq}
                 onChangeText={setPq}
-                placeholder={`Search ${whose} reviews`}
+                placeholder="Feelings, artists, places"
+                accessibilityLabel={`Search ${whose} reviews by what was felt, artist or place`}
                 placeholderTextColor={t.faint}
                 style={[st.searchIn, { color: t.ink }]}
                 keyboardAppearance={t.dark ? 'dark' : 'light'}
@@ -286,7 +267,7 @@ function RevTools({
               />
               {pq ? (
                 <Text style={{ fontFamily: F.regular, fontSize: 12, color: t.soft }} numberOfLines={1}>
-                  {found ? `${found} of ${pl(total, 'review')}` : 'No matches'}
+                  {found ? `${found} of ${pl(total, 'review')}` : looking ? 'Looking…' : 'No matches'}
                 </Text>
               ) : null}
               <Pressable onPress={close} hitSlop={8} accessibilityLabel="Close the search">
@@ -440,7 +421,10 @@ function MosaicBlock({ name, own, size }: { name: string; own: boolean; size: nu
   const cs = Math.round(Math.min(size * 0.46, 190));
   return (
     <View style={{ marginTop: 18 }}>
-      <Text style={{ fontFamily: F.bold, fontSize: 16, color: t.ink, marginBottom: 10 }}>{mn}’s mosaic</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 30, marginBottom: 10 }}>
+        <Text style={{ fontFamily: F.bold, fontSize: 16, color: t.ink }}>{mn}’s mosaic</Text>
+        {own || open ? <ScrollThrough name={name} /> : null}
+      </View>
       {own || open ? (
         <View style={tiles.length ? { gap: 16 } : st.mrow}>
           {tiles.length ? (

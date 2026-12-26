@@ -1,9 +1,10 @@
 import { Image, type ImageRef } from 'expo-image';
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, AppState, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { loadPool, mGrid, poolNow, spread } from '@/components/mosaic-wall';
+import { loadPool, mGrid, poolNow, recKey, recOf } from '@/components/mosaic-wall';
 import { coverBox } from '@/lib/covers';
+import { knock, tick } from '@/lib/motion';
 import { S, type SdSong } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { play, prime, type Turn } from '@/lib/turns';
@@ -12,55 +13,89 @@ import { artAt, bigArt, okArt, shuffle } from '@/lib/util';
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /* ---------- Song of the Day's opening ----------
-   As on the website: a wall of covers like the sign-in page, some flipping at random; they stop, one near the middle turns over to
-   today's song, and that tile grows to exactly where the page's cover sits as the rest fade out from it into the song's glow. The
-   song's preview fades in under the flipping covers, so you hear it before you see what it is. It plays through (about six seconds).
+   As on the website: a wall of covers like the sign-in page, every one of them different. They start turning over one at a time, slowly;
+   then more and more of them, faster and faster; then they thin out and slow down again, and the last, near the middle, turns over to
+   today's song. That tile grows slowly to exactly where the page's cover sits, as the rest fade out from it into the song's glow. The
+   song's preview fades in under the turning covers, so you hear it before you see what it is. It plays through (about eight seconds).
 
    Everything it needs is there before it starts. Its covers are fetched while nothing else is going on (sdAhead), and the wall is put
    together, unseen, while you're still choosing between the song and the word (sdWarm), so it starts the moment you tap (sdGo) with
    every cover already on its tile. The song's page is put in place behind it before the first tile turns. */
 
-// how many covers; how many different ones, and how big they're asked for
+// about how many covers, how many more turn up as tiles turn over, and how big they're asked for
 const N = 200;
-const KINDS = 72;
+const FLIPS = 42;
 const PX = 160;
-// the timing, in milliseconds. The covers come in over SHOW; then one sets off turning every BEAT, each taking TURN, for FLIPS (so about
-// eleven are mid-turn at any moment); then a beat while the last ones settle, and at REVEAL one more turns over to today's song. GROW
-// after that it grows into its place, over FLY, while the rest fade (each over FADE), the furthest starting FAR after the nearest
+// the timing, in milliseconds. The covers come in over SHOW, and then tiles set off turning: SLOW between the first and the second, each gap
+// after that a bit shorter than the last (SHRINK) down to FAST, then longer and longer again. A tile takes LONG to turn while they're few,
+// and QUICK when they're coming fast. REVEAL after the last sets off, one more turns over to today's song. GROW after that it grows into its
+// place, over FLY, while the rest fade (each over FADE), the furthest starting FAR after the nearest
 const SHOW = 250;
-const BEAT = 65,
-  TURN = 750,
-  FLIPS = 2800,
-  REVEAL = 3600;
-const GROW = 1000,
-  FLY = 1000,
-  FADE = 450,
-  FAR = 650;
+const SLOW = 340,
+  FAST = 42,
+  SHRINK = 0.78,
+  LONG = 950,
+  QUICK = 480,
+  REVEAL = 430;
+const GROW = 1180,
+  FADE = 900,
+  FAR = 1200;
+export const FLY = 2400;
 const RINGS = 14;
-const SWING = Easing.bezier(0.4, 0, 0.2, 1);
-const EASE = Easing.bezier(0.2, 0.7, 0.2, 1);
+// a tile's turn: plain and even, stopping where it lands rather than gliding to a halt
+const FLAP = Easing.bezier(0.45, 0, 0.5, 1);
+const EASE = Easing.bezier(0.6, 0, 0.2, 1);
+// when each of n turns sets off, and how long it takes
+function beats(n: number) {
+  const ramp = Math.min(9, Math.floor(n / 3)),
+    least = Math.max(FAST, SLOW * SHRINK ** ramp);
+  const gap = (i: number) => Math.max(least, SLOW * SHRINK ** Math.min(i, n - 2 - i));
+  const l: { at: number; ms: number; slow: boolean }[] = [];
+  for (let i = 0, at = 0; i < n; i++) {
+    const g = gap(Math.min(i, n - 2));
+    l.push({ at, ms: Math.round(QUICK + ((LONG - QUICK) * (g - FAST)) / (SLOW - FAST)), slow: g > 110 });
+    at += g;
+  }
+  return l;
+}
 
-/* ---------- its covers: a few dozen for the wall, and today's big one ---------- */
+/* ---------- its covers: a couple of hundred for the wall, and today's big one ---------- */
 const box = coverBox();
-let stock: { art: string; urls: string[]; ok: Promise<void> } | null = null;
-// fetched ahead of time. (Today's own isn't among them: it would give the song away)
-export function sdAhead(song: SdSong) {
+type Stock = { art: string; urls: string[]; ok: Promise<void> };
+let stock: Stock | null = null;
+// fetched ahead of time: every one different, and none of them today's in any edition, so nothing comes up twice (or gives the song away)
+export function sdAhead(song: SdSong): Stock {
   if (stock && stock.art === song.art) return stock;
   box.clear();
-  const k = artAt(song.art, 100);
-  const pool = [...new Set(poolNow().concat(S.reviews.map((r) => r.art).filter(okArt)))].filter((u) => artAt(u, 100) !== k);
-  const urls = shuffle(pool)
-    .slice(0, KINDS)
-    .map((u) => artAt(u, PX));
   box.get(bigArt(song.art));
-  return (stock = { art: song.art, urls, ok: box.some(urls, 56) });
+  const me: Stock = { art: song.art, urls: [], ok: Promise.resolve() };
+  const key = artAt(song.art, PX),
+    own = song.album ? recKey(song.album, song.artist) : '';
+  me.ok = (poolNow().length ? Promise.resolve(poolNow()) : loadPool()).then((pool) => {
+    if (stock !== me) return;
+    const l = pool.length < 60 ? pool.concat(S.reviews.map((r) => r.art).filter(okArt)) : pool;
+    const all = [...new Set(l.map((u) => artAt(u, PX)))].filter((u) => u !== key && !(own && recOf(u) === own));
+    me.urls = shuffle(all).slice(0, N + FLIPS + 30);
+    return box.some(me.urls, Math.ceil(me.urls.length * 0.92));
+  });
+  return (stock = me);
 }
 // today's big cover, if it's ready: the page shows the very picture that lands on it
 export const sdCover = (art: string) => box.now(bigArt(art));
-// the ones that are ready, dealt out over the tiles. null: there aren't enough of them
-function deal(n: number, cols: number) {
+// the ones that are ready, dealt out: as many tiles as there are covers for (up to about 200), with one kept back for each turn, so no
+// cover comes up twice. null: there aren't enough of them
+type Plan = { G: ReturnType<typeof mGrid>; arts: string[]; more: string[] };
+function deal(W: number, H: number): Plan | null {
   const l = stock ? stock.urls.filter((u) => box.now(u)) : [];
-  return l.length < 8 ? null : spread(n, cols, l);
+  if (l.length < 40) return null;
+  const turns = Math.min(FLIPS, Math.floor(l.length / 4));
+  let n = N,
+    G = mGrid(W, H, n);
+  while (G.t.length + turns > l.length && n > 20) {
+    n = Math.floor(n * 0.94);
+    G = mGrid(W, H, n);
+  }
+  return { G, arts: l.slice(0, G.t.length), more: l.slice(G.t.length, G.t.length + turns) };
 }
 
 /* ---------- what it's doing: off, made ready, running, the song growing into its place (the page shows through), landed ---------- */
@@ -145,14 +180,61 @@ export function SdIntroHost() {
 }
 
 type Q = { x: number; y: number; w: number; h: number };
-// (the wall keeps hold of each tile's way of being told to turn over to another cover)
-type Tell = (u: string) => boolean;
+// (the wall keeps hold of each tile's way of being told to turn over to another cover, and how long to take over it)
+type Tell = (u: string, ms: number) => boolean;
 
 function Wall({ song, solid, run }: { song: SdSong; solid: boolean; run: boolean }) {
   const { t } = useTheme();
   const { width: W, height: H } = useWindowDimensions();
-  const G = useMemo(() => mGrid(W, H, N), [W, H]);
-  const [arts, setArts] = useState(() => deal(G.t.length, G.cols));
+  const [plan, setPlan] = useState(() => deal(W, H));
+  // the page's colour behind the covers
+  const [back] = useState(() => new Animated.Value(solid ? 1 : 0));
+  useEffect(() => {
+    // the wall's covers are kept up to date for next time
+    loadPool().catch(() => {});
+  }, []);
+  // it answers the tap at once. Put down half way through, it's finished when you pick the phone up again
+  useEffect(() => {
+    if (!run) return;
+    if (!solid) Animated.timing(back, { toValue: 1, duration: SHOW, useNativeDriver: true }).start();
+    const as = AppState.addEventListener('change', (x) => {
+      if (x === 'background') done();
+    });
+    return () => as.remove();
+  }, [run, solid, back]);
+  // its covers still on their way (you tapped the moment the page came up, or it was opened some other way): it starts once most of them
+  // are here, or after a moment with however many there are, or goes without if there are hardly any
+  useEffect(() => {
+    if (!run || plan) return;
+    let live = true;
+    const go = () => {
+      if (!live) return;
+      live = false;
+      const p = deal(W, H);
+      if (p) setPlan(p);
+      else done();
+    };
+    stock?.ok.then(go, go);
+    const tm = setTimeout(go, 1500);
+    return () => {
+      live = false;
+      clearTimeout(tm);
+    };
+  }, [run, plan, W, H]);
+  return (
+    <View
+      pointerEvents={run ? 'auto' : 'none'}
+      style={[StyleSheet.absoluteFill, { zIndex: 800, opacity: run ? 1 : 0 }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants">
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, opacity: back }]} />
+      {plan ? <Covers plan={plan} song={song} run={run} back={back} W={W} H={H} /> : null}
+    </View>
+  );
+}
+
+function Covers({ plan, song, run, back, W, H }: { plan: Plan; song: SdSong; run: boolean; back: Animated.Value; W: number; H: number }) {
+  const { G, arts, more } = plan;
   // it's put together a few tiles at a time, so getting ready never holds up what's on the screen
   const [here, setHere] = useState(0);
   useEffect(() => {
@@ -191,49 +273,19 @@ function Wall({ song, solid, run }: { song: SdSong; solid: boolean; run: boolean
       gone = { opacity: lifted.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) };
     return G.t.map((q, i) => {
       if (i === hero) return gone;
-      const d = Math.min(FAR, Math.hypot(q.x + q.w / 2 - o.x - o.w / 2, q.y + q.h / 2 - o.y - o.h / 2) * 0.55);
+      const d = Math.min(FAR, Math.hypot(q.x + q.w / 2 - o.x - o.w / 2, q.y + q.h / 2 - o.y - o.h / 2) * 1.2);
       return rings[Math.round((d / FAR) * (RINGS - 1))].style;
     });
   });
-  // the covers coming in, the page's colour behind them, and the song growing
+  // the covers coming in, and the song growing
   const [show] = useState(() => new Animated.Value(0));
-  const [back] = useState(() => new Animated.Value(solid ? 1 : 0));
   const [fly] = useState(() => new Animated.Value(0));
   // where the page's cover sits, once it's in place behind
   const [rect, setRect] = useState<Rect | null>(null);
 
   useEffect(() => {
-    // the wall's covers are kept up to date for next time
-    loadPool().catch(() => {});
-  }, []);
-  // it answers the tap at once. Put down half way through, it's finished when you pick the phone up again
-  useEffect(() => {
     if (!run) return;
-    if (!solid) Animated.timing(back, { toValue: 1, duration: SHOW, useNativeDriver: true }).start();
-    const as = AppState.addEventListener('change', (x) => {
-      if (x === 'background') done();
-    });
-    return () => as.remove();
-  }, [run, solid, back]);
-  // its covers still on their way (you tapped the moment the page came up, or it was opened some other way): it starts as soon as there
-  // are enough of them, or goes without if they don't come
-  useEffect(() => {
-    if (!run || arts) return;
     let live = true;
-    box.some(stock ? stock.urls : [], 36, 1200).then(() => {
-      if (!live) return;
-      const a = deal(G.t.length, G.cols);
-      if (a) setArts(a);
-      else done();
-    });
-    return () => {
-      live = false;
-    };
-  }, [run, arts, G]);
-  useEffect(() => {
-    if (!run || !arts) return;
-    let live = true;
-    let iv: ReturnType<typeof setInterval> | undefined;
     const tm: ReturnType<typeof setTimeout>[] = [];
     const later = (f: () => void, ms: number) => {
       tm.push(
@@ -252,34 +304,32 @@ function Wall({ song, solid, run }: { song: SdSong; solid: boolean; run: boolean
       c?.();
       prime([lifted, fly, ...rings.map((x) => x.turn.v)]);
     }, SHOW + 20);
+    // the turns. The slow ones are near the middle, where you'll see them, each with a light tick as it lands; the rest are anywhere. (Never
+    // the tile that's to be today's song)
     later(() => {
-      const on = arts.slice(),
-        pool = [...new Set(arts)],
-        free: Record<number, number> = {},
-        t0 = Date.now();
-      iv = setInterval(() => {
-        const now = Date.now() - t0;
-        if (now > FLIPS) return clearInterval(iv);
-        const i = Math.floor(Math.random() * on.length),
-          u = pool[Math.floor(Math.random() * pool.length)];
-        if ((free[i] || 0) > now || u === on[i] || !tell.current[i]?.(u)) return;
-        on[i] = u;
-        free[i] = now + TURN + 100;
-      }, BEAT);
-      later(reveal, REVEAL);
-    }, SHOW + 120);
-    // one more tile turns over to today's song. (Its cover still on its way: it's given a moment, or it's skipped. The tile still finishing
-    // a turn: it's told again a moment later)
+      const free: Record<number, number> = {},
+        all = G.t.map((_, i) => i).filter((i) => i !== hero),
+        mid = all.filter((i) => Math.abs(G.t[i].x + G.t[i].w / 2 - W / 2) < W * 0.38 && Math.abs(G.t[i].y + G.t[i].h / 2 - H / 2) < H * 0.3);
+      const l = beats(more.length);
+      l.forEach(({ at, ms, slow }, k) => {
+        const open = (slow ? mid : all).filter((i) => (free[i] || 0) <= at),
+          i = open[Math.floor(Math.random() * open.length)];
+        if (i == null) return;
+        free[i] = at + ms + 150;
+        later(() => {
+          if (tell.current[i]?.(more[k], ms) && slow) later(tick, ms * 0.88);
+        }, at);
+      });
+      later(reveal, (l.length ? l[l.length - 1].at : 0) + REVEAL);
+    }, SHOW + 200);
+    // the last one turns over to today's song. (Its cover still on its way: it's given a moment, or it's skipped)
     const reveal = () => {
       aim(8);
       box.some([big], 1, 2000).then(() => {
         if (!live) return;
-        if (!box.now(big)) return done();
-        const go = () => {
-          if (tell.current[hero]?.(big)) later(grow, GROW);
-          else later(go, 60);
-        };
-        go();
+        if (!box.now(big) || !tell.current[hero]?.(big, 1000)) return done();
+        later(knock, 900);
+        later(grow, GROW);
       });
     };
     const aim = async (tries: number) => {
@@ -290,11 +340,11 @@ function Wall({ song, solid, run }: { song: SdSong; solid: boolean; run: boolean
       const z = Math.min(W * 0.66, H * 0.46, 400);
       setRect({ x: (W - z) / 2, y: (H - z) / 2, w: z, h: z });
     };
-    // it grows to where the page's cover is, while the rest fade out from it and the glow shows through
+    // it grows slowly to where the page's cover is, while the rest fade out from it and the glow shows through
     const grow = () => {
       Animated.timing(lifted, { toValue: 1, duration: 1, useNativeDriver: true }).start();
       Animated.timing(fly, { toValue: 1, duration: FLY, easing: EASE, useNativeDriver: true }).start();
-      Animated.timing(back, { toValue: 0, duration: 900, easing: Easing.linear, useNativeDriver: true }).start();
+      Animated.timing(back, { toValue: 0, delay: 300, duration: 1600, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start();
       play(
         rings.map((x) => x.turn),
         (p) => p,
@@ -307,28 +357,22 @@ function Wall({ song, solid, run }: { song: SdSong; solid: boolean; run: boolean
       later(done, Math.max(FLY, FAR + FADE) + 110);
     };
     // whatever happens, it never holds you up for longer than this
-    later(done, 12000);
+    later(done, 14000);
     return () => {
       live = false;
-      clearInterval(iv);
       tm.forEach(clearTimeout);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run, arts]);
+  }, [run]);
 
   return (
-    <View
-      pointerEvents={run ? 'auto' : 'none'}
-      style={[StyleSheet.absoluteFill, { zIndex: 800, opacity: run ? 1 : 0 }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants">
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.bg, opacity: back }]} />
+    <>
       {/* (a layer of their own, so a tile's far side can't tip back through what's behind it) */}
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: show }]} collapsable={false}>
-        {arts ? G.t.map((q, i) => (run || i < here ? <Tile key={i} q={q} i={i} u={arts[i]} reg={reg} fade={fades[i]} /> : null)) : null}
+        {G.t.map((q, i) => (run || i < here ? <Tile key={i} q={q} i={i} u={arts[i]} reg={reg} fade={fades[i]} /> : null))}
       </Animated.View>
       {rect ? <Grown q={G.t[hero]} r={rect} art={bigArt(song.art)} fly={fly} show={lifted} /> : null}
-    </View>
+    </>
   );
 }
 
@@ -344,25 +388,24 @@ const Tile = memo(function Tile({ q, i, u, reg, fade }: { q: Q; i: number; u: st
   useEffect(() => {
     let live = true,
       busy = false;
-    reg(i, (to) => {
+    reg(i, (to, ms) => {
       const r = box.now(to);
       if (busy || !r) return false;
       busy = true;
-      const v = new Animated.Value(0),
-        ax = Math.random() < 0.5 ? 'rotateX' : 'rotateY',
-        deg = Math.random() < 0.5 ? 180 : -180;
+      // they all turn the same way, top over, like a departure board
+      const v = new Animated.Value(0);
       const turn = (from: number, till: number, at: number[], seen: number[]) => ({
         opacity: v.interpolate({ inputRange: at, outputRange: seen, extrapolate: 'clamp' }),
-        transform: [{ perspective: 600 }, { [ax]: v.interpolate({ inputRange: [0, 1], outputRange: [from + 'deg', till + 'deg'] }) }],
+        transform: [{ perspective: 600 }, { rotateX: v.interpolate({ inputRange: [0, 1], outputRange: [from + 'deg', till + 'deg'] }) }],
       });
       setSides((x) => {
         const old = x[x.length - 1];
-        return [...(old ? [{ ...old, how: turn(0, deg, [0.495, 0.5], [1, 0]) }] : []), { n: old ? old.n + 1 : 0, r, how: turn(-deg, 0, [0.5, 0.505], [0, 1]) }];
+        return [...(old ? [{ ...old, how: turn(0, -180, [0.495, 0.5], [1, 0]) }] : []), { n: old ? old.n + 1 : 0, r, how: turn(180, 0, [0.5, 0.505], [0, 1]) }];
       });
       // (once its other side is in place)
       setTimeout(() => {
         if (!live) return;
-        Animated.timing(v, { toValue: 1, duration: TURN, easing: SWING, useNativeDriver: true }).start(() => {
+        Animated.timing(v, { toValue: 1, duration: ms, easing: FLAP, useNativeDriver: true }).start(() => {
           busy = false;
           if (live) setSides((x) => x.slice(-1));
         });

@@ -46,9 +46,8 @@ export function Avatar({ a, size = 30, style }: { a?: Acct | null; size?: number
   );
 }
 
-/* ---------- an anonymous review's picture: one ? in the middle of a dark circle, the same for everyone (its writer too),
-   so it never gives away whose it is. Montserrat's ? sits halfway up its own line, so centring the line centres the mark.
-   Tapped, "Anonymous review" fades in just under it (see TipHost) ---------- */
+/* ---------- an anonymous review's picture: a top hat and a pair of round glasses with nobody in them, on a dark circle. It's the same for
+   everyone (its writer too), so it never gives away whose it is. Tapped, "Anonymous review" fades in just under it (see TipHost) ---------- */
 let ANID = 0;
 export function AnonAvatar({ size = 30, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
   const ref = useRef<ComponentRef<typeof View>>(null);
@@ -67,12 +66,20 @@ export function AnonAvatar({ size = 30, style }: { size?: number; style?: StyleP
         { width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#34333c', alignItems: 'center', justifyContent: 'center' },
         style,
       ]}>
-      <Text
-        allowFontScaling={false}
-        style={{ fontFamily: F.semibold, fontSize: size * 0.54, color: 'rgba(255,255,255,0.85)', textAlign: 'center', includeFontPadding: false }}>
-        ?
-      </Text>
+      <Incognito size={size} />
     </Pressable>
+  );
+}
+
+// the hat and glasses on their own, drawn on a 40 x 40 circle (the website draws the very same ones)
+export function Incognito({ size, color = 'rgba(255,255,255,0.9)', band = '#34333c' }: { size: number; color?: string; band?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 40 40">
+      <Path d="M14 18.2 13.1 8.9c-.1-1 .6-1.8 1.6-1.8h10.6c1 0 1.7.8 1.6 1.8L26 18.2z" fill={color} />
+      <Path d="M13.6 14.7h12.8" stroke={band} strokeWidth={1.7} />
+      <Path d="M8.4 19.1h23.2" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+      <Path d="M14.3 22.6a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9zM25.7 22.6a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9zM18.6 26.2c.8-.8 2-.8 2.8 0" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
+    </Svg>
   );
 }
 
@@ -254,7 +261,7 @@ export function ToastHost({ bottom }: { bottom: number }) {
   );
 }
 
-/* ---------- the little label under something tapped (the ? on an anonymous review) ---------- */
+/* ---------- the little label under something tapped (an anonymous review's picture) ---------- */
 // It fades in slowly, centred just under what was tapped and kept on screen, and fades out quickly the moment a new touch starts
 // anywhere (a scroll beginning, another button). Its width is only known once it's laid out, so it shows from then.
 export function TipHost() {
@@ -292,7 +299,7 @@ export function TipHost() {
     </Animated.View>
   );
 }
-// a slim dark pill, the ? circle's own colour, the same in light and dark
+// a slim dark pill, the colour of that picture's circle, the same in light and dark
 const tipSt = StyleSheet.create({
   box: {
     backgroundColor: 'rgba(52,51,60,0.96)',

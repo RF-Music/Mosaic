@@ -6,17 +6,21 @@ import { tick } from '@/lib/motion';
 import { F, type Theme } from '@/lib/theme';
 import { lockPager } from '@/lib/ui';
 
-// The search wheel, as on the website: a compass lying on the table, seen from in front. Six segments, one per kind (Reviews and
-// Albums along the left, Songs at the top, Artists and Profiles on the right, Location at the front), stay put; the needle swings
+// The search wheel, as on the website: a compass lying on the table, seen from in front. Five segments, one per kind (Songs at
+// the top, Artists and Profiles round the right, Location and Reviews round the left), stay put; the needle swings
 // round to point at your choice. Tap a segment and the heavy needle swings the short way round to it, overshooting a little before
 // it settles; or drag the needle round and it settles on the nearest segment when you let go.
 
-export const KINDS = ['reviews', 'albums', 'songs', 'artists', 'profiles', 'locations'] as const;
+export const KINDS = ['reviews', 'songs', 'artists', 'profiles', 'locations'] as const;
 export type Kind = (typeof KINDS)[number];
-const LAB: Record<Kind, string> = { reviews: 'Reviews', albums: 'Albums', songs: 'Songs', artists: 'Artists', profiles: 'Profiles', locations: 'Location' };
+const LAB: Record<Kind, string> = { reviews: 'Reviews', songs: 'Songs', artists: 'Artists', profiles: 'Profiles', locations: 'Location' };
 const Q = 0.56; // how squashed the face looks
-const SEG = 360 / KINDS.length;
-const angOf = (i: number) => (i - 2) * SEG; // Songs at the top
+const N = KINDS.length;
+const SEG = 360 / N;
+const TOP = KINDS.indexOf('songs'); // Songs at the top
+const angOf = (i: number) => (i - TOP) * SEG;
+// the kind nearest a direction (degrees, 0 at the top, clockwise)
+const kindAt = (deg: number) => (((Math.round(deg / SEG) + TOP) % N) + N) % N;
 
 // where things are on a face this big
 function face(size: number) {
@@ -40,7 +44,7 @@ export function Compass({ value, onChange, t, size = 230 }: { value: Kind; onCha
   useEffect(() => {
     const id = ang.addListener(({ value: v }) => {
       cur.current = v;
-      const k = (((Math.round(v / SEG) + 2) % 6) + 6) % 6;
+      const k = kindAt(v);
       if (k === at.current) return;
       at.current = k;
       if (held.current) tick();
@@ -64,7 +68,6 @@ export function Compass({ value, onChange, t, size = 230 }: { value: Kind; onCha
 
   // which way a point is from the compass's middle, unsquashed back onto the round face (degrees, 0 at the top, clockwise)
   const dirOf = (x: number, y: number) => (Math.atan2(x - cx, -(y - cy) / Q) * 180) / Math.PI;
-  const nearest = (deg: number) => (((Math.round(deg / SEG) + 2) % 6) + 6) % 6;
   const start = useRef({ x: 0, y: 0, moved: false });
   const pan = useMemo(
     () =>
@@ -89,7 +92,7 @@ export function Compass({ value, onChange, t, size = 230 }: { value: Kind; onCha
           lockPager(false);
           held.current = false;
           const deg = start.current.moved ? dirOf(start.current.x + g.dx, start.current.y + g.dy) : dirOf(start.current.x, start.current.y);
-          const k = nearest(deg);
+          const k = kindAt(deg);
           // off it swings at once; what it's pointing at follows a frame later, so drawing that can't hold it up
           swing(k);
           if (KINDS[k] === value) return;

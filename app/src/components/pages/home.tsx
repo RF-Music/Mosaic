@@ -29,7 +29,7 @@ export const HomePage = memo(function HomePage() {
   }, [top]);
 
   // a change of filter or order: the new list comes up from its top, softly
-  const how = useSel(() => [S.scope, S.type, S.sort, S.q].join('|'));
+  const how = useSel(() => [S.scope, S.sort, S.q].join('|'));
   const was = useRef(how);
   const [show] = useState(() => new Animated.Value(1));
   useEffect(() => {

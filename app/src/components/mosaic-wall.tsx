@@ -5,10 +5,12 @@ import { Animated, AppState, Dimensions, Easing, Keyboard, StyleSheet, useWindow
 import { coverBox } from '@/lib/covers';
 import { kvGet, kvSet } from '@/lib/kv';
 import { Motion } from '@/lib/motion';
+import { itunes, plain } from '@/lib/preview';
+import { isSong } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
 import { play, prime, type Turn } from '@/lib/turns';
-import { artAt, okArt, shuffle } from '@/lib/util';
+import { artAt, fold, okArt, okId, shuffle } from '@/lib/util';
 
 // The sign-in mosaic: review artwork from Mosaic on ~360 small tiles behind the form, a few turning over to new covers all the time.
 // Signing in, the tiles turn away to show the app (taking turns: a left-to-right wave, or all at once with a big M that waits a
@@ -118,58 +120,121 @@ export function spread(n: number, C: number, pool: string[]) {
   return out;
 }
 
-// artwork from reviews on Mosaic; while there are only a few, other releases by the reviewed artists top it up (kept for a day)
+/* ---------- the covers there are for a wall ----------
+   Artwork from reviews on Mosaic; while there are only a few, other records by the artists people have reviewed top it up: a handful
+   from each, all looked up together by Apple's own ids. Each record goes in once, whatever editions there are of it. Kept for a day,
+   with the record each one is. */
+type Kept = { t: number; a: string[]; r?: string[] };
+const KEEP = 'ln_amz3';
 let POOL: string[] = [];
-export async function loadPool(): Promise<string[]> {
-  const c = kvGet<{ t: number; a: string[] } | null>('ln_amz2', null);
-  if (c && Array.isArray(c.a) && c.a.length) {
-    POOL = c.a.filter(okArt);
-    if (Date.now() - (+c.t || 0) < 864e5) return POOL;
+let REC: Record<string, string> = {};
+let when = 0;
+// which record a cover belongs to. The same record in another edition (deluxe, remastered) has the same cover at another address, so
+// this is how two that look the same are told apart from two that don't
+export function recKey(t: unknown, who: unknown) {
+  const k = fold(t)
+    .replace(/\s*[([].*$/, '')
+    .replace(/\s+-\s+(?:single|ep)$/, '')
+    .replace(/\s+(?:(?:super )?deluxe(?: edition| version)?|(?:expanded|anniversary|remastered|special|collector'?s) (?:edition|version)|remaster(?:ed)?)$/, '');
+  return plain(who) + '|' + (plain(k) || plain(t));
+}
+export const recOf = (u: string) => REC[u] || '';
+function fromKept() {
+  const c = kvGet<Kept | null>(KEEP, null);
+  if (!c || !Array.isArray(c.a) || !c.a.length) return;
+  REC = {};
+  c.a.forEach((u, i) => (REC[u] = (c.r || [])[i] || ''));
+  POOL = c.a.filter(okArt);
+  when = +c.t || 0;
+}
+let asking: Promise<string[]> | null = null;
+export function loadPool(): Promise<string[]> {
+  if (asking) return asking;
+  if (!POOL.length) fromKept();
+  if (POOL.length && Date.now() - when < 864e5) return Promise.resolve(POOL);
+  asking = lookUp()
+    .catch(() => {})
+    .then(() => {
+      asking = null;
+      return POOL;
+    });
+  return asking;
+}
+async function lookUp() {
+  const r = await supabase.from('reviews').select('art,artist,tid,type').not('art', 'is', null).order('created_at', { ascending: false }).limit(1000);
+  const R: any[] = (r.error ? [] : r.data || []).filter(isSong);
+  const pool: string[] = [],
+    rec: Record<string, string> = {},
+    got: Record<string, boolean> = {};
+  const add = (u: unknown, k: string) => {
+    if (pool.length >= 470 || !okArt(u)) return;
+    const a = artAt(u, 160);
+    if (rec[a] != null || (k && got[k])) return;
+    rec[a] = k;
+    if (k) got[k] = true;
+    pool.push(a);
+  };
+  // which record each reviewed song is on, and Apple's id for who it's by
+  const ids = [...new Set(R.map((x) => okId(x.tid)).filter(Boolean))].slice(0, 150);
+  const T = ids.length ? await itunes('https://itunes.apple.com/lookup?id=' + ids.join(',')).catch(() => []) : [];
+  const by: Record<string, any> = {},
+    n: Record<string, number> = {};
+  T.forEach((t) => {
+    if (t.trackId) by[t.trackId] = t;
+    if (t.collectionId && !by[t.collectionId]) by[t.collectionId] = t;
+  });
+  R.forEach((x) => {
+    const t = by[x.tid];
+    add(x.art, t && t.collectionName ? recKey(t.collectionName, t.collectionArtistName || t.artistName) : '');
+    if (t && t.artistId) n[t.artistId] = (n[t.artistId] || 0) + 1;
+  });
+  if (pool.length < 324) {
+    const top = Object.keys(n)
+      .sort((x, y) => n[y] - n[x])
+      .slice(0, 75);
+    const some: string[][] = [];
+    for (let i = 0; i < top.length; i += 15) some.push(top.slice(i, i + 15));
+    const more = (await Promise.all(some.map((l) => itunes('https://itunes.apple.com/lookup?entity=album&limit=12&id=' + l.join(',')).catch(() => [])))).flat();
+    // everyone's first, then everyone's second and so on, so no one artist fills it
+    const nth: Record<string, number> = {};
+    more
+      .filter((t) => t.wrapperType === 'collection' && t.collectionName)
+      .map((t) => ({ t, o: (nth[t.artistId] = (nth[t.artistId] || 0) + 1) }))
+      .sort((x, y) => x.o - y.o)
+      .forEach((x) => add(x.t.artworkUrl100, recKey(x.t.collectionName, x.t.artistName)));
   }
-  try {
-    const r = await supabase.from('reviews').select('art,artist').not('art', 'is', null).order('created_at', { ascending: false }).limit(1000);
-    const R: any[] = r.error ? [] : r.data || [];
-    let arts = [...new Set(R.map((x) => x.art).filter(okArt))];
-    if (arts.length < 324) {
-      const cnt: Record<string, number> = {};
-      R.forEach((x) => {
-        const n = String(x.artist || '').trim();
-        if (n) cnt[n] = (cnt[n] || 0) + 1;
-      });
-      const top = Object.keys(cnt)
-        .sort((x, y) => cnt[y] - cnt[x])
-        .slice(0, 12);
-      const more = await Promise.all(
-        top.map((n) =>
-          fetch('https://itunes.apple.com/search?media=music&entity=album&limit=25&term=' + encodeURIComponent(n))
-            .then((x) => (x.ok ? x.json() : { results: [] }))
-            .then((j: any) =>
-              (j.results || [])
-                .filter((t: any) => String(t.artistName || '').toLowerCase() === n.toLowerCase() && okArt(t.artworkUrl100))
-                .map((t: any) => t.artworkUrl100 as string),
-            )
-            .catch(() => [] as string[]),
-        ),
-      );
-      arts = [...new Set(arts.concat(...more))].slice(0, 470);
-    }
-    if (arts.length) {
-      kvSet('ln_amz2', { t: Date.now(), a: arts });
-      POOL = arts;
-    }
-  } catch {}
-  return POOL;
+  if (pool.length < 240) {
+    // (that came back thin: the most reviewed artists' records are searched for by name instead)
+    const cnt: Record<string, number> = {};
+    R.forEach((x) => {
+      const w = String(x.artist || '').trim();
+      if (w) cnt[w] = (cnt[w] || 0) + 1;
+    });
+    const top = Object.keys(cnt)
+      .sort((x, y) => cnt[y] - cnt[x])
+      .slice(0, 12);
+    await Promise.all(
+      top.map((w) =>
+        itunes('https://itunes.apple.com/search?media=music&entity=album&limit=25&term=' + encodeURIComponent(w))
+          .then((l) =>
+            l.forEach((t) => {
+              if (String(t.artistName || '').toLowerCase() === w.toLowerCase()) add(t.artworkUrl100, recKey(t.collectionName, t.artistName));
+            }),
+          )
+          .catch(() => {}),
+      ),
+    );
+  }
+  if (!pool.length) return;
+  when = Date.now();
+  kvSet(KEEP, { t: when, a: pool, r: pool.map((u) => rec[u]) });
+  POOL = pool;
+  REC = rec;
 }
 // the ones already here, for something that can't wait
 export function poolNow() {
-  if (!POOL.length) {
-    const c = kvGet<{ t: number; a: string[] } | null>('ln_amz2', null);
-    if (c && Array.isArray(c.a)) POOL = c.a.filter(okArt);
-  }
+  if (!POOL.length) fromKept();
   return POOL;
-}
-export function addToPool(arts: string[]) {
-  POOL = [...new Set(POOL.concat(arts.filter(okArt)))];
 }
 
 // which animation plays next: even turns the left-to-right wave, odd turns the M (its direction moves on each time)
