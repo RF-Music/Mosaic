@@ -343,10 +343,9 @@ html.pwa .dayp{--dc:max(180px,min(360px,86vw,(100vh - env(safe-area-inset-top,0p
 .tess::after{content:"";position:absolute;top:-60%;bottom:-60%;left:0;width:34%;background:linear-gradient(90deg,transparent,rgba(255,214,110,.18) 20%,rgba(255,226,150,.95) 46%,#fffbe8 50%,rgba(255,226,150,.95) 54%,rgba(255,214,110,.18) 80%,transparent);transform:translateX(-160%) skewX(-24deg);animation:tshine 1.3s cubic-bezier(.35,.1,.25,1) .45s both;pointer-events:none}
 @keyframes tshine{to{transform:translateX(420%) skewX(-24deg)}}
 @keyframes tglow{0%,100%{filter:drop-shadow(0 0 0 rgba(255,196,80,0))}45%{filter:drop-shadow(0 0 10px rgba(255,196,80,.8))}}
+/* Felt / Not felt: just the words */
 .tiled{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:12.5px;font-weight:500;color:var(--mute)}
-.tiled i{flex:none;width:11px;height:11px;border-radius:3px;background:var(--pop)}
-/* not tiled yet: the same mark, gone flat, grey and a bit glum */
-/* Tiled / Not tiled with its pencil or + right beside it */
+/* the same with its pencil or + right beside it */
 .tiledrow{display:flex;align-items:center;gap:7px;margin:10px 0 0;min-width:0}
 .tiledrow>.tiled,.tiledrow>.tessw{margin:0}
 .tact{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .12s,color .12s,transform .08s}
@@ -376,12 +375,7 @@ html.pwa .dayp{--dc:max(180px,min(360px,86vw,(100vh - env(safe-area-inset-top,0p
 .sbtns .skb{align-self:center}
 .logp:focus-visible{outline:2px solid var(--pop);outline-offset:3px}
 .lscv .tiledrow .lstk{cursor:default}.lscv .tiledrow .lstk:hover{color:rgba(255,255,255,.75)}
-.tiled.not{opacity:.75}.tiled.not i{background:linear-gradient(160deg,#6a6a72,#45454c);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
-/* both marks flip: a quick snap every 1.5 seconds, round each way in turn (right, down, left, up) */
-.tiled i{animation:tflip 6s cubic-bezier(.2,.7,.2,1) infinite}
-@keyframes tflip{0%,100%{transform:perspective(36px) rotateX(0) rotateY(0)}7%,25%{transform:perspective(36px) rotateX(0) rotateY(180deg)}32%,50%{transform:perspective(36px) rotateX(180deg) rotateY(180deg)}57%,75%{transform:perspective(36px) rotateX(180deg) rotateY(0)}82%{transform:perspective(36px) rotateX(0) rotateY(0)}}
-@media (prefers-reduced-motion:reduce){.tiled i{animation:none}}
-:root[data-theme="light"] .tiled.not i{background:linear-gradient(160deg,#b9b9c0,#9a9aa2)}@media (prefers-color-scheme:light){:root:not([data-theme]) .tiled.not i{background:linear-gradient(160deg,#b9b9c0,#9a9aa2)}}
+.tiled.not{opacity:.75}
 .tag.tz{color:var(--pop-ink);border-color:transparent;background:var(--pop)}
 @media (prefers-reduced-motion:reduce){.tessw,.aglow.abl{animation:none}.tess::after{display:none}}
 @media (max-width:600px){.sbox .sart{width:96px;flex:none}.tessw{margin-top:7px}.tess{height:22px;padding:0 8px;gap:4px;font-size:8.5px;letter-spacing:.07em;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 50%,100% 100%,0 100%,6px 50%)}.tess svg{display:none}.tiled{margin-top:7px;font-size:11.5px}}
@@ -768,7 +762,7 @@ html:has(dialog.rvd[open]),html:has(dialog.rvd[open]) body,html:has(dialog.rvd[o
 .psb svg{width:17px;height:17px}
 .psbox input[type=search]{width:0;min-width:0;height:100%;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:inherit;font-size:14px;outline:none;opacity:0;transition:width .18s ease,opacity .18s}
 .psbox input[type=search]::-webkit-search-cancel-button{display:none}
-.psbox:hover input[type=search],.psbox:focus-within input[type=search],.psr.on input[type=search]{width:min(190px,36vw);opacity:1}
+.psbox:hover input[type=search],.psbox:focus-within input[type=search],.psr.on input[type=search]{width:min(190px,44vw);opacity:1}
 .psn,.psx{display:none}
 .psr.on .psn{display:block;flex:none;padding:0 2px 0 8px;font-size:12px;color:var(--mute);white-space:nowrap}
 .psbox:hover .psx,.psbox:focus-within .psx,.psr.on .psx{display:grid}
@@ -808,7 +802,7 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsn.in{opacity:1}
 .lsl{position:absolute;inset:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;outline:none}
 .lsl::-webkit-scrollbar{display:none}
-.lss{position:relative;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;display:flex;align-items:center;justify-content:center;isolation:isolate;cursor:pointer}
+.lss{position:relative;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;display:flex;align-items:center;justify-content:center;isolation:isolate}
 .lsbg{position:absolute;inset:-6%;z-index:-2;opacity:.62}
 .lsbg canvas{display:block;width:100%;height:100%;object-fit:cover}
 .lss::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 42%,rgba(5,5,7,.1),rgba(5,5,7,.72) 78%),linear-gradient(180deg,rgba(5,5,7,.15),rgba(5,5,7,.5))}
@@ -842,9 +836,6 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .stars.s5 i:nth-child(3){--n:2;--y:calc(var(--k) * -2)}
 .stars.s5 i:nth-child(4){--n:3;--y:calc(var(--k) * -1)}
 .stars.s5 i:nth-child(5){--n:4;--y:0%}
-.lsst{position:absolute;inset:0;z-index:1;display:grid;place-items:center;opacity:0;transition:opacity .2s;pointer-events:none}
-.lsst svg{width:26px;height:26px;padding:20px;border-radius:50%;background:rgba(0,0,0,.5);fill:#fff;box-sizing:content-box}
-.lss.paused .lsst{opacity:1;transition:opacity .12s .04s}
 .lspb{width:100%;height:3px;margin-top:14px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
 .lspb i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left;transition:transform .25s linear}
 .lsmeta{margin-top:16px;max-width:100%}
@@ -891,10 +882,15 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lscm .meta{color:rgba(255,255,255,.5)}
 .lscm .cmf input{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18)}
 .lscm .cx{color:rgba(255,255,255,.6)}
-/* Genre: a G just off the cover's top-left corner. Tapping it throws the word cloud out to the left of the cover, with a small box at the cover's bottom-left corner to add yours */
-.lsib{position:absolute;left:calc(50% - var(--chw) - 52px);top:var(--ct,30%);z-index:4;display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.13);color:#fff;cursor:pointer;transition:background .15s}
-.lsib:hover,.lss.lsflip .lsib{background:rgba(255,255,255,.26)}
-.lsib svg{width:18px;height:18px}
+/* pause and play, just off the cover's top-left corner. (The cover itself turns over for the details; on the website that also throws the
+   genre cloud out to its left, with a small box at its bottom-left corner to add yours) */
+.lspz{position:absolute;left:calc(50% - var(--chw) - 52px);top:var(--ct,30%);z-index:4;display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.13);color:#fff;cursor:pointer;transition:background .15s}
+.lspz:hover,.lss.paused .lspz{background:rgba(255,255,255,.26)}
+.lspz svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lspz .py,.lss.paused .lspz .pz{display:none}
+.lss.paused .lspz .py{display:block}
+.lss.nopv .lspz{opacity:.4;pointer-events:none}
+.lscf{cursor:pointer}
 .lscf .covbtn{cursor:inherit;border-radius:10px}
 .lscf .cvbk{border-radius:10px;cursor:inherit}
 /* the dictionary: a word lit up under the pointer, and the box with its meaning. The box takes on the word's own feeling: two
@@ -997,7 +993,6 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsdt{position:absolute;left:0;top:0;z-index:2;padding:.6cqw 2cqw;border-radius:1.6cqw;background:#fff;color:#111;font-size:max(10px,3.5cqw);font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;font-variant-numeric:tabular-nums}
 .lsdr.on .lsdt{opacity:1}
 .lsdr.on .lsda{opacity:.35}
-.lss.lsflip .lsst{opacity:0!important}
 .lsgen{display:contents}
 .lsgc{position:absolute;left:calc((50% - var(--chw)) / 2 - 26px);top:var(--cy,50%);z-index:4;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 12px;width:min(340px,calc(50% - var(--chw) - 100px));max-height:calc(2*var(--chw) - 96px);margin:0;overflow:visible;transform:translate(-50%,-50%);text-align:center;cursor:default}
 .lsgf{position:absolute;right:calc(50% + var(--chw) + 16px);top:calc(var(--ct,30%) + 2*var(--chw) - 32px);z-index:4;width:min(196px,calc(50% - var(--chw) - 32px));margin:0}
@@ -1076,8 +1071,8 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsq{width:min(440px,calc(100vw - 40px));position:relative;left:50%;transform:translateX(-50%);font-size:19px;line-height:1.35;-webkit-line-clamp:3;line-clamp:3}
 .lsrate .stars{width:160px}.lsrate .stars.s5{width:179px}
 .lsrate b{font-size:21px}
-.lsib{left:calc(50% - var(--chw) - 43px);width:33px;height:33px}
-.lsib svg{width:17px;height:17px}
+.lspz{left:calc(50% - var(--chw) - 43px);width:33px;height:33px}
+.lspz svg{width:17px;height:17px}
 .lsgen{position:absolute;left:50%;bottom:0;z-index:5;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;width:min(460px,100vw);padding:22px 16px 22px;border-radius:16px 16px 0 0;background:rgba(18,18,22,.95);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 -10px 40px rgba(0,0,0,.45);transform:translate(-50%,110%);transition:transform .25s ease;cursor:default}
 .lss.gopen .lsgen{transform:translate(-50%,0)}
 .lsgc{position:relative;left:auto;top:auto;order:1;width:auto;max-height:40vh;transform:none}
@@ -1975,7 +1970,9 @@ a.pl.act{padding:5px}
 .sdt .tlink{color:inherit;text-decoration:none}
 .sdby{margin:6px 0 18px;font-size:16px;color:var(--ink);opacity:.75;overflow-wrap:anywhere}
 .sdhero .sbtns{justify-content:center}
-.sdst{margin:14px auto 0;max-width:46ch;color:var(--ink);opacity:.72}
+/* where and when it came out. (Its room is kept while that's looked up, so nothing under it moves) */
+.sdrel{margin:14px 0 0;min-height:21px;font-size:14px;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.sdst{margin:8px auto 0;max-width:46ch;color:var(--ink);opacity:.72}
 .sdst #sdstat:empty{display:none}
 .sdcue{margin-top:16px;background:none;border:0;color:var(--ink);opacity:.6;cursor:pointer;padding:6px;border-radius:50%;animation:sdcue 2.2s ease-in-out 3}
 .sdcue:hover{opacity:1}
@@ -1994,12 +1991,16 @@ a.pl.act{padding:5px}
 .sdr .act{flex:none;padding:5px 7px}
 .sdrows .cmts{margin:-4px 0 2px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--surface) 86%,transparent);border:1px solid var(--line)}
 .crown{color:#e0a526}
+/* while its intro plays the words wait; they come up one after another as the cover settles */
+.sdhero>:not(.sdaw){transition:opacity .6s ease var(--wd,0s),transform .75s cubic-bezier(.2,.7,.2,1) var(--wd,0s)}
+.sdhero>.sdt{--wd:.06s}.sdhero>.sdby{--wd:.12s}.sdhero>.sbtns{--wd:.18s}.sdhero>.sdrel{--wd:.26s}.sdhero>.sdst{--wd:.32s}.sdhero>.sdcue{--wd:.38s}
+.sdhero.sdpre>:not(.sdaw){opacity:0;transform:translateY(12px);transition:none;animation:none}
 /* the intro (sdIntro): the wall of covers is one canvas (tileWall) over the page's colour; the cover that becomes today's song is a real
    picture that grows from its tile to exactly where the page's own is, while the rest fade out and the page shows through */
 #sdi{position:fixed;inset:0;z-index:800;overflow:hidden;cursor:default;touch-action:none;opacity:0;transition:opacity .25s ease;-webkit-tap-highlight-color:transparent}
 #sdi.in{opacity:1}
 #sdi.now{transition:none}
-#sdi .sdib{position:absolute;inset:0;background:var(--bg);transition:opacity .9s ease .1s}
+#sdi .sdib{position:absolute;inset:0;background:var(--bg);transition:opacity 1.6s ease .3s}
 #sdi.out .sdib{opacity:0}
 #sdi canvas{position:absolute;left:0;top:0;display:block}
 #sdi .sdfly{position:absolute;will-change:transform}
@@ -2138,7 +2139,6 @@ a.pl.act{padding:5px}
 :root.lsopen:not(.pwa) .glow{--ow:.52}
 :root.lsopen:not(.pwa) .rrate{color:#fff;--sf:#fff;--se:rgba(255,255,255,.2)}
 :root.lsopen:not(.pwa) .pl.dk svg,:root.lsopen:not(.pwa) .pt.dk svg,:root.lsopen:not(.pwa) .plr.dk svg{fill:var(--ink)}
-:root.lsopen .tiled.not i{background:linear-gradient(160deg,#6a6a72,#45454c)}
 /* Privacy and account: Light or Dark (kept on this device), and deleting your account */
 .thsw{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--sunk)}
 .thsw button{display:inline-flex;align-items:center;gap:7px;padding:7px 16px;border:0;border-radius:999px;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background-color .2s,color .2s,box-shadow .2s}
@@ -2264,11 +2264,11 @@ header.top #add.skb{width:36px;height:36px}
 .sug .box{background-color:var(--gl2);background-image:var(--glsheen);-webkit-backdrop-filter:var(--glblur);backdrop-filter:var(--glblur);border-color:var(--glbd);box-shadow:inset 0 1px 0 var(--glhi),0 26px 60px -22px rgba(0,0,0,.6)}
 /* your profile: with the + gone from its row, Type and Sort sit either side of the magnifier on phones */
 @media (max-width:700px){.tools:has(>.psr){grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)}.tools:has(>.psr) #t{grid-column:1}.tools:has(>.psr) #s{grid-column:3}}
-/* Listen's round buttons (the i, the ear and the ones beside the cover): beads of glass, a see-through fill with a bright rim along
+/* Listen's round buttons (pause, the ear and the ones beside the cover): beads of glass, a see-through fill with a bright rim along
    the top, a faint sheen and a soft shadow; on the slide you're on they also frost and deepen the colours behind them */
-.lsib,.lsn .lsear .earb,.lsb svg{background-color:rgba(255,255,255,.1);background-image:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 55%,rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 .6px rgba(255,255,255,.22),0 8px 18px -10px rgba(0,0,0,.6)}
-.lsib:hover,.lss.lsflip .lsib,.lsn .lsear .earb:hover,.lsn .lsear .ear.open .earb,.lsb:hover svg{background-color:rgba(255,255,255,.2);background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.05) 55%,rgba(255,255,255,.1))}
-.lss.cur .lsib,.lss.cur .lsear .earb,.lss.cur .lsb svg{-webkit-backdrop-filter:blur(10px) saturate(190%);backdrop-filter:blur(10px) saturate(190%)}
+.lspz,.lsn .lsear .earb,.lsb svg{background-color:rgba(255,255,255,.1);background-image:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 55%,rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 .6px rgba(255,255,255,.22),0 8px 18px -10px rgba(0,0,0,.6)}
+.lspz:hover,.lss.paused .lspz,.lsn .lsear .earb:hover,.lsn .lsear .ear.open .earb,.lsb:hover svg{background-color:rgba(255,255,255,.2);background-image:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.05) 55%,rgba(255,255,255,.1))}
+.lss.cur .lspz,.lss.cur .lsear .earb,.lss.cur .lsb svg{-webkit-backdrop-filter:blur(10px) saturate(190%);backdrop-filter:blur(10px) saturate(190%)}
 /* the yin and yang in black glass, black on black: each side a dark glass lit from its own head, a glassy rim round the edge and
    along the S, glass eyes; the words and icons in soft white on both */
 .yys .yyp{stroke:url(#yyRim);stroke-width:1.6}
@@ -2517,7 +2517,6 @@ html.pwa .lsn .lscv .aglow{--ao:.95}
 html.pwa .lsn .glow{--ow:.52}
 html.pwa .lsn .rrate{color:#fff;--sf:#fff;--se:rgba(255,255,255,.2)}
 html.pwa .lsn .pl.dk svg,html.pwa .lsn .pt.dk svg,html.pwa .lsn .plr.dk svg{fill:var(--ink)}
-html.pwa .lsn .tiled.not i{background:linear-gradient(160deg,#6a6a72,#45454c)}
 html.pwa .lsn.pgx{transition:none;opacity:1}
 html.pwa .lsx{display:none}
 html.pwa .lsn .lss{padding-bottom:var(--pbh)}
@@ -2579,7 +2578,6 @@ html.pwa .sapp .scol .ear.pvon .earb,html.pwa .sapp .scol .ear.pvld .earb,html.p
 
 html.pwa .sapp>.tiledrow{margin:18px 0 0;gap:12px}
 html.pwa .sapp>.tiledrow .tiled{margin:0;font-size:14.5px}
-html.pwa .sapp>.tiledrow .tiled i{width:12px;height:12px}
 html.pwa .sapp>.tiledrow .skb{width:34px;height:34px;border-radius:10px}
 html.pwa .sapp>.tiledrow .skb svg{width:16px;height:16px}
 html.pwa .sapp>.tiledrow .later-btn{height:34px;min-height:0;padding:0 13px;gap:6px;font-size:13px}
@@ -3220,7 +3218,7 @@ T.push({x:x0,y:y0,w:x1-x0,h:y1-y0,m:inM((x0+x1)/2,(y0+y1)/2)})}
 return {cols:cols,rows:rows,t:T}}
 /* the sign-in mosaic: review artwork on ~360 tiles, 1.8 times the other tile grids (signing in and out turns these same tiles).
    Small tiles (phones) load 100px pictures, bigger ones 160px. */
-var AMZ={el:null,T:[],pool:[],timer:0,busy:false,W:0,H:0,rz:0,px:160},AMZN=360;
+var AMZ={el:null,T:[],pool:[],rec:{},timer:0,busy:false,W:0,H:0,rz:0,px:160},AMZN=360;
 function amzArt(u,px){px=px||160;return String(u).replace(/\/\d+x\d+bb\./,"/"+px+"x"+px+"bb.")}
 function amzUniq(list){var seen={},o=[];(list||[]).forEach(function(u){if(okArt(u)&&!seen[u]){seen[u]=1;o.push(u)}});return o}
 function amzShuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -3267,15 +3265,31 @@ im.onerror=function(){t.fl=false;t.next=""};im.src=amzArt(u,AMZ.px)}
 function amzStart(){clearInterval(AMZ.timer);AMZ.timer=0;if(!amzCalm())AMZ.timer=setInterval(amzTick,500)}
 function amzStop(){clearInterval(AMZ.timer);AMZ.timer=0}
 function amzRemove(){amzStop();if(AMZ.el&&AMZ.el.parentNode)AMZ.el.parentNode.removeChild(AMZ.el);AMZ.el=null;AMZ.T=[]}
-/* artwork from reviews on Mosaic; while there are only a few, other releases by the reviewed artists top it up (kept for a day) */
-function amzLoad(){var c=store.get("ln_amz2",null);if(c&&Array.isArray(c.a)&&c.a.length){var a=amzUniq(c.a);if(a.length)AMZ.pool=a;if(Date.now()-(+c.t||0)<864e5)return Promise.resolve()}
-var rows=REMOTE?sb.from("reviews").select("art,artist").not("art","is",null).order("created_at",{ascending:false}).limit(1000).then(function(r){return r.error?[]:(r.data||[])},function(){return []}):Promise.resolve(S.reviews.map(function(r){return {art:r.art,artist:r.artist}}));
-return rows.then(function(R){var arts=amzUniq(R.map(function(x){return x.art}));if(arts.length>=324)return arts;
-var cnt={};R.forEach(function(x){var n=String(x.artist||"").trim();if(n)cnt[n]=(cnt[n]||0)+1});
-var top=Object.keys(cnt).sort(function(x,y){return cnt[y]-cnt[x]}).slice(0,12);
-return Promise.all(top.map(function(n){return fetch("https://itunes.apple.com/search?media=music&entity=album&limit=25&term="+encodeURIComponent(n)).then(function(x){return x.ok?x.json():{results:[]}}).then(function(j){return (j.results||[]).filter(function(t){return String(t.artistName||"").toLowerCase()===n.toLowerCase()&&okArt(t.artworkUrl100)}).map(function(t){return t.artworkUrl100})}).catch(function(){return []})}))
-.then(function(more){return amzUniq(arts.concat([].concat.apply([],more))).slice(0,470)})})
-.then(function(all){if(all&&all.length){store.set("ln_amz2",{t:Date.now(),a:all});AMZ.pool=all}}).catch(function(){})}
+/* which record a cover belongs to. The same record in another edition (deluxe, remastered) has the same cover at another address, so
+   this is how two that look the same are told apart from two that don't */
+function recKey(t,who){var k=fold(t).replace(/\s*[([].*$/,"").replace(/\s+-\s+(?:single|ep)$/,"").replace(/\s+(?:(?:super )?deluxe(?: edition| version)?|(?:expanded|anniversary|remastered|special|collector'?s) (?:edition|version)|remaster(?:ed)?)$/,"");
+return plainName(who)+"|"+(plainName(k)||plainName(t))}
+/* artwork from reviews on Mosaic; while there are only a few, other records by the artists people have reviewed top it up: a handful from
+   each, all looked up together by Apple's own ids. Each record goes in once, whatever editions there are of it. Kept for a day, with
+   the record each one is (AMZ.rec) */
+function amzLoad(){var c=store.get("ln_amz3",null);if(c&&Array.isArray(c.a)&&c.a.length){AMZ.rec={};c.a.forEach(function(u,i){AMZ.rec[u]=(c.r||[])[i]||""});var a=amzUniq(c.a);if(a.length)AMZ.pool=a;if(Date.now()-(+c.t||0)<864e5)return Promise.resolve()}
+var rows=REMOTE?sb.from("reviews").select("art,artist,tid").not("art","is",null).order("created_at",{ascending:false}).limit(1000).then(function(r){return r.error?[]:(r.data||[])},function(){return []}):Promise.resolve(S.reviews.map(function(r){return {art:r.art,artist:r.artist,tid:r.tid}}));
+return rows.then(function(R){var pool=[],rec={},got={};
+function add(u,k){if(pool.length>=470||!okArt(u))return;u=amzArt(u);if(rec[u]!=null||(k&&got[k]))return;rec[u]=k||"";if(k)got[k]=1;pool.push(u)}
+var ids=R.map(function(x){return okId(x.tid)}).filter(function(x,i,l){return x&&l.indexOf(x)===i}).slice(0,150);
+return (ids.length?ituneRows("https://itunes.apple.com/lookup?id="+ids.join(",")).catch(function(){return []}):Promise.resolve([])).then(function(T){
+var by={},n={};T.forEach(function(t){if(t.trackId)by[t.trackId]=t;if(t.collectionId&&!by[t.collectionId])by[t.collectionId]=t});
+R.forEach(function(x){var t=by[x.tid];add(x.art,t&&t.collectionName?recKey(t.collectionName,t.collectionArtistName||t.artistName):"");if(t&&t.artistId)n[t.artistId]=(n[t.artistId]||0)+1});
+if(pool.length>=324)return;
+var top=Object.keys(n).sort(function(x,y){return n[y]-n[x]}).slice(0,75),q=[],i;for(i=0;i<top.length;i+=15)q.push(top.slice(i,i+15));
+return Promise.all(q.map(function(l){return ituneRows("https://itunes.apple.com/lookup?entity=album&limit=12&id="+l.join(",")).catch(function(){return []})})).then(function(more){
+/* everyone's first, then everyone's second and so on, so no one artist fills it */
+var nth={};[].concat.apply([],more).filter(function(t){return t.wrapperType==="collection"&&t.collectionName}).map(function(t){nth[t.artistId]=(nth[t.artistId]||0)+1;return {t:t,o:nth[t.artistId]}}).sort(function(x,y){return x.o-y.o}).forEach(function(x){add(x.t.artworkUrl100,recKey(x.t.collectionName,x.t.artistName))});
+if(pool.length>=240)return;
+/* (that came back thin: the most reviewed artists' records are searched for by name instead) */
+var cnt={};R.forEach(function(x){var w=String(x.artist||"").trim();if(w)cnt[w]=(cnt[w]||0)+1});
+return Promise.all(Object.keys(cnt).sort(function(x,y){return cnt[y]-cnt[x]}).slice(0,12).map(function(w){return ituneRows("https://itunes.apple.com/search?media=music&entity=album&limit=25&term="+encodeURIComponent(w)).then(function(l){l.forEach(function(t){if(String(t.artistName||"").toLowerCase()===w.toLowerCase())add(t.artworkUrl100,recKey(t.collectionName,t.artistName))})}).catch(function(){})}))})})
+.then(function(){if(!pool.length)return;store.set("ln_amz3",{t:Date.now(),a:pool,r:pool.map(function(u){return rec[u]})});AMZ.pool=pool;AMZ.rec=rec})}).catch(function(){})}
 /* the sign-in page: the mosaic sits behind the form */
 function amzBackground(){if(!AMZ.el)amzBuild("");if(AMZ.busy)return;AMZ.el.className="";amzFill();amzStart();amzLoad().then(amzFill)}
 window.addEventListener("resize",function(){if(!AMZ.el||AMZ.busy)return;clearTimeout(AMZ.rz);AMZ.rz=setTimeout(function(){if(!AMZ.el||AMZ.busy)return;var W=window.innerWidth,H=window.innerHeight;if(Math.abs(W-AMZ.W)<2&&Math.abs(H-AMZ.H)<2)return;amzBuild("");amzFill()},200)});
@@ -3524,11 +3538,11 @@ SWK.map(function(_,j){return ln(SWB+SWS/2+SWS*j,9,F,"swdv")}).join("")+
 var LOCS={},LOCT=0;
 function locSearch(q){var key=fold(q);if(LOCS[key]&&!LOCS[key].wait)return;LOCS[key]={busy:true,wait:true};clearTimeout(LOCT);
 LOCT=setTimeout(function(){if(fold((S.sq||"").trim())!==key){delete LOCS[key];return}LOCS[key]={busy:true};var qq=q.replace(/["\\]/g,"");
-fetch("https://musicbrainz.org/ws/2/artist/?query="+encodeURIComponent('area:"'+qq+'" OR beginarea:"'+qq+'"')+"&fmt=json&limit=100").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+mbGet("artist/?limit=100&query="+encodeURIComponent('area:"'+qq+'" OR beginarea:"'+qq+'"'),true).then(function(j){
 var cnt={},nm={};S.reviews.forEach(function(r){if(r.via)return;var k=fold(r.artist);cnt[k]=(cnt[k]||0)+1;nm[k]=nm[k]||r.artist});
 var seen={},list=(j.artists||[]).map(function(a){var ar=a.area&&a.area.name||"",ba=a["begin-area"]&&a["begin-area"].name||"",tg=(a.tags||[]).slice().sort(function(x,y){return (y.count||0)-(x.count||0)});
 return {name:String(a.name||""),place:fold(ba).indexOf(key)>-1?ba:fold(ar).indexOf(key)>-1?ar:"",tag:tg[0]&&tg[0].count>0?tg[0].name:"",pop:tg.reduce(function(t,x){return t+(+x.count||0)},0),n:cnt[fold(a.name)]||0}});
-var mem=store.get("ln_loc",{})||{};Object.keys(cnt).forEach(function(k){var l=mem[k];if(typeof l==="string"&&fold(l).indexOf(key)>-1)list.push({name:nm[k],place:l,tag:"",pop:1e6,n:cnt[k]})});
+var mem=locMem();Object.keys(cnt).forEach(function(k){var l=mem[k];if(typeof l==="string"&&fold(l).indexOf(key)>-1)list.push({name:nm[k],place:l,tag:"",pop:1e6,n:cnt[k]})});
 list=list.filter(function(a){var k=fold(a.name);if(!a.name||!a.place||seen[k])return false;seen[k]=1;return true}).sort(function(a,b){return b.n-a.n||b.pop-a.pop}).slice(0,30);
 LOCS[key]={list:list}},function(){LOCS[key]={err:true}}).then(function(){if(S.tab==="search"&&S.stab==="locations"&&fold((S.sq||"").trim())===key){resPaint()}})},450)}
 /* which way the pointer is from the compass's middle, unsquashed back onto the round face */
@@ -3652,7 +3666,7 @@ function filtered(){
 if(S.tab==="song"&&S.song)return songReviews(S.song).filter(inDist).sort(function(a,b){return b.id-a.id});
 var l=S.reviews.slice();
 if(S.tab==="profile"||S.tab==="user"){var pn=S.tab==="profile"?S.user:S.view;/* anonymous reviews never show on a profile, not even on their writer's own */l=l.filter(function(r){return r.user===pn&&!r.anon})}
-if(S.pq&&(S.tab==="profile"||S.tab==="user"))l=l.filter(pqMatch);
+if(S.pq&&(S.tab==="profile"||S.tab==="user"))l=pqFind(l);
 if(S.tab==="feed"&&S.scope==="fol"){var fl=(me()&&me().following)||[];l=l.filter(function(r){return fl.indexOf(r.user)>-1})}
 /* Unreviewed: only reviews of songs and albums you haven't logged yet */
 if(S.tab==="feed"&&S.scope==="unl"&&S.user)l=l.filter(function(r){return r.user!==S.user&&!logged(revSong(r))});
@@ -3741,7 +3755,7 @@ t.map(function(o,j){var x=o.x;if(o.v!==pv){rk=j+1;pv=o.v}return '<span class="td
 function footHTML(r,na){var g=plgHTML(r);return '<div class="rf'+(g?'':' np')+'">'+byLine(r,"f",na)+g+'</div>'}
 function listHTML(){
 var sd=S.tab==="sotd"&&S.sotdOK?standings(ukDay()):null,l=sd?sd.map(function(x){return x.r}):filtered();
-if(!l.length)return '<div class="empty">'+(S.pq&&(S.tab==="profile"||S.tab==="user")?"No reviews match “"+esc(S.pq)+"”.":sd?"No reviews yet. Be the first.":S.tab==="profile"?"You haven't felt anything yet. Tap + to feel your first song or album.":(S.tab==="user"?"No reviews from this person yet.":(S.q?"No reviews match that search.":(S.scope==="fol"?"Reviews from people you follow will show up here.":S.scope==="unl"&&S.user?"You’ve felt everything in here. Nice.":"No reviews yet. Add the first one."))))+'</div>';
+if(!l.length)return '<div class="empty">'+(S.pq&&(S.tab==="profile"||S.tab==="user")?(S.pqN?"Looking up where these artists are from…":"No reviews match “"+esc(S.pq)+"”."):sd?"No reviews yet. Be the first.":S.tab==="profile"?"You haven't felt anything yet. Tap + to feel your first song or album.":(S.tab==="user"?"No reviews from this person yet.":(S.q?"No reviews match that search.":(S.scope==="fol"?"Reviews from people you follow will show up here.":S.scope==="unl"&&S.user?"You’ve felt everything in here. Nice.":"No reviews yet. Add the first one."))))+'</div>';
 if(sd)return sd.map(sdRowHTML).join("");
 var n=listN(l);return cardsHTML(l.slice(0,n),false)+(l.length>n?'<i class="lmore" id="lmore" aria-hidden="true"></i>':'')}
 /* review cards, as the home page draws them */
@@ -3788,7 +3802,7 @@ return h}
 /* ---------- the feel of a press ----------
    Anything you can press gives under your finger as you touch it and springs back when you let go: small things more than big ones, so it
    always feels like the same few pixels. A touch that turns out to be the start of a scroll or a swipe leaves it alone */
-(function(){var P=null,SEL='button,[role="button"],a.btn,a.pl,a.bead,a.plr,.ri.click',NOT='.mt,.rate button,.tst>button,.lt,[aria-disabled="true"]';
+(function(){var P=null,SEL='button,[role="button"],a.btn,a.pl,a.bead,a.plr,.ri.click',NOT='.lscf.on,.mt,.rate button,.tst>button,.lt,[aria-disabled="true"]';
 if(!Element.prototype.animate||!(window.CSS&&CSS.supports&&CSS.supports("scale","1")))return;
 function give(b){return String(1-Math.min(.12,5/Math.max(42,b.offsetWidth,b.offsetHeight)))}
 function press(){if(!P||P.a)return;clearTimeout(P.t);P.a=P.el.animate([{scale:"1"},{scale:P.s}],{duration:90,easing:"cubic-bezier(.2,.7,.3,1)",fill:"forwards"})}
@@ -4253,16 +4267,46 @@ document.addEventListener("pointerdown",function(e){var p=e.target.closest&&e.ta
 document.addEventListener("pointermove",function(e){var p=e.target.closest&&e.target.closest(".lsrdp");if(!p||(e.pointerType!=="mouse"&&!e.buttons&&!(e.pressure>0)))return;lsRdAt(p,e)},{passive:true});
 document.addEventListener("pointerup",function(e){var p=e.target.closest&&e.target.closest(".lsrdp");if(!p||e.pointerType==="mouse")return;clearTimeout(p._t);p._t=setTimeout(function(){var g=p.closest(".lsrd");if(g)g.classList.remove("rdon")},1600)},true);
 document.addEventListener("pointerout",function(e){if(e.pointerType!=="mouse")return;var p=e.target.closest&&e.target.closest(".lsrdp");if(!p||(e.relatedTarget&&p.contains(e.relatedTarget)))return;var g=p.closest(".lsrd");if(g)g.classList.remove("rdon")},true);
-/* touching the graph doesn't pause the song (a tap anywhere else on the slide still does) */
+/* touching the graph doesn't turn the cover back (a tap anywhere else on it does) */
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".lsrdp"))e.stopPropagation()},true);
-/* where the artist is from (MusicBrainz: the town they started out in and their country), looked up once per artist and remembered */
-var LOCX={GB:"UK",US:"USA",AE:"UAE"};
+/* ---------- questions for MusicBrainz ----------
+   It answers one a second, so they're asked one after another (first: ahead of any that are waiting), and one it was too busy for is
+   asked again */
+var MBQ=[],MBT=0,MBON=false;
+function mbGet(p,first){return new Promise(function(ok,no){MBQ[first?"unshift":"push"]({p:p,ok:ok,no:no,n:0});mbNext()})}
+function mbNext(){if(MBON||!MBQ.length)return;MBON=true;setTimeout(function(){var j=MBQ.shift();MBT=Date.now();
+fetch("https://musicbrainz.org/ws/2/"+j.p+"&fmt=json").then(function(r){if(!r.ok)throw r.status;return r.json()}).then(j.ok,function(e){if(e!==400&&e!==404&&j.n++<2){MBT=Date.now()+1500;MBQ.unshift(j)}else j.no(e)})
+.then(function(){MBON=false;mbNext()})},Math.max(0,MBT+1100-Date.now()))}
+/* ---------- where artists are from (MusicBrainz: the town they started out in and their country) ----------
+   Each is asked about once, then remembered on this device ("" when nobody knows) */
+var LOCX={GB:"UK",US:"USA",AE:"UAE"},LOCM=null,LOCB={};
 function locName(c){if(!c)return "";if(LOCX[c])return LOCX[c];try{return new Intl.DisplayNames(["en"],{type:"region"}).of(c)}catch(e){return c}}
-function loadLoc(s,o){if(o.loc!=null||o.locBusy)return;var who=String(s.artist||"").split(/\s+(?:&|and|x|feat\.?|ft\.?|featuring|with)\s+|,\s*/i)[0].trim(),key=fold(who),mem=store.get("ln_loc",{})||{};
-if(!who){o.loc="";return}if(typeof mem[key]==="string"){o.loc=mem[key];return}o.locBusy=true;
-fetch("https://musicbrainz.org/ws/2/artist/?query="+encodeURIComponent('artist:"'+who.replace(/"/g,"")+'"')+"&fmt=json&limit=5").then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(j){
-var a=(j.artists||[]).filter(function(x){return +x.score>=90&&fold(x.name)===key})[0],city=a&&a["begin-area"]&&a["begin-area"].name,ctry=a?(a.country?locName(a.country):(a.area&&a.area.name)||""):"";
-o.loc=city&&ctry&&fold(city)!==fold(ctry)?city+", "+ctry:(city||ctry||"");mem[key]=o.loc;store.set("ln_loc",mem)}).catch(function(){o.loc=""}).then(function(){o.locBusy=false;paintInfo(infoKey(s))})}
+function locMem(){return LOCM||(LOCM=store.get("ln_loc",{})||{})}
+/* the names to ask about: the whole name (Earth, Wind & Fire), then the first of several (Prince, of Prince & The Revolution) */
+function locWho(a){var f=String(a||"").replace(/["\\]/g,"").trim(),p=f.split(/\s+(?:&|and|x|feat\.?|ft\.?|featuring|with)\s+|,\s*/i)[0].trim();return f?p&&fold(p)!==fold(f)?[f,p]:[f]:[]}
+/* where someone's from: "" if it isn't known, null if it hasn't been asked yet */
+function locOf(a){var m=locMem(),w=locWho(a),v;for(var i=0;i<w.length;i++){v=m[fold(w[i])];if(typeof v!=="string")return null;if(v)return v}return ""}
+function locPut(n,a){var city=a&&a["begin-area"]&&a["begin-area"].name,ctry=a?(a.country?locName(a.country):(a.area&&a.area.name)||""):"";
+locMem()[fold(n)]=city&&ctry&&fold(city)!==fold(ctry)?city+", "+ctry:(city||ctry||"");store.set("ln_loc",locMem())}
+/* asks about any of these artists not known yet, fifteen names at a time; one that a full answer had no room for is asked about on its own. more: called
+   each time some are in. It settles once they've all been tried */
+function locAsk(list,more,first){var ask=[],wait=[],i;
+list.forEach(function(a){if(locOf(a)!==null)return;locWho(a).forEach(function(n,i,ns){var k=fold(n);if(typeof locMem()[k]==="string")return;if(LOCB[k]){wait.push(LOCB[k]);return}
+if(!ask.some(function(x){return x.k===k}))ask.push({n:n,k:k,w:i<ns.length-1})})});
+for(i=0;i<ask.length;i+=15)wait.push(locSome(ask.slice(i,i+15),more,first));
+return Promise.all(wait.map(function(p){return p.then(function(){},function(){})}))}
+function locSome(l,more,first){var one=l.length===1,p=mbGet("artist/?limit="+(one?10:100)+"&query="+encodeURIComponent(l.map(function(x){return 'artist:"'+x.n+'"'}).join(" OR ")),first).then(function(j){
+var got=j.artists||[],by={},left=[];got.forEach(function(a){var k=fold(a.name);if(!by[k]&&(!one||+a.score>=90))by[k]=a});
+/* (fewer than it could have sent: that's everyone there is, so a name that isn't there isn't anywhere. Nor is the whole name of several
+   artists (w), which would have come before any of theirs) */
+l.forEach(function(x){if(by[x.k]||one||x.w||got.length<100)locPut(x.n,by[x.k]);else left.push(x)});if(more)more();
+return Promise.all(left.map(function(x){return locSome([x],more,first).then(function(){},function(){})}))});
+l.forEach(function(x){LOCB[x.k]=p});function off(){l.forEach(function(x){if(LOCB[x.k]===p)delete LOCB[x.k]})}p.then(off,off);return p}
+function loadLoc(s,o){if(o.loc!=null||o.locBusy)return;var l=locOf(s.artist);if(l!==null){o.loc=l;return}o.locBusy=true;
+locAsk([s.artist],null,true).then(function(){o.loc=locOf(s.artist)||"";o.locBusy=false;paintInfo(infoKey(s))})}
+/* the words a place can be found by: what it's called here, and what else people call it */
+var LOCA={uk:"united kingdom great britain",usa:"us united states of america",uae:"united arab emirates",netherlands:"holland",england:"uk united kingdom great britain",scotland:"uk united kingdom great britain",wales:"uk united kingdom great britain"};
+function locHay(p){if(!p)return "";var f=fold(p),c=f.split(", ").pop();return p+" "+(LOCA[c]||"")+(c!=="uk"||f===c?"":/^(glasgow|edinburgh|aberdeen|dundee|inverness|perth|stirling|paisley|east kilbride|motherwell|dunfermline)\b/.test(f)?" scotland":/^(cardiff|swansea|newport|merthyr|pontypridd|blackwood|wrexham|bangor)\b/.test(f)?" wales":/^(belfast|derry|londonderry|lisburn|omagh)\b/.test(f)?" northern ireland":" england")}
 function covBtn(r){var at=S.tab+"|"+(S.view||"");if(at!==FLIPAT){FLIP={};FLIPAT=at}
 var id=String(r.id),on=!!FLIP[id];
 return '<div class="cvf'+(on?' on':'')+'" data-rid="'+esc(id)+'" data-k="'+esc(infoKey(revSong(r)))+'"><div class="cvi">'+
@@ -4370,7 +4414,7 @@ return "Back to "+recName()}
 function recName(){return pwaOn()?"Home":"Recommended"}
 /* under a song's cover: Felt or Not felt (under the average: the + logs it, the pencil edits your review) */
 function songBadge(s,rs){if(!S.user)return "";var m=(rs||[]).filter(function(r){return r.user===S.user&&!r.via})[0],what=s.type==="Album"?"album":"song";
-var b=m?'<p class="tiled" title="You’ve felt this ('+rnum(m.rating).toFixed(1)+')"><i aria-hidden="true"></i>Felt</p>':'<p class="tiled not" title="You haven’t felt this yet"><i aria-hidden="true"></i>Not felt</p>';
+var b=m?'<p class="tiled" title="You’ve felt this ('+rnum(m.rating).toFixed(1)+')">Felt</p>':'<p class="tiled not" title="You haven’t felt this yet">Not felt</p>';
 return '<div class="tiledrow">'+b+'</div>'}
 /* the Tile button: tiles the song into this month's mosaic, or takes it out again. Beside the ear, or (big: once you've logged it)
    beside the pencil under the average, the same size: an outlined square, or once tiled the purple square with the tiles cut out */
@@ -4784,7 +4828,7 @@ function renderSel(){var el=$("#sel",d);
 $("#rf",d).classList.toggle("split",!!chosen);trkSync();logBg(el,chosen);
 var dx=chosen?dupSong(chosen,r&&r.id):null;if(dx){dupNote(dx);dupOn=true}else if(dupOn){err("");dupOn=false}
 if(chosen){var told=!!(r||dx);el.innerHTML='<div class="pickbig tpk"><div class="aglw">'+artGlow(chosen)+'<div class="cvf tpf" id="tpf" data-k="'+esc(infoKey(chosen))+'"><div class="cvi"><button type="button" class="covbtn" aria-expanded="false" aria-label="Turn over for details about “'+esc(chosen.title)+'”" title="Turn over for details">'+cover(chosen)+'</button><button type="button" class="cvbk" tabindex="-1" aria-hidden="true"></button></div></div></div>'+
-(told?'<p class="tiled"><i aria-hidden="true"></i>Felt</p>':'<p class="tiled not" title="You haven’t felt this yet"><i aria-hidden="true"></i>Not felt</p>')+'<b>'+esc(chosen.title)+'</b><div class="meta">'+esc(chosen.artist)+'</div></div>';paintSoft();tileFlip($("#tpf",d),chosen,!told);
+(told?'<p class="tiled">Felt</p>':'<p class="tiled not" title="You haven’t felt this yet">Not felt</p>')+'<b>'+esc(chosen.title)+'</b><div class="meta">'+esc(chosen.artist)+'</div></div>';paintSoft();tileFlip($("#tpf",d),chosen,!told);
 clipRender();return}clipRender();
 if(manual){el.innerHTML='<div class="two"><div><label for="ti">Title</label><input id="ti" maxlength="80" value="'+esc(mv.title)+'"></div><div><label for="ar">Artist</label><input id="ar" maxlength="80" value="'+esc(mv.artist)+'"></div></div><label for="ty">Type</label><select id="ty"><option>Song</option><option>Album</option></select><button type="button" class="linkbtn" id="bk">Search for music instead</button>';
 $("#ty",d).value=mv.type;
@@ -5152,10 +5196,10 @@ if(!s)h+='<div class="sdhd"><h2>Song of the Day</h2><span class="meta">'+esc(day
 else{var hu=hue(s.title+s.artist),cta=ent?'<button type="button" class="btn ink" data-edit="'+esc(ent.r.id)+'">Edit your entry</button>':mine?'<button type="button" class="btn ink" id="sdenter">Enter your review</button><button type="button" class="btn ghost" data-edit="'+esc(mine.id)+'">Edit it first</button>':'<button type="button" class="btn ink" id="sdrev">Feel it</button>';
 /* the glow fills the whole screen behind everything (fixed, so scrolling doesn't redraw it) */
 h+='<div class="sdbg" aria-hidden="true"><i style="background:linear-gradient(160deg,hsl('+hu+',70%,34%),hsl('+((hu+60)%360)+',74%,24%))"></i>'+(s.art?'<canvas class="soft" width="96" height="96" data-soft="'+esc(bigArt(s.art))+'" data-blur="3.4"></canvas>':'')+'</div>'+
-'<div class="sdhero"><p class="sdk">Song of the Day · '+esc(dayNum(today))+'</p>'+
+'<div class="sdhero'+(S.sdIntroOn===true?' sdpre':'')+'"><p class="sdk">Song of the Day · '+esc(dayNum(today))+'</p>'+
 '<div class="sdaw'+(S.sdIntroOn?' sdpre':'')+'"><button type="button" class="sdart'+(S.sdIntroOn?' sdhide':'')+'" data-sdsong="1" aria-label="About “'+esc(s.title)+'”">'+heroCover(s)+'</button>'+earHTML(sdPv(s,today),sdPlats(),1)+'</div>'+
 '<h2 class="sdt"><a class="tlink" href="#" data-sdsong="1">'+esc(s.title)+'</a></h2><p class="sdby">'+esc(s.artist)+'</p>'+
-'<div class="sbtns">'+cta+'</div>'+
+'<div class="sbtns">'+cta+'</div><p class="sdrel" id="sdrel">'+esc(relText(relOf(s)))+'</p>'+
 '<p class="meta sdst"><span id="sdstat">'+esc(sdStat(today,s,st))+'</span> How does this make you feel? The most-liked review by midnight wins. Closes in <span id="sdleft">'+leftText()+'</span>.</p>'+
 '<button type="button" class="sdcue" id="sdcue" aria-label="Scroll to popular reviews">'+CAR+'</button></div>'+
 '<h3 class="sdh" id="sdpop">Popular reviews'+(st.length?' <span class="meta">'+st.length+'</span>':'')+'</h3><div class="sdrows" id="list">'+listHTML()+'</div>'}
@@ -5164,6 +5208,49 @@ if(ys){var yst=standings(yd),w=yst[0]&&yst[0].likes?yst[0]:null;
 h+='<h3 class="sdh">Yesterday</h3><div class="sdy">'+rimg({title:ys.title,artist:ys.artist,thumb:ys.art})+'<div><b>'+esc(ys.title)+'</b> <span class="meta">'+esc(ys.artist)+'</span><p>'+(w?'<span class="sdw">'+CROWN+'</span>'+uname(w.user)+' won'+(w.r.text?' with <span class="sdwq">“'+esc(w.r.text)+'”</span>':'')+' <span class="meta">'+pl(w.likes,"like")+'</span>':yst.length?'Nobody got a like, so nobody won.':'Nobody entered.')+'</p></div></div>'}
 if(S.sotd.admin)h+=sdAdminHTML(today);
 return h+'</section>'}
+/* ---------- where and when a song first came out, for the Song of the Day ----------
+   MusicBrainz knows the countries and days it was released in, and Apple usually has the day; the earliest is the one that counts, so a
+   remaster or a greatest hits doesn't. Without a country, it says where the artist's from instead. Remembered for the last dozen songs */
+var RELP={},RELX={XE:"Europe",SU:"Soviet Union",YU:"Yugoslavia",XC:"Czechoslovakia",XG:"East Germany",CS:"Serbia and Montenegro"},
+MONL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+/* a song's name without the parts that only say which copy it is: (feat. …), (2018 Remaster), (Single Version). A remix, a dub or a live
+   take keeps its name, since that's a song of its own */
+function bareTitle(t){t=String(t||"");var b=t.replace(/\s*[([](?:(?:feat|ft|featuring|with)\b|bonus|single version|album version|original (?:mix|version)|mono|stereo|explicit|deluxe|[^()[\]]*\bremaster(?:ed)?\b)[^()[\]]*[)\]]/gi,"").replace(/\s+[-–—]\s+(?:(?:[^-–—]*\s)?remaster(?:ed)?\b.*|single version|album version|mono|stereo)$/i,"").trim();return b||t}
+function relAsk(s){var w=locWho(s.artist),q='recording:"'+bareTitle(s.title).replace(/["\\]/g,"")+'" AND artist:"'+w[w.length-1]+'"',go=function(x){return mbGet("recording/?limit=100&query="+encodeURIComponent(q+x),true)};
+if(!w.length)return Promise.resolve(null);
+return go(" AND status:official"+(relLive(s)?"":" AND NOT secondarytype:live")).catch(function(e){if(e===400)return go("");throw e}).then(function(j){return relPick(j,s)})}
+function relLive(s){return /\blive\b/i.test(s.title+" "+(s.album||""))}
+/* the first release in MusicBrainz's answer: {d: when (as much of the date as it has), c: the country ("XW" is everywhere), n: its name} */
+function relPick(j,s){var T=plainName(bareTitle(s.title)),W=locWho(s.artist).map(plainName),live=relLive(s),E=[];
+(j&&j.recordings||[]).forEach(function(r){if(plainName(bareTitle(r.title))!==T||!(r["artist-credit"]||[]).some(function(c){return W.indexOf(plainName(c.name))>-1||(c.artist&&W.indexOf(plainName(c.artist.name))>-1)}))return;
+(r.releases||[]).forEach(function(v){if((v.status&&v.status!=="Official")||(!live&&((v["release-group"]||{})["secondary-types"]||[]).indexOf("Live")>-1))return;
+(v["release-events"]&&v["release-events"].length?v["release-events"]:[{}]).forEach(function(e){var a=e.area||{},d=String(e.date||v.date||"");if(/^\d{4}(-\d\d){0,2}$/.test(d))E.push({d:d,c:(a["iso-3166-1-codes"]||[])[0]||v.country||"",n:a.name||""})})})});
+if(!E.length)return null;
+/* the earliest year, and within it the earliest of the dates that say most */
+var y=E.map(function(e){return e.d.slice(0,4)}).sort()[0],d=E.filter(function(e){return e.d.slice(0,4)===y}).sort(function(a,b){return b.d.length-a.d.length||(a.d<b.d?-1:1)})[0].d,
+C=E.filter(function(e,i,l){return e.d===d&&e.c&&!l.slice(0,i).some(function(x){return x.d===d&&x.c===e.c})}),home=fold((locOf(s.artist)||"").split(", ").pop());
+if(!C.length)return {d:d,c:"",n:""};
+/* out in several places that day: everywhere, or their own country if it's one of them, or else the biggest */
+var c=C.length>7||C.some(function(e){return e.c==="XW"})?{c:"XW",n:""}:C.filter(function(e){return home&&fold(locName(e.c))===home})[0]||C.filter(function(e){return e.c==="US"})[0]||C.filter(function(e){return e.c==="GB"})[0]||C[0];
+return {d:d,c:c.c,n:c.n}}
+function relMix(m,i,from){var it=i?(/-01-01$/.test(i.rel||"")?i.rel.slice(0,4):i.rel||i.year)||"":"";
+/* (Apple knows of a much earlier one: MusicBrainz hasn't got the first) */
+if(m&&it&&+it.slice(0,4)<+m.d.slice(0,4)-1)m=null;
+return m?{d:it.indexOf(m.d)===0?it:m.d,c:m.c,n:m.n,f:from}:{d:it,c:"",n:"",f:from}}
+function relOf(s){return (store.get("ln_rel",{})||{})[infoKey(s)]||null}
+function relLoad(s){var k=infoKey(s),had=relOf(s),no=function(){return undefined};if(had)return Promise.resolve(had);if(RELP[k])return RELP[k];
+return RELP[k]=Promise.all([locAsk([s.artist],null,true).then(function(){return relAsk(s)}).catch(no),itunesInfo(s).catch(no)]).then(function(x){var o=relMix(x[0],x[1],locOf(s.artist)||"");
+/* (kept once MusicBrainz has answered; if it couldn't be reached, it's asked again in a while) */
+if(x[0]===undefined){setTimeout(function(){delete RELP[k]},60000);return o}
+var m=store.get("ln_rel",{})||{};Object.keys(m).sort(function(a,b){return (m[b].t||0)-(m[a].t||0)}).slice(11).forEach(function(q){delete m[q]});o.t=Date.now();m[k]=o;store.set("ln_rel",m);return o})}
+/* "Released in the UK on 11 July 1969" */
+function relText(o){if(!o)return "";var p=/^(\d{4})(?:-(\d\d))?(?:-(\d\d))?$/.exec(o.d||""),d=!p?"":p[3]?" on "+ +p[3]+" "+MONL[p[2]-1]+" "+p[1]:p[2]?" in "+MONL[p[2]-1]+" "+p[1]:" in "+p[1],
+c=o.c&&o.c!=="XW"?RELX[o.c]||(/^X/.test(o.c)?"":locName(o.c))||o.n:"";
+if(c)return "Released in "+(/^(UK|USA|UAE|Netherlands|Philippines|Bahamas|Maldives|Gambia|Soviet Union|Czech Republic|Dominican Republic|.* Islands)$/.test(c)?"the ":"")+c+d;
+if(o.c==="XW")return "Released worldwide"+d;
+return o.f?"From "+o.f+(d?", released"+d:""):d?"Released"+d:""}
+/* the line under the button fills in once that's known */
+function sdRel(s){relLoad(s).then(function(o){var e=$("#sdrel"),t=relText(o);if(!e||e.textContent===t)return;e.textContent=t;if(t&&e.animate&&!amzCalm()&&!S.sdIntroOn)e.animate([{opacity:0},{opacity:1}],{duration:450,easing:"ease"})})}
 /* ---------- a wall of covers that turn over ----------
    Drawn on one canvas rather than built from hundreds of stacked layers, which is what keeps it smooth on a phone. Each cover is cut
    once, at the tile's own size with its corners rounded, onto a sheet they're all drawn from, so a turn costs next to nothing and never
@@ -5171,18 +5258,18 @@ return h+'</section>'}
    goes (ax) and the cover it turns to (to). Once out is set they fade away, each fd ms after it */
 function bezEase(a,b,c,d){var A=1-3*c+3*a,B=3*c-6*a,C=3*a,E=1-3*d+3*b,F=3*d-6*b,G=3*b;return function(x){if(x<=0)return 0;if(x>=1)return 1;var t=x,i,k;
 for(i=0;i<8;i++){k=(3*A*t+2*B)*t+C;if(Math.abs(k)<1e-5)break;t-=(((A*t+B)*t+C)*t-x)/k}return ((E*t+F)*t+G)*t}}
-var WTURN=750,WFADE=550;
-function tileWall(W,H,n){var G=mGrid(W,H,n),D=Math.min(window.devicePixelRatio||1,2.5),cv=document.createElement("canvas"),g=cv.getContext("2d"),
-cw=0,ch=0,T=G.t.map(function(q){cw=Math.max(cw,q.w);ch=Math.max(ch,q.h);return {q:q,f:-1,t:[],fd:0}}),MAX=100,SC=10,
-sh=document.createElement("canvas"),sg=sh.getContext("2d"),fw=Math.round((cw-2)*D),fh=Math.round((ch-2)*D),F={},nf=0,ok=0,raf=0,
+var WTURN=750,WFADE=900;
+function tileWall(W,H,G,max,px){var D=Math.min(window.devicePixelRatio||1,2.5),cv=document.createElement("canvas"),g=cv.getContext("2d"),
+cw=0,ch=0,T=G.t.map(function(q){cw=Math.max(cw,q.w);ch=Math.max(ch,q.h);return {q:q,f:-1,t:[],fd:0}}),SC=Math.ceil(Math.sqrt(max)),
+sh=document.createElement("canvas"),sg=sh.getContext("2d"),Z=Math.min(1,px/(Math.max(cw,ch)*D)),fw=Math.round((cw-2)*D*Z),fh=Math.round((ch-2)*D*Z),F={},nf=0,ok=0,raf=0,
 swing=bezEase(.4,0,.2,1),fade=bezEase(.25,.1,.25,1),w={G:G,T:T,cv:cv,out:0};
 cv.width=Math.round(W*D);cv.height=Math.round(H*D);cv.style.width=W+"px";cv.style.height=H+"px";
-sh.width=SC*(fw+4);sh.height=Math.ceil(MAX/SC)*(fh+4);
-function cut(i,f){var x=(i%SC)*(fw+4)+2,y=Math.floor(i/SC)*(fh+4)+2;sg.save();rrect(sg,x,y,fw,fh,3*D);sg.clip();f(x,y);sg.restore()}
+sh.width=SC*(fw+4);sh.height=Math.ceil(max/SC)*(fh+4);
+function cut(i,f){var x=(i%SC)*(fw+4)+2,y=Math.floor(i/SC)*(fh+4)+2;sg.save();rrect(sg,x,y,fw,fh,3*D*Z);sg.clip();f(x,y);sg.restore()}
 /* a cover's place on the sheet: a plain dark tile if its picture isn't here yet (the intro waits for them, so it hardly ever shows) */
-w.face=function(u){if(F[u]!=null)return F[u];var ks=Object.keys(F);if(nf>=MAX)return F[ks[Math.floor(Math.random()*ks.length)]];var i=F[u]=nf++,im=new Image();
+w.face=function(u){if(F[u]!=null)return F[u];if(nf>=max)return -1;var i=F[u]=nf++,im=new Image();
 cut(i,function(x,y){sg.fillStyle="#1b1a20";sg.fillRect(x,y,fw,fh)});
-im.decoding="async";im.onload=function(){ok++;cut(i,function(x,y){sg.imageSmoothingEnabled=true;sg.imageSmoothingQuality="high";sg.drawImage(im,x,y,fw,fh)})};im.onerror=function(){ok++};im.src=amzArt(u);return i};
+im.decoding="async";im.onload=function(){ok++;cut(i,function(x,y){sg.imageSmoothingEnabled=true;sg.imageSmoothingQuality="high";sg.drawImage(im,x,y,fw,fh)})};im.onerror=function(){ok++};im.src=amzArt(u,px);return i};
 w.ready=function(){return nf?ok/nf:0};
 function paint(now){g.clearRect(0,0,cv.width,cv.height);T.forEach(function(o){var q=o.q,t,i,a,x=(q.w-2)*D,y=(q.h-2)*D,z=w.out?1-fade((now-w.out-o.fd)/WFADE):1;
 while((t=o.t[0])&&now>=t.at+WTURN){o.f=t.to;o.t.shift()}i=o.f;if(o.gone||i<0||z<=0)return;
@@ -5194,10 +5281,11 @@ return w}
 /* ---------- Song of the Day intro ----------
    Plays when someone opens the tab while there's a song: always for a new day's song, otherwise not again within 10 minutes of the
    last time it played for them on this device (and always the first time after they sign in) (so hopping back and forth doesn't replay
-   it): a wall of ~200 covers like the sign-in page, some flipping at random; they stop, one more turns over to today's song, and that
-   tile grows into the centre as the rest dissolve into the song's glow, landing exactly where the page's cover sits. It plays through
-   (about six seconds). Skipped for reduced motion. */
-var SDGAP=10*60*1000;
+   it): a wall of up to ~200 covers like the sign-in page, every one different, some flipping at random to ones that haven't been up yet;
+   they stop, one more turns over to today's song, and that tile grows slowly into the centre as the rest dissolve into the song's glow,
+   landing exactly where the page's cover sits, with the song's name and the rest coming up under it as it settles. It plays through
+   (about seven and a half seconds). Skipped for reduced motion. */
+var SDGAP=10*60*1000,SDZOOM=2400,SDFLIPS=43;
 function sdSeen(){var o=store.get("ln_sdi",null),v=o&&o["u:"+S.user];if(!v||typeof v!=="object")return false;var d=Date.now()-(+v.t||0);return v.d===ukDay()&&d>=0&&d<SDGAP}
 /* whether opening it now would play the intro */
 function sdDue(){var s=S.sotd.days&&S.sotd.days[ukDay()];return s&&s.art&&S.user&&!sdSeen()&&!amzCalm()&&!document.getElementById("sdi")?s:null}
@@ -5207,45 +5295,53 @@ if(s.art&&!amzCalm()){sdIntro(s,false);return}sdMark();var ew=document.querySele
 function sdMark(){var o=store.get("ln_sdi",{})||{};o["u:"+S.user]={t:Date.now(),d:ukDay()};store.set("ln_sdi",o)}
 /* opening the tab: if the page was loaded on an earlier day, get today's song first (then the intro) */
 function sdOpen(){if(REMOTE&&S.loadedAt&&ukDay(S.loadedAt)!==ukDay()){api.refresh().then(function(){if(S.tab==="sotd"){appView();maybeSdIntro()}}).catch(function(){});return}maybeSdIntro()}
-/* which covers it'll have, fetched while nothing else is going on (a moment after the page opens); then the wall, with them and today's
-   cover on it, is got ready while you're choosing between the song and the word. So it starts the moment you tap */
+/* which covers it'll have: every one different, and none of them today's in any edition, so nothing comes up twice. There are as many tiles as
+   that leaves covers for (up to about 200), with enough kept back that each turn brings a new one. They're fetched while nothing else is
+   going on (a moment after the page opens); then the wall, with them and today's cover on it, is got ready while you're choosing between the
+   song and the word. So it starts the moment you tap */
 var SDW=null,SDC=null;
-function sdPick(s){var k=s.art+"|"+S.reviews.length;if(SDC&&SDC.k===k)return SDC.a;var key=amzArt(s.art);
-SDC={k:k,a:amzShuffle(amzUniq((AMZ.pool||[]).concat(S.reviews.map(function(r){return r.art}))).filter(function(u){return amzArt(u)!==key})).slice(0,96)};return SDC.a}
-function sdAhead(){var s=sdDue();if(!s||SDW)return;sdPick(s).concat(null).forEach(function(u){var i=new Image();i.decoding="async";i.src=u?amzArt(u):bigArt(s.art)})}
-function sdWarm(s){var W=window.innerWidth,H=window.innerHeight,k=[W,H,s.art,S.reviews.length].join();if(SDW&&SDW.k===k)return SDW;if(SDW)SDW.w.stop();
-var pool=sdPick(s),w=tileWall(W,H,200),big=new Image();
-amzSpread(w.G,pool).forEach(function(u,i){var o=w.T[i];o.art=u;if(u)o.f=w.face(u)});
-big.src=bigArt(s.art);if(big.decode)big.decode().catch(function(){});prevFor(sdSong(s),null);
-return SDW={k:k,w:w,W:W,H:H,pool:pool,big:big,hero:w.face(s.art)}}
+function sdPick(s){var W=window.innerWidth,H=window.innerHeight,k=[W,H,s.art,AMZ.pool.length,AMZ.pool.length<60?S.reviews.length:0].join();if(SDC&&SDC.k===k)return SDC;
+var key=amzArt(s.art),own=s.album?recKey(s.album,s.artist):"",all=AMZ.pool.length<60?amzUniq(AMZ.pool.concat(S.reviews.map(function(r){return r.art})).map(function(u){return amzArt(u)})):AMZ.pool,
+l=amzShuffle(all.filter(function(u){return amzArt(u)!==key&&!(own&&AMZ.rec[u]===own)})),f=Math.min(SDFLIPS,Math.floor(l.length/4)),n=200,G=mGrid(W,H,n);
+while(G.t.length+f>l.length&&n>20){n=Math.floor(n*.94);G=mGrid(W,H,n)}
+return SDC={k:k,W:W,H:H,G:G,px:W/G.cols*Math.min(window.devicePixelRatio||1,2.5)<=100?100:160,a:l.slice(0,G.t.length),b:l.slice(G.t.length,G.t.length+f)}}
+function sdAhead(){var s=sdDue();if(!s||SDW)return;relLoad(s);amzLoad().then(function(){if(SDW)return;var P=sdPick(s);P.a.concat(P.b,null).forEach(function(u){var i=new Image();i.decoding="async";i.src=u?amzArt(u,P.px):bigArt(s.art)})})}
+function sdWarm(s){var P=sdPick(s);if(SDW&&SDW.k===P.k)return SDW;if(SDW)SDW.w.stop();
+var w=tileWall(P.W,P.H,P.G,P.a.length+P.b.length+1,P.px),big=new Image(),hero=w.face(s.art);
+w.T.forEach(function(o,i){if(P.a[i])o.f=w.face(P.a[i])});P.b.forEach(w.face);
+big.src=bigArt(s.art);if(big.decode)big.decode().catch(function(){});prevFor(sdSong(s),null);relLoad(s);
+return SDW={k:P.k,w:w,W:P.W,H:P.H,more:P.b,big:big,hero:hero}}
 /* tapped: you came from the yin and yang, which stays put until the covers hide it, so the song never flashes up first. Otherwise its
    page is already open, and they're over it at once */
 function sdIntro(s,tapped){sdMark();S.sdIntroOn=true;var K=sdWarm(s),w=K.w,T=w.T,W=K.W,H=K.H,done=false,tm=[],best=null,el=document.createElement("div");SDW=null;
 function later(f,ms){tm.push(setTimeout(f,ms))}
-function veil(on){var c=$(".sotd .sdart"),a=$(".sotd .sdaw");if(c)c.classList.toggle("sdhide",on);if(a)a.classList.toggle("sdpre",on)}
+function veil(on){var c=$(".sotd .sdart"),a=$(".sotd .sdaw");if(c)c.classList.toggle("sdhide",on);if(a)a.classList.toggle("sdpre",on);words(!on)}
+/* the song's name, the button and the rest: they come up as its cover settles */
+function words(on){if(on&&S.sdIntroOn)S.sdIntroOn="in";var h=$(".sotd .sdhero");if(h)h.classList.toggle("sdpre",!on)}
 el.id="sdi";el.setAttribute("aria-hidden","true");el.innerHTML='<div class="sdib"></div>';el.appendChild(w.cv);if(!tapped)el.className="now in";document.body.appendChild(el);w.run();if(!tapped)open();
 /* (you tapped before its covers were here: it waits for them, but not for long) */
-var t0=Date.now();(function go(){if(done)return;if(w.ready()<.92&&Date.now()-t0<1000)return later(go,40);if(!tapped)return flips();
+var t0=Date.now();(function go(){if(done)return;if(w.ready()<.92&&Date.now()-t0<1500)return later(go,40);if(!tapped)return flips();
 void el.offsetWidth;el.classList.add("in");later(function(){S.tab="sotd";S.q="";S.stack=[];S.shut=false;appView();open();flips()},270)})();
 /* the page is in place behind the wall: its song starts, fading in under the flipping covers, so you hear it before you see what it is
    (it's the page's own ear playing, so leaving stops it as usual) */
 function open(){try{winTo(0,0)}catch(e){}veil(true);var id="sotd:"+ukDay(),ew=document.querySelector('.sotd .ear[data-pv="'+id+'"]');if(!ew)return;pvPlay(ew);var au=PV.au;
 if(au&&String(PV.id)===id){au.volume=0;var vf=setInterval(function(){if(String(PV.id)!==id){clearInterval(vf);return}if(PV.load)return;au.volume=Math.min(1,au.volume+.05);if(au.volume>=1)clearInterval(vf)},60)}}
-/* about 11 tiles mid-turn at any moment (each turn takes 0.75s), for 2.8 seconds; then a beat while the last ones settle, and the reveal */
-function flips(){var now=performance.now(),k,o,u;for(k=65;k<=2800;k+=65){o=T[Math.floor(Math.random()*T.length)];if(o.till>k||K.pool.length<2)continue;
-u=amzPick(T,o,K.pool,w.G.cols);if(!u||u===o.art)continue;o.art=u;o.till=k+800;o.t.push({at:now+k,ax:Math.random()<.5?"X":"Y",to:w.face(u)})}later(reveal,3600)}
+/* about 11 tiles mid-turn at any moment (each turn takes 0.75s), for 2.8 seconds, each to a cover that hasn't been up yet; then a beat
+   while the last ones settle, and the reveal */
+function flips(){var now=performance.now(),n=K.more.length,b=Math.max(65,2735/Math.max(1,n));K.more.forEach(function(u,i){var k=65+i*b,l=T.filter(function(o){return !(o.till>k)}),o=l[Math.floor(Math.random()*l.length)];if(!o||k>2800)return;
+o.till=k+800;o.t.push({at:now+k,ax:Math.random()<.5?"X":"Y",to:w.face(u)})});later(reveal,3600)}
 /* one more tile, near the middle, turns over to today's song */
 function reveal(){if(done)return;var bd=1e18;T.forEach(function(o){var q=o.q,dx=q.x+q.w/2-W/2,dy=q.y+q.h/2-H/2,d=dx*dx+dy*dy+Math.random()*q.w*q.w*8;if(d<bd){bd=d;best=o}});
 function turn(){if(done||best.hero)return;best.hero=true;best.t=[{at:performance.now(),ax:"Y",to:K.hero}];later(grow,1000)}
 if(K.big.complete&&K.big.naturalWidth)turn();else{K.big.onload=turn;K.big.onerror=finish;later(turn,2000)}}
-/* it grows to where the page's cover is, while the rest fade out from it and the glow shows through */
+/* it grows slowly to where the page's cover is, while the rest fade out from it and the glow shows through */
 function grow(){if(done)return;var tg=document.querySelector(".sotd .sdart .cover")||document.querySelector(".sotd .sdart"),r=tg?tg.getBoundingClientRect():null,q=best.q,hx=q.x+q.w/2,hy=q.y+q.h/2,f=document.createElement("div");
 if(!r||!r.width){var z=Math.min(W*.66,H*.46,400);r={left:(W-z)/2,top:(H-z)/2,width:z,height:z}}
 f.className="sdfly";f.style.cssText="left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px";f.innerHTML="<i></i>";K.big.alt="";f.appendChild(K.big);el.appendChild(f);
-f.animate([{transform:"translate3d("+(hx-r.left-r.width/2)+"px,"+(hy-r.top-r.height/2)+"px,0) scale("+(q.w-2)/r.width+","+(q.h-2)/r.height+")"},{transform:"translate3d(0,0,0) scale(1,1)"}],{duration:1000,easing:"cubic-bezier(.65,0,.35,1)",fill:"both"});
-f.firstChild.animate([{opacity:0},{opacity:1}],{duration:1000,easing:"ease",fill:"both"});
-T.forEach(function(o){var x=o.q.x+o.q.w/2-hx,y=o.q.y+o.q.h/2-hy;o.fd=Math.min(650,Math.sqrt(x*x+y*y)*.55)});
-best.gone=true;w.out=performance.now();el.classList.add("out");later(finish,1200)}
+f.animate([{transform:"translate3d("+(hx-r.left-r.width/2)+"px,"+(hy-r.top-r.height/2)+"px,0) scale("+(q.w-2)/r.width+","+(q.h-2)/r.height+")"},{transform:"translate3d(0,0,0) scale(1,1)"}],{duration:SDZOOM,easing:"cubic-bezier(.6,0,.2,1)",fill:"both"});
+f.firstChild.animate([{opacity:0},{opacity:1}],{duration:SDZOOM,easing:"ease",fill:"both"});
+T.forEach(function(o){var x=o.q.x+o.q.w/2-hx,y=o.q.y+o.q.h/2-hy;o.fd=Math.min(1200,Math.sqrt(x*x+y*y)*1.2)});
+best.gone=true;w.out=performance.now();el.classList.add("out");later(function(){words(true)},SDZOOM-850);later(finish,SDZOOM+150)}
 function finish(){if(done)return;done=true;tm.forEach(clearTimeout);S.sdIntroOn=false;if(tapped&&S.tab==="today"){S.tab="sotd";appView()}veil(false);
 /* the page's own cover is under this one by now, in exactly the same place (its shadow too, so this one's goes first) */
 var fl=el.querySelector(".sdfly>i");if(fl)fl.style.display="none";
@@ -5253,7 +5349,7 @@ requestAnimationFrame(function(){requestAnimationFrame(function(){w.stop();if(el
 document.removeEventListener("keydown",onKey,true);window.removeEventListener("resize",finish);document.removeEventListener("visibilitychange",hid)}
 function hid(){if(document.hidden)finish()}
 /* whatever happens, it never holds you up for longer than this */
-later(finish,10000);
+later(finish,14000);
 /* it plays through: clicks, taps and keys do nothing until it has finished (so nothing underneath gets pressed either) */
 function onKey(e){var k=e.key;if(k==="Escape"||k==="Enter"||k===" "||k==="Tab"||/^(Arrow|Page|Home|End)/.test(k)){e.preventDefault();e.stopPropagation()}}
 el.addEventListener("click",function(e){e.preventDefault();e.stopPropagation()});
@@ -5340,7 +5436,7 @@ function wireExtras(){wireSongGenre();wireSongHero();wireVapids();var pq=$("#pq"
 /* like the search at the top: resting the pointer on it opens it, ready to type; moving away closes it unless there's a search in it */
 if(pq&&pbx){pbx.onmouseenter=function(){var ae=document.activeElement;if(ae!==pq&&!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))try{pq.focus({preventScroll:true});var n=pq.value.length;pq.setSelectionRange(n,n)}catch(e){}};
 pbx.onmouseleave=function(){var ae=document.activeElement;if(ae&&pbx.contains(ae))ae.blur()};
-$("#psb").onclick=function(){pq.focus()};
+$("#psb").onclick=function(){pq.focus()};pq.onfocus=function(){pqPlaces(true)};if(document.activeElement!==pq)pqPlaces();
 pq.oninput=function(){S.pq=pq.value;pbx.parentNode.classList.toggle("on",!!S.pq);refreshList();var n=$("#psn");if(n)n.textContent=pqCount()};
 pq.onkeydown=function(e){if(e.key==="Escape"){e.preventDefault();pqClose()}};$("#psx").onclick=pqClose}
 document.querySelectorAll("[data-listen]").forEach(function(b){b.onclick=function(){openListen()}});
@@ -5395,14 +5491,29 @@ LW.k=setTimeout(function(){document.querySelectorAll(".wmsvg.ola").forEach(funct
 LW.k=setTimeout(logoWave,1500);
 document.addEventListener("pointerover",function(e){if(e.pointerType==="touch"||LW.hov)return;if(e.target.closest&&e.target.closest(".wm,.brand")){LW.hov=true;if(performance.now()-LW.t>=LW.d)logoWave()}});
 document.addEventListener("pointerout",function(e){if(!LW.hov)return;var w=e.target.closest&&e.target.closest(".wm,.brand");if(w&&!(e.relatedTarget&&w.contains(e.relatedTarget)))LW.hov=false});
-/* ---------- searching one person's tiles (on profiles): only the songs and albums they've tiled, by title and artist.
-   Every word you type has to match, accents don't matter ("bjork" finds Björk), and the tiles below filter as you type ---------- */
+/* ---------- searching one person's reviews (on profiles): by what they felt, the song, who it's by, or where they're from.
+   Every word you type has to match, from the start of a word (so "uk" finds the UK, not Bukem); only when nothing does can it be from
+   anywhere in one. Capitals, accents and punctuation don't matter ("bjork" finds Björk), and the reviews filter as you type ---------- */
 var MAGI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 function fold(t){return String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()}
-function pqMatch(r){var hay=fold(r.title+" "+r.artist);return fold(S.pq).split(/\s+/).filter(Boolean).every(function(w){return hay.indexOf(w)>-1})}
-function pqCount(){if(!S.pq)return "";var q=S.pq;S.pq="";var t=filtered().length;S.pq=q;var m=filtered().length;return m?m+" of "+pl(t,"review"):"No matches"}
+function pqTidy(t){return fold(t).replace(/\$/g,"s").replace(/&/g," and ").replace(/['’‘`.]/g,"").replace(/[^\p{L}\p{M}\p{N}]+/gu," ").trim()}
+function pqHay(r){return " "+pqTidy([r.text,r.title,r.artist,locHay(locOf(r.artist))].join(" , "))}
+/* (languages written without spaces match anywhere) */
+var PQANY=/[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7ff]/;
+function pqFind(l){var ws=pqTidy(S.pq).split(" ").filter(Boolean),hs=l.map(pqHay);
+function by(any){return l.filter(function(r,i){return ws.every(function(w){return hs[i].indexOf((any||PQANY.test(w)?"":" ")+w)>-1})})}
+var m=by(false);return m.length?m:by(true)}
+function pqCount(){if(!S.pq)return "";var q=S.pq;S.pq="";var t=filtered().length;S.pq=q;var m=filtered().length;return m?m+" of "+pl(t,"review"):S.pqN?"Looking…":"No matches"}
+/* where this person's artists are from, so they can be found by it: any not known yet are asked about once the page has settled (or
+   straight away, once you're in the box), and the results fill in as the answers come */
+var PQT=0;
+function pqWho(){return S.tab==="profile"?S.user:S.tab==="user"?S.view:null}
+function pqPlaces(now){var u=pqWho();clearTimeout(PQT);if(!u)return;PQT=setTimeout(function(){if(pqWho()!==u)return;
+var l=S.reviews.filter(function(r){return r.user===u&&!r.anon&&locOf(r.artist)===null}).map(function(r){return r.artist});if(!l.length)return;
+function show(){if(!S.pq||pqWho()!==u)return;refreshList();var n=$("#psn");if(n)n.textContent=pqCount()}
+S.pqN=(S.pqN||0)+1;locAsk(l,show).then(function(){S.pqN--;show()})},now?0:1500)}
 function psrHTML(u){if(!S.reviews.some(function(r){return r.user===u&&!r.anon}))return "";var who=u===S.user?"your":esc(u)+"’s";
-return '<div class="psr'+(S.pq?' on':'')+'"><div class="psbox"><button type="button" class="psb" id="psb" aria-label="Search '+who+' reviews">'+MAGI+'</button><input id="pq" type="search" placeholder="Search '+who+' reviews" value="'+esc(S.pq||"")+'" autocomplete="off" aria-label="Search '+who+' reviews"><span class="psn" id="psn" aria-live="polite">'+pqCount()+'</span><button type="button" class="psx" id="psx" aria-label="Clear the search" title="Clear">×</button></div></div>'}
+return '<div class="psr'+(S.pq?' on':'')+'"><div class="psbox"><button type="button" class="psb" id="psb" aria-label="Search '+who+' reviews">'+MAGI+'</button><input id="pq" type="search" placeholder="Feelings, artists, places" value="'+esc(S.pq||"")+'" autocomplete="off" aria-label="Search '+who+' reviews by what was felt, artist or place"><span class="psn" id="psn" aria-live="polite">'+pqCount()+'</span><button type="button" class="psx" id="psx" aria-label="Clear the search" title="Clear">×</button></div></div>'}
 function pqClose(){S.pq="";S.pqOpen=false;var q=$("#pq"),r=document.querySelector(".psr"),n=$("#psn"),ae=document.activeElement;if(q)q.value="";if(ae&&r&&r.contains(ae))ae.blur();if(r)r.classList.remove("on");if(n)n.textContent="";refreshList()}
 /* ---------- "The part that plays": choosing which bit of a song plays, like picking a song for an Instagram story. Apple's preview is
    30 seconds, so you slide a 15-second window along it; that part loops while you choose, and Listen plays it ---------- */
@@ -5481,7 +5592,7 @@ if(String(PV.id)===id||w.classList.contains("pvno"))return;clearTimeout(PV.ht);v
 document.addEventListener("pointerout",function(e){if(e.pointerType!=="mouse")return;var w=e.target.closest&&e.target.closest(".ear[data-pv]");if(!w||(e.relatedTarget&&w.contains(e.relatedTarget)))return;
 clearTimeout(PV.ht);if(String(PV.id)===w.getAttribute("data-pv"))pvStop()});
 document.addEventListener("visibilitychange",function(){if(document.hidden&&PV.id!=null)pvStop()});window.addEventListener("pagehide",function(){if(PV.id!=null)pvStop()});
-/* ---------- Listen: swipe up through tiles. Each cover fills the screen and glows while Apple's 30-second preview plays; one tap pauses, a double tap likes.
+/* ---------- Listen: swipe up through tiles. Each cover fills the screen and glows while Apple's 30-second preview plays; a tap turns the cover over for the details, a double tap likes, and pause has its own button.
    The previews come from Apple, and every slide links back to the song on Apple Music. ---------- */
 var LS=null,PREV={},SILENT="data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YRAAAAAAAAAAAAAAAAAAAAAAAAAA",
 LSI={tag:'<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.1 7.1a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/>',plus:'<path d="M12 5v14M5 12h14"/>',tick:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
@@ -5560,7 +5671,7 @@ return pool.slice(0,100).map(function(x){return x.r})}
 function lsGlow(v){var g=Math.pow(Math.max(0,Math.min(1,(v-3)/2)),1.3);return g?' style="--gl:'+g.toFixed(3)+'"':''}
 function lsSlide(r,i){var s=revSong(r),done=!!dupSong(s),v=rnum(r.rating),what=r.type==="Album"?"album":"song",
 /* who felt it, their stars and the review sit above the cover, and the song's name at the bottom, everywhere. The home-screen app has no
-   genre panel (the i just turns the cover over) */
+   genre panel (the cover just turns over) */
 app=pwaOn(),q=r.text?'<p class="lsq'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</p>'+(r.rename?rnOrbHTML():''):'',
 nm='<h3 class="lsh"><button type="button" class="lsti" title="Open the '+what+'">'+esc(r.title)+'</button></h3><p class="lsar">'+esc(r.artist)+(r.type==="Album"?' · Album':'')+'</p>';
 return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label="'+esc(r.title)+' by '+esc(r.artist)+'">'+
@@ -5568,11 +5679,11 @@ return '<section class="lss" data-i="'+i+'"'+lsGlow(v)+' aria-label="'+esc(r.tit
 '<div class="lsin"><div class="lstop"><p class="lsby">'+avatar(acct(r.user),"xs")+'<b>'+esc(r.user)+'</b></p>'+
 '<div class="lsrate" role="img" aria-label="Rated '+v.toFixed(1)+' out of 5"><span class="stars" style="--p:'+starPct(v)+'%"></span><b>'+v.toFixed(1)+'</b></div>'+
 q+'</div>'+
-'<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div><span class="lsst" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div><div class="lspb" aria-hidden="true"><i></i></div>'+
-'<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve felt this"':' not" title="You haven’t felt this yet"')+'><i aria-hidden="true"></i>'+(done?'Felt':'Not felt')+'</p>'+(done?tAct(1,what,1):'')+'</div></div>'+
+'<div class="lscv"><div class="aglw">'+artGlow(s)+'<div class="cvf lscf" role="button" tabindex="0" aria-expanded="false" aria-label="Details of “'+esc(r.title)+'”" data-rid="'+esc(String(r.id))+'" data-k="'+esc(infoKey(s))+'"><div class="cvi"><div class="covbtn">'+heroCover(s)+'</div><div class="cvbk" aria-hidden="true"></div></div></div></div><div class="lspb" aria-hidden="true"><i></i></div>'+
+'<div class="tiledrow lstkw"><p class="tiled lstk'+(done?'" title="You’ve felt this"':' not" title="You haven’t felt this yet"')+'>'+(done?'Felt':'Not felt')+'</p>'+(done?tAct(1,what,1):'')+'</div></div>'+
 '<div class="lsmeta">'+nm+'<p class="lstn" hidden></p>'+
 '<p class="lsno" hidden>No preview for this one</p></div></div>'+
-'<button type="button" class="lsib" aria-expanded="false" aria-label="Details and genres" title="Details and genres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 9.8H12v7.9"/><path d="M9.9 17.7h4.2"/><path d="M12 6.2h.01" stroke-width="2.8"/></svg></button><div class="lsear">'+lsEar(r)+'</div><div class="lsact" data-li="'+i+'">'+lsActs(r)+'</div><div class="lsact lsal" data-li="'+i+'">'+lsActs(r,1)+'</div><div class="lscm" hidden></div>'+(app?'':genHTML(r))+'</section>'}
+'<button type="button" class="lspz" aria-label="Pause" title="Pause"><svg class="pz" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5v14M15.4 5v14"/></svg><svg class="py" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 4.9v14.2L19 12z"/></svg></button><div class="lsear">'+lsEar(r)+'</div><div class="lsact" data-li="'+i+'">'+lsActs(r)+'</div><div class="lsact lsal" data-li="'+i+'">'+lsActs(r,1)+'</div><div class="lscm" hidden></div>'+(app?'':genHTML(r))+'</section>'}
 /* Listen's buttons: down the cover's right, like, comment, repost and share; on its left (left), listen later and tile */
 function lsActs(r,left){var id=r.id,s=revSong(r),lk=(S.likes[id]||[]).indexOf(S.user)>-1,rp=(S.reposts[id]||[]).indexOf(S.user)>-1,own=r.user===S.user,it=[],
 c=function(v){return '<span>'+(v?numS(v):'')+'</span>'};
@@ -5603,13 +5714,12 @@ function lsMore(k){var a=LS.n,b=Math.min(LS.items.length,a+(k||6));if(a>=b)retur
 LS.list.insertAdjacentHTML("beforeend",h);LS.n=b;[].forEach.call(LS.list.querySelectorAll(".lss:not([data-w])"),function(x){x.setAttribute("data-w","1");LS.io.observe(x);lsWire(x)});bind();lsCy();prevBatch(LS.items.slice(a,b+6))}
 function lsWire(x){var i=+x.getAttribute("data-i"),r=LS.items[i];
 x.addEventListener("click",function(e){if(!LS||DICT.shut===e||e.target.closest("button,a,input,form,.lscm,.lsgen,.tray,.lsact"))return;
-var now=Date.now();
-/* a tap answers at once: the cover gives and the pause shows, with the sound following a moment later unless a second tap comes first
-   (a double tap likes it, and the song plays on as it was) */
-if(now-LS.tapT<300){LS.tapT=0;clearTimeout(LS.tapTm);if(lsReal()&&LS.au.paused===LS.tapP)lsToggle();else lsState();lsLike(i,e,false);return}
-LS.tapT=now;clearTimeout(LS.tapTm);if(LS.i!==i){LS.tapT=0;lsGo(i);return}lsBeat(x);if(!lsReal())return;
-LS.tapP=!LS.au.paused;if(!LS.tapP){lsToggle();return}
-x.classList.remove("playing");x.classList.add("paused");LS.tapTm=setTimeout(function(){if(LS&&LS.i===i&&!LS.au.paused)lsToggle()},180)});
+var now=Date.now(),was=x.classList.contains("lsflip");
+/* a tap on the cover turns it over straight away, and back again. A second tap close behind makes it a like, and puts the cover back
+   how it was. A tap anywhere else only turns a turned-over cover back (pausing has its own button) */
+if(now-LS.tapT<300){LS.tapT=0;if(LS.tapF)lsInfo(x,!was);lsLike(i,e,false);return}
+LS.tapT=now;LS.tapF=false;if(LS.i!==i){LS.tapT=0;lsGo(i);return}
+if(was||e.target.closest(".lscf")){LS.tapF=true;lsInfo(x,!was)}});
 x.querySelector(".lsti").onclick=function(){closeListen();openSong(revSong(r))};
 var cf=x.querySelector(".lscf");if(cf){cf.addEventListener("pointermove",function(e){if(cf.classList.contains("on"))lsDistMove(x,e)});cf.addEventListener("pointerout",function(e){var g=e.target.closest&&e.target.closest(".lsdr");if(g&&!(e.relatedTarget&&g.contains(e.relatedTarget)))lsDistLeave(e)})}}
 function lsSet(i){var L=LS;if(!L||i===L.i||i<0||i>=L.n)return;if(L.cur)L.cur.classList.remove("cur","playing","paused");
@@ -5617,17 +5727,17 @@ var x=L.list.querySelector('.lss[data-i="'+i+'"]');lsDwEnd(L);L.i=i;L.cur=x;if(!
 if(L.cm){L.cm=null;lsRepaint()}[].forEach.call(L.list.querySelectorAll(".lss.gopen,.lss.lsflip"),function(g){if(g!==x)lsInfoReset(g)});
 if(!pwaOn()){var gk=gKey(revSong(L.items[i]));genLoad(gk,true).then(function(){genPaint(gk)})}
 clearTimeout(L.mt);L.mt=setTimeout(function(){if(LS===L&&L.i===i)lsMark(L.items[i])},1200);
-try{L.au.pause()}catch(e){}L.end=0;var bar=x.querySelector(".lspb i");if(bar)bar.style.transform="scaleX(0)";
+L.load=true;L.held=false;lsState();try{L.au.pause()}catch(e){}L.end=0;var bar=x.querySelector(".lspb i");if(bar)bar.style.transform="scaleX(0)";
 if(i>=L.n-3)lsMore();if(i>0)L.el.classList.add("moved");
 var r=L.items[i];(function load(last){prevFor(revSong(r),r).then(function(p){if(!LS||LS!==L||LS.i!==i)return;
 /* a lookup that doesn't get through is tried once more while you're still here */
 if(p.bad&&!last){setTimeout(function(){if(LS===L&&L.i===i)load(true)},4000);return}requestAnimationFrame(lsCy);
 
 var tn=x.querySelector(".lstn");if(p.tn&&r.type==="Album"){tn.textContent="Playing “"+p.tn+"”";tn.hidden=false}
-var ln=x.querySelector(".lsno");ln.hidden=!!p.u;if(!p.u){ln.textContent=p.bad?"Couldn’t load the preview":"No preview for this one";return}
-var w=pvWin(r),c=w.st||null;LS.st0=w.st;LS.end=w.end;
+var ln=x.querySelector(".lsno");ln.hidden=!!p.u;x.classList.toggle("nopv",!p.u);if(!p.u){ln.textContent=p.bad?"Couldn’t load the preview":"No preview for this one";return}
+var w=pvWin(r),c=w.st||null;LS.st0=w.st;LS.end=w.end;LS.load=false;
 LS.au.src=p.u+(c?"#t="+c:"");if(c)LS.au.addEventListener("loadedmetadata",function(){if(LS&&Math.abs(LS.au.currentTime-c)>.5)try{LS.au.currentTime=c}catch(e){}},{once:true});
-var pp=LS.au.play();if(pp&&pp.catch)pp.catch(function(){lsState()})})})(false);
+if(LS.held){lsState();return}var pp=LS.au.play();if(pp&&pp.catch)pp.catch(function(){lsState()})})})(false);
 var nx=L.items[i+1];if(nx)prevFor(revSong(nx),nx)}
 /* Listen's buttons: like, repost, share and listen later use the same handlers as the tiles (bind); these draw them again from the
    current state, and run the rest: the comments sheet, the genre panel (phones open it as a sheet) and the Tile button */
@@ -5642,11 +5752,11 @@ function lsFlip(x,on,force){var f=x.querySelector(".lscf"),cv=f&&f.querySelector
 if(f.classList.contains("on")===on)return true;
 if(on){var s=revSong(r),o=ensureInfo(s),k=infoKey(s);f.querySelector(".cvbk").innerHTML=backInner(r,true);paintSoft();if(o)o.p=loadInfo(s,o);loadLoc(s,S.info[k])}
 turnOver(f,cv,on);x.classList.toggle("lsflip",on);return true}
-/* i: the details on the back of the cover, and the genre cloud thrown out beside it; again (or a tap on the slide) puts both away */
-function lsInfo(x,on,force){if(!x||!lsFlip(x,on,force))return;var b=x.querySelector(".lsib");if(b)b.setAttribute("aria-expanded",on);var gp=x.querySelector(".lsgen");x.classList.toggle("gopen",on&&!!gp);if(!on||!gp)return;
+/* the details on the back of the cover, and (on the website) the genre cloud thrown out beside it; again puts both away */
+function lsInfo(x,on,force){if(!x||!lsFlip(x,on,force))return;var b=x.querySelector(".lscf");if(b)b.setAttribute("aria-expanded",on);var gp=x.querySelector(".lsgen");x.classList.toggle("gopen",on&&!!gp);if(!on||!gp)return;
 var k=gp.getAttribute("data-gk");genPaint(k);genLayout(gp.querySelector(".lsgc"));genThrow(x);genLoad(k,true).then(function(){if(genPaint(k))genThrow(x)})}
 /* leaving a slide puts its details away without the turn */
-function lsInfoReset(x){var f=x.querySelector(".lscf"),cv=f&&f.querySelector(".cvi");x.classList.remove("gopen","lsflip");var b=x.querySelector(".lsib");if(b)b.setAttribute("aria-expanded","false");
+function lsInfoReset(x){var f=x.querySelector(".lscf"),cv=f&&f.querySelector(".cvi");x.classList.remove("gopen","lsflip");if(f)f.setAttribute("aria-expanded","false");
 if(f&&cv){f.classList.remove("on");turnStop(f)}}
 /* Listen's ear: resting the pointer on it bursts your apps out round it, no click needed. They stay out while the pointer is anywhere
    in the cloud round the ear and its apps (a little beyond their edges, and the fan between them) and fold away the moment it moves
@@ -5662,15 +5772,6 @@ var lo=0,hi=0,R=0;bs.forEach(function(q){var l=Math.hypot(q.x-cx,q.y-cy),a=rel(M
 var a=rel(Math.atan2(y-cy,x-cx));return d<=R&&a>=lo&&a<=hi}
 document.addEventListener("pointerover",function(e){if(e.pointerType!=="mouse")return;var b=e.target.closest&&e.target.closest(".lsear .earb");if(b)lsEarOpen(b.parentNode)});
 document.addEventListener("pointermove",function(e){if(e.pointerType!=="mouse")return;var w=document.querySelector(".lsear .ear.open");if(w&&!lsEarCloud(w,e.clientX,e.clientY))lsEarShut(w)},{passive:true});
-/* Listen's i: resting the pointer on it opens the details and the genre cloud straight away, with the cursor already in the box to
-   nominate a genre (a click just after doesn't shut them again). Moving off it puts them away again, unless the pointer goes onto
-   what it opened (the turned cover, the genre words or the box), so those can still be used; leaving all of that puts them away */
-function lsInfoZone(x,px,py){var M=12,els=[x.querySelector(".lsib"),x.querySelector(".lscf"),x.querySelector(".lsgf")].concat([].slice.call(x.querySelectorAll(".lsgw")));
-return els.some(function(el){if(!el)return false;var r=el.getBoundingClientRect();return r.width&&px>=r.left-M&&px<=r.right+M&&py>=r.top-M&&py<=r.bottom+M})}
-document.addEventListener("pointermove",function(e){if(e.pointerType!=="mouse"||!LS)return;var x=LS.list.querySelector(".lss.lsflip");if(!x||!x._hov||Date.now()-x._hov<250)return;
-if(!lsInfoZone(x,e.clientX,e.clientY)){x._hov=0;var a=document.activeElement;if(a&&x.contains(a))a.blur();lsInfo(x,false,true)}},{passive:true});
-document.addEventListener("pointerover",function(e){if(e.pointerType!=="mouse"||!LS)return;var b=e.target.closest&&e.target.closest(".lsib");if(!b)return;var x=b.closest(".lss");if(!x||x.classList.contains("lsflip"))return;
-lsInfo(x,true,true);if(!x.classList.contains("lsflip"))return;x._hov=Date.now();var inp=x.querySelector(".lsgf input");if(inp)setTimeout(function(){if(x.classList.contains("gopen"))try{inp.focus({preventScroll:true})}catch(_){}},90)});
 /* the ear's apps, placed round it in a fan centred on its right: wider apart and further out the more apps there are */
 function lsEar(r){var ids=sdPlats(),n=ids.length,sp=n>1?Math.min(150,(n-1)*40):0,st=n>1?sp/(n-1):0,R=Math.round(Math.min(92,Math.max(58,st?40/(st*Math.PI/180):58)));
 return earHTML(r,ids).replace(/--i:(\d+)"/g,function(m,i){var a=(-sp/2+(+i)*st)*Math.PI/180,x=Math.round(Math.cos(a)*R),y=Math.round(Math.sin(a)*R);return '--i:'+i+';--bx:'+x+'px;--by:'+y+'px;--bxl:'+(-x)+'px"'})}
@@ -5683,7 +5784,7 @@ function lsClick(e){if(!LS)return;var t=e.target,b;
 if(t.closest(".lslen")){lsLenToggle();return}
 if(b=t.closest("[data-lscm]")){var id=b.getAttribute("data-lscm");LS.cm=LS.cm===id?null:id;LS.cmFocus=!!LS.cm;lsRepaint();return}
 if(t.closest("[data-lscx]")){LS.cm=null;lsRepaint();return}
-if(b=t.closest(".lsib")){var xs=b.closest(".lss");if(xs&&!(xs.classList.contains("lsflip")&&Date.now()-(xs._hov||0)<900))lsInfo(xs,!xs.classList.contains("lsflip"));return}
+if(b=t.closest(".lspz")){if(b.closest(".lss")===LS.cur)lsToggle();return}
 if(b=t.closest("[data-lstfav]")){var r0=LS.items[+b.closest(".lss").getAttribute("data-i")];if(r0)tileToggle(revSong(r0),lsRepaint,r0.id);return}
 if(b=t.closest("[data-lsedit],[data-lstile]")){var r=LS.items[+b.closest(".lss").getAttribute("data-i")];if(!r)return;var s=revSong(r),mine=dupSong(s);closeListen();
 if(b.hasAttribute("data-lsedit")&&mine){openForm(mine);return}
@@ -5695,7 +5796,7 @@ if(!x){toast("That doesn’t look like a genre. Try something like house, jazz o
 if(x.near){inp.value=x.g;toast("Did you mean “"+x.g+"”? Press Enter to nominate it.");return}
 var g=x.g,me=genMe();inp.value="";
 if((S.gen[k]||[]).some(function(r){return r.u===me&&r.g===g})){toast("You’ve already nominated “"+g+"” for this one");return}genToggle(k,g)}
-/* ---------- the genre cloud: i on Listen, G on a song's page, throws out the words people have given this song, biggest
+/* ---------- the genre cloud: the cover on Listen, G on a song's page, throws out the words people have given this song, biggest
    (most votes) in the middle; tap a word to add your vote or take yours away, up to 10 per person per song, kept in song_genres.
    Only genres go in: a genre is kept if every word in it is a music word and it names a genre, either a genre word (house, jazz, drill...)
    or a known phrase (hip hop, drum and bass...). The same lists check it again on the server (song_genres_check), near-misses ("jaaz")
@@ -5738,7 +5839,7 @@ return Promise.resolve(sb.from("song_genres").select("genre,user_id").eq("song_k
 function genPaint(k){var ch=false;[].forEach.call(document.querySelectorAll(".lsgen,.sgc"),function(g){if(g.getAttribute("data-gk")!==k)return;var b=g.classList.contains("sgc")?g:g.querySelector(".lsgc"),h=genCloud(k);
 if(b.getAttribute("data-sig")===h&&(b.classList.contains("lay")||!h))return;b.setAttribute("data-sig",h);b.innerHTML=h;genLayout(b);ch=true});return ch}
 /* opening G throws the words out from it into their places (on phones they pop up in the sheet) */
-function genThrow(x){genThrowFrom(x.querySelector(".lsgc"),x.querySelector(".lsib"),matchMedia("(max-width:980px)").matches)}
+function genThrow(x){genThrowFrom(x.querySelector(".lsgc"),x.querySelector(".lscf"),matchMedia("(max-width:980px)").matches)}
 function genThrowFrom(c,G,sheet){if(!c||!G||matchMedia("(prefers-reduced-motion: reduce)").matches)return;var gr=G.getBoundingClientRect(),gx=gr.left+gr.width/2,gy=gr.top+gr.height/2;
 [].filter.call(c.querySelectorAll(".lsgw"),function(w){return w.style.display!=="none"}).forEach(function(w,i){var r=w.getBoundingClientRect(),o=+(w.style.opacity||1),
 from=sheet?{transform:"scale(.3)",opacity:0}:{transform:"translate("+Math.round(gx-r.left-r.width/2)+"px,"+Math.round(gy-r.top-r.height/2)+"px) scale(.25)",opacity:0};
@@ -5773,11 +5874,12 @@ var p;if(!REMOTE){var all=store.get("ln_genres",{}),l=(all[k]||[]).filter(functi
 else p=Promise.resolve(has?sb.from("song_genres").delete().eq("song_key",k).eq("genre",g).eq("user_id",S.uid):sb.from("song_genres").insert({song_key:k,genre:g}));
 var sync=function(){genLoad(k,true).then(function(){genPaint(k)})};
 p.then(function(r){if(r&&r.error)toast(has?"Couldn't take that away. Try again.":/genre/.test(r.error.message||"")?"That doesn’t look like a genre.":"Couldn't nominate that. Try again.");sync()},function(){toast("Couldn't save that. Check your connection.");sync()})}
-/* the cover gives as you tap it */
-function lsBeat(x){var c=x&&x.querySelector(".lscf");if(c&&c.animate&&!amzCalm())c.animate([{scale:"1"},{scale:".965",offset:.3},{scale:"1"}],{duration:300,easing:"cubic-bezier(.3,.7,.4,1)"})}
-function lsReal(){return !!(LS&&LS.au.src&&LS.au.src.indexOf("data:")!==0)}
-function lsState(){if(!LS||!LS.cur)return;var real=lsReal(),p=real&&!LS.au.paused;LS.cur.classList.toggle("playing",p);LS.cur.classList.toggle("paused",real&&!p)}
-function lsToggle(){if(!lsReal())return;var a=LS.au;if(a.paused){var pp=a.play();if(pp&&pp.catch)pp.catch(function(){})}else a.pause()}
+/* a real preview's in place (not the silent start, and not the last slide's while this one's is on its way) */
+function lsReal(){return !!(LS&&!LS.load&&LS.au.src&&LS.au.src.indexOf("data:")!==0)}
+/* the pause button shows what a press will do. While a preview's on its way it can already be held (LS.held), so it won't start */
+function lsState(){if(!LS||!LS.cur)return;var real=lsReal(),p=real&&!LS.au.paused,z=LS.load?LS.held:real&&!p,b=LS.cur.querySelector(".lspz"),t=z?"Play":"Pause";
+LS.cur.classList.toggle("playing",p);LS.cur.classList.toggle("paused",z);if(b&&b.title!==t){b.title=t;b.setAttribute("aria-label",t)}}
+function lsToggle(){if(!LS)return;if(LS.load){LS.held=!LS.held;lsState();return}if(!lsReal())return;var a=LS.au;if(a.paused){var pp=a.play();if(pp&&pp.catch)pp.catch(function(){})}else a.pause()}
 function lsProg(){if(!LS||!LS.cur||!lsReal())return;var a=LS.au,t=a.currentTime||0,b=LS.cur.querySelector(".lspb i");
 if(LS.end){if(t>=LS.end){try{a.currentTime=LS.st0}catch(e){}return}if(b)b.style.transform="scaleX("+Math.min(1,Math.max(0,(t-LS.st0)/CLIPW))+")";return}
 var d=a.duration&&isFinite(a.duration)?a.duration:30;if(b)b.style.transform="scaleX("+Math.min(1,t/d)+")"}
@@ -5790,9 +5892,10 @@ function lsKey(e){if(!LS)return;var k=e.key,t=e.target,hit=true;
 if(t&&t.closest&&t.closest("input,textarea")){if(k==="Escape"){e.preventDefault();e.stopPropagation();t.blur()}return}
 if(k==="Escape"&&(LS.cm||LS.list.querySelector(".lss.gopen,.lss.lsflip"))){e.preventDefault();e.stopPropagation();LS.cm=null;lsRepaint();[].forEach.call(LS.list.querySelectorAll(".lss.gopen,.lss.lsflip"),function(g){lsInfo(g,false,true);g.classList.remove("gopen")});return}
 if(k==="Escape")closeListen();else if(k==="ArrowDown"||k==="PageDown")lsGo(LS.i+1);else if(k==="ArrowUp"||k==="PageUp")lsGo(LS.i-1);
+else if((k===" "||k==="Enter")&&t&&t.closest&&t.closest(".lscf"))lsInfo(LS.cur,!LS.cur.classList.contains("lsflip"));
 else if(k===" "&&!(t&&t.closest&&t.closest("button,a")))lsToggle();else hit=false;
 if(hit){e.preventDefault();e.stopPropagation()}}
-function closeListen(){if(!LS)return;var L=LS;LS=null;lsDwEnd(L);clearTimeout(L.st);clearTimeout(L.tapTm);clearTimeout(L.mt);try{L.io.disconnect()}catch(e){}
+function closeListen(){if(!LS)return;var L=LS;LS=null;lsDwEnd(L);clearTimeout(L.st);clearTimeout(L.mt);try{L.io.disconnect()}catch(e){}
 try{L.au.pause();L.au.removeAttribute("src");L.au.load()}catch(e){}
 document.removeEventListener("keydown",lsKey,true);document.documentElement.classList.remove("lsopen");L.el.classList.remove("in","pgx");
 setTimeout(function(){if(L.el.parentNode)L.el.parentNode.removeChild(L.el)},250);refreshList();if(pwaOn())pgMark()}
@@ -5802,7 +5905,7 @@ h+='<li><span class="sdd">'+esc(nm)+'</span>'+(s?'<span class="sds">'+rimg({titl
 return h+'</ol>'+(S.sdSpan<84?'<button type="button" class="sg more sdmore" id="sdmore" aria-label="Show more days">'+CAR+'</button>':'')}
 function sdRefresh(){var today=ukDay(),s=S.sotd.days[today],e=$("#sdstat");if(e&&s)e.textContent=sdStat(today,s,standings(today))}
 function sdSig(){var t=ukDay();return JSON.stringify([S.sotd.days[t]||null,standings(t).map(function(x){return [x.r.id,x.likes,x.r.text,x.r.rating]}),Object.keys(S.sotd.entries).length,S.sotd.admin])}
-function wireSotd(){clearInterval(SDT);if(S.tab!=="sotd"||!S.sotdOK||!$(".sotd"))return;var today=ukDay();SDDAY=today;
+function wireSotd(){clearInterval(SDT);if(S.tab!=="sotd"||!S.sotdOK||!$(".sotd"))return;var today=ukDay();SDDAY=today;if(S.sotd.days[today])sdRel(S.sotd.days[today]);
 SDT=setInterval(function(){if(S.tab!=="sotd"||!$(".sotd")){clearInterval(SDT);return}
 if(ukDay()!==SDDAY){clearInterval(SDT);api.refresh().then(function(){if(S.tab==="sotd")appView()});return}
 var e=$("#sdleft");if(e)e.textContent=leftText()},20000);
