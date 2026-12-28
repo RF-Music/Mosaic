@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Avatar, Btn, Empty } from '@/components/bits';
+import { Avatar, Btn, Empty, StarBar } from '@/components/bits';
 import { Compass, type Kind } from '@/components/compass';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
@@ -11,7 +11,7 @@ import { locSearch, searchItunes, searchReviews, snippet, type Hit, type Loc, ty
 import { S, emit, followersOf, isFol, myReview, revSong, useStoreOn } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { goPage, nav, useShowing } from '@/lib/ui';
-import { pl, rnum } from '@/lib/util';
+import { pl } from '@/lib/util';
 
 // what a search shows, for whichever kind the wheel points at. While you type, the last results stay where they are, a little fainter,
 // until the new ones are here to take their place; a turn of the wheel brings the new kind up softly
@@ -108,9 +108,12 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
                   <Text style={[st.title, { color: t.ink }]} numberOfLines={1}>
                     {r.title}
                   </Text>
-                  <Text style={[st.meta, { color: t.soft }]} numberOfLines={1}>
-                    {r.artist} · {r.user} · {rnum(r.rating).toFixed(1)}★
-                  </Text>
+                  <View style={st.by}>
+                    <Text style={[st.meta, { color: t.soft, marginTop: 0, flexShrink: 1 }]} numberOfLines={1}>
+                      {r.artist} · {r.user}
+                    </Text>
+                    <StarBar value={r.rating} width={66} label={`${r.rating} out of 5 stars`} />
+                  </View>
                   <Text style={[st.snip, { color: t.ink }]} numberOfLines={2}>
                     {sn.pre}
                     <Text style={{ fontFamily: F.bold, backgroundColor: t.dark ? 'rgba(255,99,173,0.25)' : 'rgba(255,79,159,0.18)' }}>{sn.hit}</Text>
@@ -228,6 +231,7 @@ const st = StyleSheet.create({
   init: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: F.semibold, fontSize: 15 },
   meta: { fontFamily: F.regular, fontSize: 13, marginTop: 2 },
+  by: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
   snip: { fontFamily: F.regular, fontSize: 13, marginTop: 3 },
   tag: { fontFamily: F.semibold, fontSize: 11, borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
 });

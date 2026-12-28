@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { StarBar } from '@/components/bits';
 import { MapLink } from '@/components/map-link';
 import { fmtDay, fmtLen, fmtRel, okDate, useInfo } from '@/lib/info';
 import { songReviews, useSel, type SongRef } from '@/lib/store';
@@ -13,11 +14,11 @@ import { artAt, okArt, rnum } from '@/lib/util';
 // icons say what each is and the names are left off. One still on its way shows …, one that's unknown a dash, so nothing moves as they
 // arrive; one too long for its line is cut off with … rather than shrunk. Where the artist's from has its globe, to see it on a map.
 
-type Stat = { icon: SymbolViewProps['name']; name: string; val: string; wait?: boolean; place?: boolean };
+type Stat = { icon: SymbolViewProps['name']; name: string; val: string; wait?: boolean; place?: boolean; stars?: number };
 
-// how everyone rated it (and how many did), where the artist's from, when it came out, how long it is, and when this review was posted
-// (or, without one, when someone first felt it here)
-export function useStats(s: SongRef, posted?: string): Stat[] {
+// how everyone rated it, in stars (and how many did), where the artist's from, when it came out, how long it is, and when this review was
+// posted (or, without one, when someone first felt it here). null leaves that last one off: Listen has it in the corner of the screen
+export function useStats(s: SongRef, posted?: string | null): Stat[] {
   const got = useSel(() =>
     songReviews(s)
       .map((x) => rnum(x.rating) + '/' + okDate(x.date))
@@ -31,29 +32,31 @@ export function useStats(s: SongRef, posted?: string): Stat[] {
     .filter(Boolean)
     .sort()[0];
   return [
-    { icon: 'star', name: 'Average', val: l.length ? `${avg.toFixed(2)} (${l.length})` : '' },
+    { icon: 'star', name: 'Average', val: l.length ? `(${l.length})` : '', stars: l.length ? avg : undefined },
     { icon: 'mappin.and.ellipse', name: 'From', val: o.loc || '', wait: !!o.locBusy, place: true },
     { icon: 'calendar', name: 'Released', val: fmtRel(o), wait: !!o.busy },
     { icon: 'clock', name: 'Length', val: fmtLen(o.ms), wait: !!o.busy },
-    { icon: 'pencil.line', name: posted != null ? 'Posted' : 'First felt', val: fmtDay(posted ?? felt) },
+    ...(posted === null ? [] : [{ icon: 'pencil.line' as const, name: posted != null ? 'Posted' : 'First felt', val: fmtDay(posted ?? felt) }]),
   ];
 }
 
-// size: how wide the cover is
-export function Stats({ list, size }: { list: Stat[]; size: number }) {
+// size: how wide the cover is. globe: which side of the place its globe goes (on the left in Listen)
+export function Stats({ list, size, globe = 'right' }: { list: Stat[]; size: number; globe?: 'left' | 'right' }) {
   const names = size >= 210,
     fs = names ? Math.max(13.5, Math.min(17, size * 0.054)) : 12;
   return (
     <View style={{ flex: 1 }}>
       {list.map((x, i) => (
-        <View key={x.name} style={[st.row, i > 0 && st.line, { gap: fs * 0.6 }]} accessible={!x.place} accessibilityLabel={`${x.name}: ${x.val || (x.wait ? 'looking it up' : 'not known')}`}>
+        <View key={x.name} style={[st.row, i > 0 && st.line, { gap: fs * 0.6 }]} accessible={!x.place} accessibilityLabel={`${x.name}: ${x.stars ? `${x.stars.toFixed(2)} out of 5 stars ` : ''}${x.val || (x.wait ? 'looking it up' : 'not known')}`}>
           <SymbolView name={x.icon} size={fs} weight="regular" tintColor="rgba(255,255,255,0.62)" style={{ width: fs * 1.25 }} />
           {names ? <Text style={[st.name, { fontSize: fs }]}>{x.name}</Text> : null}
           <View style={[st.val, { gap: fs * 0.4, justifyContent: names ? 'flex-end' : 'flex-start' }]}>
+            {x.stars ? <StarBar value={x.stars} width={fs * 5.4} color="#fff" empty="rgba(255,255,255,0.25)" /> : null}
+            {globe === 'left' && x.place && x.val ? <MapLink place={x.val} size={fs} /> : null}
             <Text style={[st.valT, { fontSize: fs }, !x.val && { opacity: 0.5 }]} numberOfLines={1}>
               {x.val || (x.wait ? '…' : '—')}
             </Text>
-            {x.place && x.val ? <MapLink place={x.val} size={fs} /> : null}
+            {globe === 'right' && x.place && x.val ? <MapLink place={x.val} size={fs} /> : null}
           </View>
         </View>
       ))}

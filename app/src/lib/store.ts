@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { fullMoonDay } from './moon';
 import { validPlats } from './plat';
 import { supabase } from './supabase';
-import { fold, monthKey, okArt, okId, okPic, rnum, ukDay, upArt } from './util';
+import { fold, monthKey, okArt, okId, okPic, rhalf, ukDay, upArt } from './util';
 
 // Everything the app knows, in one place, loaded the way the website loads it (one round of requests for it all). Screens read
 // from S and redraw whenever something changes (emit()).
@@ -566,7 +566,7 @@ function revRow(x: any, name: string): Review {
     art: x.art || '',
     tid: x.tid ?? null,
     clip: x.clip == null || !Number.isFinite(+x.clip) ? null : +x.clip,
-    rating: rnum(x.rating),
+    rating: rhalf(x.rating),
     text: x.body || '',
     rename: !!x.rename,
     user: name,

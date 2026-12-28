@@ -12,7 +12,7 @@ import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
 import { useChrome } from '@/components/page';
 import { Pop, Press, usePresence } from '@/components/press';
-import { RatingCurve, starLab } from '@/components/rating-curve';
+import { RatingCurve } from '@/components/rating-curve';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
 import { knock, Motion, tick, useSettled } from '@/lib/motion';
@@ -21,7 +21,7 @@ import { useHideOnScroll } from '@/lib/scroll';
 import { S, emit, gKey, inLater, logged, myReview, songReviews, useSel, type SongRef } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { goPage, nav, songFromParams, useStill } from '@/lib/ui';
-import { artAt, hueGrad, okArt, pl, rnum } from '@/lib/util';
+import { artAt, hueGrad, okArt, pl, rnum, starTxt } from '@/lib/util';
 
 // A song's page, as in the home-screen app: behind it the artwork, blurred and as wide as the screen, spreading out from
 // the cover as in Listen; the cover big across the top. Tap the artwork and it turns over to show the details, laid out as on the
@@ -182,9 +182,8 @@ export default function SongScreen() {
         <View style={[st.info, art ? { backgroundColor: t.dark ? 'rgba(0,0,0,0.26)' : 'rgba(255,255,255,0.5)', borderColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' } : { backgroundColor: t.surface, borderColor: t.line }]}>
           {n ? (
             <>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Text style={[st.avg, { color: t.ink }]}>{avg.toFixed(2)}</Text>
-                <StarBar value={avg} width={120} />
+              <View style={{ marginTop: 4, marginBottom: 6, marginLeft: -6 }}>
+                <StarBar value={avg} width={168} label={`Average ${avg.toFixed(2)} out of 5 stars`} />
               </View>
               <Text style={[st.meta, { color: t.soft }]}>Average of {pl(n, 'review')} on Mosaic</Text>
               <View style={{ marginTop: 12 }}>
@@ -224,7 +223,7 @@ export default function SongScreen() {
         </View>
         {sdist != null ? (
           <Text style={[st.meta, { color: t.soft, marginBottom: 10 }]}>
-            Showing the {pl(shown.length, 'review')} rated {starLab(sdist)}{' '}
+            Showing the {pl(shown.length, 'review')} rated {starTxt(sdist)}{' '}
             <Text onPress={() => pickRating(null)} style={{ fontFamily: F.semibold, color: t.ink, textDecorationLine: 'underline' }}>
               Show all
             </Text>

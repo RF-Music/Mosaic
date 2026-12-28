@@ -37,6 +37,7 @@ import { Sheet } from '@/components/sheet';
 import { WordText, wordJustShut } from '@/components/word-box';
 import * as api from '@/lib/api';
 import { glowOf, listenItems, logDwell, markSeen } from '@/lib/listen';
+import { fmtDay } from '@/lib/info';
 import { knock, Motion, tick } from '@/lib/motion';
 import { BIG3, PLATIDX, platUrl } from '@/lib/plat';
 import { prefetchPrev, prevFor, pvLong, pvStop, setPvLong } from '@/lib/preview';
@@ -51,7 +52,7 @@ import { artAt, numS, pl } from '@/lib/util';
 // 15 seconds its reviewer picked, or the whole 30). A tap on the cover turns it over, for the rating graph and the details (you can
 // still swipe on to the next song, or across to another page, with it turned over, except while a finger slides along the graph, which
 // holds everything still), and a double tap likes. Who felt it, their stars (in a flat line) and the review under them sit above the
-// cover, and the song's name at the bottom. Just off the cover's top corners: pause on the left, and the ear on the right, its arrow
+// cover, the song's name at the bottom, and when it was posted, small, in the bottom-left corner just over the bar. Just off the cover's top corners: pause on the left, and the ear on the right, its arrow
 // under it, which drops your apps straight down, each in a bubble of its own, never over like, comment and share. Those run up from the
 // cover's bottom-right corner, feel later and tile up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its
 // filters), or from someone's mosaic, to scroll through it (with Fred's mosaic × top left to go back to Home's). Swipe off to another
@@ -510,13 +511,9 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
             )}
           </Press>
 
-        <View style={s.rate} accessibilityLabel={`Rated ${r.rating.toFixed(1)} out of 5`}>
-          <View style={s.rateSide} />
-          <StarBar value={r.rating} width={STARS_W} color="#fff" empty="rgba(255,255,255,0.2)" />
-          <View style={s.rateSide}>
-            <Text style={s.rateNum}>{r.rating.toFixed(1)}</Text>
+          <View style={s.rate}>
+            <StarBar value={r.rating} width={STARS_W} color="#fff" empty="rgba(255,255,255,0.2)" label={`${r.rating} out of 5 stars`} />
           </View>
-        </View>
 
           {r.text ? (
             <View style={{ width: Math.min(440, W - 40), marginTop: 12 }}>
@@ -605,12 +602,18 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
           <Text style={[s.title, { marginTop: nameTop }]} numberOfLines={under < 155 && note?.none ? 1 : 2} onPress={() => nav.song(song)} suppressHighlighting>
             {r.title}
           </Text>
-          <Text style={s.artist} numberOfLines={1}>
+          {/* (on a short phone it comes down level with the date, so a long one stops short of it) */}
+          <Text style={[s.artist, under < 155 && { paddingHorizontal: 78 }]} numberOfLines={1}>
             {r.artist}
           </Text>
           {note?.none ? <Text style={s.small}>{note.bad ? 'Couldn’t load the preview' : 'No preview for this one'}</Text> : null}
         </View>
       </View>
+
+      {/* when it was posted, level with the hint */}
+      <Text style={[s.when, { bottom: bottom + 4 }]} accessibilityLabel={`Posted ${fmtDay(r.date)}`}>
+        {fmtDay(r.date)}
+      </Text>
     </Pressable>
   );
 });
@@ -624,7 +627,7 @@ function Back({ r, size, onTap }: { r: Review; size: number; onTap: (e: GestureR
       .map((x) => x.rating)
       .join(),
   );
-  const list = useStats(s0, r.date);
+  const list = useStats(s0, null);
   const rs = songReviews(s0);
   // the graph's height: whatever the details leave, the same every time
   const [gh, setGh] = useState(0);
@@ -637,7 +640,7 @@ function Back({ r, size, onTap }: { r: Review; size: number; onTap: (e: GestureR
           {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" onTap={onTap} /> : null}
         </View>
         <View style={{ height: list.length * ROW * Math.max(1, scale) }}>
-          <Stats list={list} size={size} />
+          <Stats list={list} size={size} globe="left" />
         </View>
       </View>
     </View>
@@ -838,9 +841,7 @@ const s = StyleSheet.create({
   byBox: { maxWidth: '80%' },
   by: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   byName: { fontFamily: F.bold, fontSize: 14, color: '#fff' },
-  rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', marginTop: 10 },
-  rateSide: { flex: 1, alignItems: 'flex-start' },
-  rateNum: { fontFamily: F.bold, fontSize: 21, color: '#fff', marginLeft: 18 },
+  rate: { marginTop: 10 },
   title: { fontFamily: F.semibold, fontSize: 22, lineHeight: 27, color: '#fff', textAlign: 'center', paddingHorizontal: 24 },
   artist: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: 'rgba(255,255,255,0.75)', textAlign: 'center', marginTop: 3, paddingHorizontal: 24 },
   coverRow: { flexDirection: 'row', alignSelf: 'stretch' },
@@ -869,6 +870,7 @@ const s = StyleSheet.create({
   src: { height: 34, paddingHorizontal: 14, borderRadius: 17, flexDirection: 'row', alignItems: 'center', gap: 7 },
   len: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   lenText: { fontFamily: F.semibold, fontSize: 13, color: '#fff', fontVariant: ['tabular-nums'] },
+  when: { position: 'absolute', left: 20, fontFamily: F.regular, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
   hint: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontFamily: F.regular, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
   backIn: { flex: 1, paddingHorizontal: 13, paddingTop: 11, paddingBottom: 5 },
 });

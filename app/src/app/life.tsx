@@ -9,7 +9,7 @@ import { S, acct, isSong, revRow, revSong, useStore, type Review } from '@/lib/s
 import { supabase } from '@/lib/supabase';
 import { F, useTheme } from '@/lib/theme';
 import { nav } from '@/lib/ui';
-import { artAt, hueGrad, okArt, rnum } from '@/lib/util';
+import { artAt, hueGrad, okArt } from '@/lib/util';
 
 // The lifetime mosaic, as on the website: everything someone has logged, oldest first, as one wall of covers, as big as it can be
 // with every tile on screen at once. The first tile of each month carries the month.
@@ -87,7 +87,7 @@ export default function LifeScreen() {
               key={r.id}
               onPress={() => nav.song(revSong(r))}
               style={{ width: sz, height: sz, borderRadius: 2, overflow: 'hidden', backgroundColor: hueGrad(r.title + r.artist)[0] }}
-              accessibilityLabel={`${r.title} by ${r.artist}, ${rnum(r.rating).toFixed(1)} stars, ${lifeMonth(r.date, { day: 'numeric', month: 'short', year: 'numeric' })}`}>
+              accessibilityLabel={`${r.title} by ${r.artist}, ${r.rating} stars, ${lifeMonth(r.date, { day: 'numeric', month: 'short', year: 'numeric' })}`}>
               {okArt(r.art) ? <Image source={{ uri: artAt(r.art, sz > 60 ? 160 : 100) }} style={{ width: sz, height: sz }} /> : null}
               {mk && sz >= 26 ? (
                 <Text style={{ position: 'absolute', left: 2, bottom: 2, fontFamily: F.bold, fontSize: 8, color: '#fff', backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 3, borderRadius: 3, overflow: 'hidden' }}>

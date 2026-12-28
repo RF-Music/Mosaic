@@ -19,7 +19,7 @@ import { ease, knock, tick } from '@/lib/motion';
 import { ANON, S, acct, cardSig, cmN, emit, inLater, likeN, liked, logged, mosHasRev, revSong, shN, tileN, useSel, type Review } from '@/lib/store';
 import { F } from '@/lib/theme';
 import { nav } from '@/lib/ui';
-import { artAt, hueGrad, numS, okArt, rnum } from '@/lib/util';
+import { artAt, hueGrad, numS, okArt } from '@/lib/util';
 
 // A review card, as the home page draws it, everywhere reviews are listed: artwork on the left (tap it and it turns over to show the
 // song's details), the song and the review on the right, the ear at the top right (tap to hear it; your apps drop down) with your
@@ -104,10 +104,7 @@ export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: 
             <Avatar a={acct(r.user)} size={30} />
           </Press>
         )}
-        <View style={st.rate}>
-          <StarBar value={r.rating} width={90} color="#fff" empty="rgba(255,255,255,0.22)" />
-          <Text style={st.rateNum}>{rnum(r.rating).toFixed(1)}</Text>
-        </View>
+        <StarBar value={r.rating} width={96} color="#fff" empty="rgba(255,255,255,0.22)" label={`${r.rating} out of 5 stars`} />
         <View style={{ flex: 1 }} />
         <Acts
           r={r}
@@ -250,8 +247,6 @@ const st = StyleSheet.create({
   body: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: '#fff', textAlign: 'center' },
   words: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 2 },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 2 },
-  rate: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rateNum: { fontFamily: F.bold, fontSize: 16, color: '#fff' },
   acts: { flexDirection: 'row', alignItems: 'center' },
   act: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, minHeight: 32 },
   count: { fontFamily: F.medium, fontSize: 12.5, color: '#fff' },

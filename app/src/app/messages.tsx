@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Alert, KeyboardAvoidingView, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Avatar, BackLink } from '@/components/bits';
+import { Avatar, BackLink, StarBar } from '@/components/bits';
 import { useChrome } from '@/components/page';
 import { Press } from '@/components/press';
 import { TOP_H } from '@/components/top-bar';
@@ -14,7 +14,6 @@ import { ease, tick } from '@/lib/motion';
 import { S, acct, dmAll, dmThreads, isFol, revOf, revSong, useStore, type Msg } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { UI, nav, uiEmit } from '@/lib/ui';
-import { rnum } from '@/lib/util';
 
 // Messages, as on the website: text, and reviews shared from a review's share tray (each lands in your chat with that person). New
 // messages arrive live, with a quiet check as a backstop; opening a chat marks it read and the sender sees "Seen".
@@ -349,9 +348,12 @@ function Bubble({ t, x, mine, sel, onSel }: { t: Theme; x: Msg; mine: boolean; s
               <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.soft }} numberOfLines={1}>
                 {r.artist}
               </Text>
-              <Text style={{ fontFamily: F.semibold, fontSize: 12, color: t.ink }}>
-                ★ {rnum(r.rating).toFixed(1)} <Text style={{ color: t.soft, fontFamily: F.regular }}>· {r.user}</Text>
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
+                <StarBar value={r.rating} width={64} label={`${r.rating} out of 5 stars`} />
+                <Text style={{ flexShrink: 1, fontFamily: F.regular, fontSize: 12, color: t.soft }} numberOfLines={1}>
+                  · {r.user}
+                </Text>
+              </View>
               {r.text ? (
                 <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: t.ink, marginTop: 2 }} numberOfLines={2}>
                   “{r.text}”

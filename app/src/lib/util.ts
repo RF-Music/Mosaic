@@ -5,6 +5,17 @@ export function rnum(v: unknown) {
   return Number.isFinite(n) ? Math.min(5, Math.max(0, Math.round(n * 10) / 10)) : 0;
 }
 
+// a review's own rating: stars only go up in halves (anything saved in between, before they did, reads as the nearest half)
+export function rhalf(v: unknown) {
+  const n = rnum(v);
+  return n ? Math.max(0.5, Math.round(n * 2) / 2) : 0;
+}
+// stars are only ever shown as stars, never with a number. Typed out, for where there's only plain text to put them in: ★★★★½
+export function starTxt(v: unknown) {
+  const n = rhalf(v);
+  return '★★★★★'.slice(0, Math.floor(n)) + (n % 1 ? '½' : '');
+}
+
 export function okArt(u: unknown): u is string {
   return typeof u === 'string' && /^https:\/\/[\w.-]+\.mzstatic\.com\//.test(u);
 }
@@ -122,7 +133,7 @@ export function weekdayName(day: string) {
   return new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
 }
 
-/* ---------- stars: every 0.1 fills an equal share of the star's area, as on the site ---------- */
+/* ---------- stars: every 0.1 (an average can land on any) fills an equal share of the star's area, as on the site ---------- */
 const SW = [0, 0.257, 0.325, 0.393, 0.451, 0.5, 0.549, 0.607, 0.675, 0.743];
 // how far along a row of five stars (0-100) the fill ends for rating v
 export function starPct(v: number) {

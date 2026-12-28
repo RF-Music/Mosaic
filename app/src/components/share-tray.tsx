@@ -15,12 +15,12 @@ import { S, acct, me, type Review } from '@/lib/store';
 import { SITE } from '@/lib/supabase';
 import { F, useTheme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
-import { artAt, hueGrad, okArt, rnum } from '@/lib/util';
+import { artAt, hueGrad, okArt, starTxt } from '@/lib/util';
 
 // the words a shared review travels with
 export function sendText(r: Review) {
   const t = String(r.text || '').trim();
-  return (t ? '“' + t + '” — ' + r.title : '“' + r.title + '”') + ' by ' + r.artist + ', rated ' + rnum(r.rating).toFixed(1) + '/5 on Mosaic';
+  return (t ? '“' + t + '” — ' + r.title : '“' + r.title + '”') + ' by ' + r.artist + ', ' + starTxt(r.rating) + ' on Mosaic';
 }
 
 // who you can send a review to: people you follow and people who follow you, both ways first
@@ -205,9 +205,8 @@ function StoryCard({ r }: { r: Review }) {
         <Text numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 12.5, color: 'rgba(255,255,255,0.72)', marginTop: 4 }}>
           {r.artist}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 16 }}>
+        <View style={{ marginTop: 16 }}>
           <StarBar value={r.rating} width={120} color="#fff" empty="rgba(255,255,255,0.26)" />
-          <Text style={{ fontFamily: F.bold, fontSize: 17, color: '#fff' }}>{rnum(r.rating).toFixed(1)}</Text>
         </View>
         {r.text ? (
           <Text

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
+import { StarBar } from '@/components/bits';
 import { useHoldStill } from '@/lib/ui';
 import { pl, rnum } from '@/lib/util';
 import type { Review } from '@/lib/store';
@@ -59,10 +60,6 @@ function rdPath(d: number[], W: number, H: number, L: number) {
 
 // room left on the right of the graph, so a dot (or the pointer) on 5 stars isn't cut in half by the edge
 const R = 7;
-
-export function starLab(v: number) {
-  return (v % 1 ? v.toFixed(1) : String(v)) + '★';
-}
 
 export function RatingCurve({
   rs,
@@ -161,7 +158,6 @@ export function RatingCurve({
   const px = cur != null ? xOf(cur / 10) : 0;
   const k = cur != null ? cnt(cur) : 0;
   const py = cur != null ? (k ? H - 2 - (k / ax.top) * (H - 9) : H - 2 - d[cur] * (H - 9)) : 0;
-  const lab = cur != null ? (cur / 10).toFixed(1) + '★ · ' + (k ? pl(k, 'review') : 'none') : '';
   const faint = ink === '#fff' ? 'rgba(255,255,255,' : 'rgba(0,0,0,';
   return (
     <View onLayout={(e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width))} style={{ height: H + 18 }} {...pan.panHandlers}>
@@ -227,8 +223,9 @@ export function RatingCurve({
         </View>
       ) : null}
       {cur != null && (touch || sel != null) && W ? (
-        <View pointerEvents="none" style={[st.tip, { left: Math.max(0, Math.min(px + 10 + 110 <= W ? px + 10 : px - 120, W - 110)), top: Math.max(0, Math.min(py - 10, H - 20)) }]}>
-          <Text style={st.tipT}>{lab}</Text>
+        <View pointerEvents="none" style={[st.tip, { left: Math.max(0, Math.min(px + 10 + 130 <= W ? px + 10 : px - 140, W - 130)), top: Math.max(0, Math.min(py - 10, H - 20)) }]}>
+          <StarBar value={(cur ?? 0) / 10} width={52} color="#fff" empty="rgba(255,255,255,0.25)" label={`${(cur ?? 0) / 10} stars`} />
+          <Text style={st.tipT}>{k ? pl(k, 'review') : 'none'}</Text>
         </View>
       ) : null}
     </View>
@@ -238,6 +235,6 @@ export function RatingCurve({
 const st = StyleSheet.create({
   labs: { position: 'absolute', bottom: 0, height: 14 },
   lab: { position: 'absolute', width: 24, textAlign: 'center', fontFamily: F.medium, fontSize: 9 },
-  tip: { position: 'absolute', backgroundColor: 'rgba(20,18,24,0.92)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  tip: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(20,18,24,0.92)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   tipT: { fontFamily: F.semibold, fontSize: 11, color: '#fff' },
 });

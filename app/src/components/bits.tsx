@@ -83,14 +83,15 @@ export function Incognito({ size, color = 'rgba(255,255,255,0.9)', band = '#3433
   );
 }
 
-/* ---------- the site's row of five stars, filled to the tenth (every 0.1 adds an equal share of a star's area) ---------- */
+/* ---------- the site's row of five stars: a review's in halves, a song's average to the tenth (every 0.1 adds an equal share of a
+   star's area). label: what VoiceOver says for them, where nothing round them does ---------- */
 let SBID = 0;
-export function StarBar({ value, width = 100, color, empty }: { value: number; width?: number; color?: string; empty?: string }) {
+export function StarBar({ value, width = 100, color, empty, label }: { value: number; width?: number; color?: string; empty?: string; label?: string }) {
   const { t } = useTheme();
   const [id] = useState(() => 'sb' + ++SBID);
   const h = (width * 15.56) / 100;
   return (
-    <Svg width={width} height={h} viewBox="0 0 100 15.56">
+    <Svg width={width} height={h} viewBox="0 0 100 15.56" accessible={!!label} accessibilityLabel={label}>
       <Defs>
         <ClipPath id={id}>
           <Rect x="0" y="0" width={starPct(value)} height="15.56" />

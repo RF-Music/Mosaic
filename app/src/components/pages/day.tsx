@@ -8,7 +8,7 @@ import { AccessibilityInfo, Alert, Animated, Easing, Linking, Modal, Pressable, 
 import Svg, { Circle, Defs, G, LinearGradient as SvgGrad, Path, RadialGradient, Stop, Text as SvgText } from 'react-native-svg';
 
 import { Arrive, Lines, Rise } from '@/components/arrive';
-import { AnonAvatar, Avatar, Btn, Count } from '@/components/bits';
+import { AnonAvatar, Avatar, Btn, Count, StarBar } from '@/components/bits';
 import { SdGlow, WdIntro } from '@/components/day-intros';
 import { Ear } from '@/components/ear';
 import { Comments } from '@/components/comments';
@@ -29,7 +29,7 @@ import { ANON, acct, cmN, emit, likeN, liked, myReview, revSong, S, standings, u
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { nav, openDay, P, UI, useUISel } from '@/lib/ui';
-import { artAt, bigArt, dayAdd, dayName, dayNum, hue, leftText, nth, okArt, pl, reEsc, rnum, ukDay, weekdayName } from '@/lib/util';
+import { artAt, bigArt, dayAdd, dayName, dayNum, hue, leftText, nth, okArt, pl, reEsc, ukDay, weekdayName } from '@/lib/util';
 
 /* The day page, as on the website: a yin and yang to choose between today's Song of the Day and Word of the Day. Fred (the admin)
    picks a song and a word for each day, and today's go up for everyone at midnight UK time. */
@@ -596,10 +596,7 @@ function SdRow({ r, t }: { r: Review; t: Theme }) {
             <Avatar a={acct(r.user)} size={24} />
           </Pressable>
         )}
-        <View style={st.sdrr} accessible accessibilityLabel={`Rated ${rnum(r.rating).toFixed(1)} out of 5`}>
-          <SymbolView name="star.fill" size={12} tintColor="#e0a526" />
-          <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{rnum(r.rating).toFixed(1)}</Text>
-        </View>
+        <StarBar value={r.rating} width={66} color="#e0a526" label={`${r.rating} out of 5 stars`} />
         <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 14, color: t.ink }} numberOfLines={1}>
           {r.text || ''}
         </Text>
@@ -1123,13 +1120,15 @@ function UsedIn({ w, t }: { w: string; t: Theme }) {
                   <Text style={[st.b, { color: t.ink }]} numberOfLines={1}>
                     {r.title}
                   </Text>
-                  <Text style={[st.meta, { color: t.soft }]} numberOfLines={1}>
-                    {r.artist} ·{' '}
-                    <Text style={{ fontFamily: F.semibold, color: t.ink }} onPress={() => nav.user(r.user, S.user)}>
-                      {r.user}
-                    </Text>{' '}
-                    · {rnum(r.rating).toFixed(1)}★
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Text style={[st.meta, { color: t.soft, flexShrink: 1 }]} numberOfLines={1}>
+                      {r.artist} ·{' '}
+                      <Text style={{ fontFamily: F.semibold, color: t.ink }} onPress={() => nav.user(r.user, S.user)}>
+                        {r.user}
+                      </Text>
+                    </Text>
+                    <StarBar value={r.rating} width={66} label={`${r.rating} out of 5 stars`} />
+                  </View>
                   <Text style={[st.rsn, { color: t.ink }]}>
                     {sn.pre}
                     {sn.hit ? <Text style={{ backgroundColor: t.pop + '4d' }}>{sn.hit}</Text> : null}
@@ -1302,7 +1301,6 @@ const st = StyleSheet.create({
   sdrel: { fontFamily: F.medium, fontSize: 14, lineHeight: 20, minHeight: 20, marginTop: 14, textAlign: 'center', maxWidth: 330 },
   sdst: { fontFamily: F.regular, fontSize: 13, lineHeight: 19, opacity: 0.72, marginTop: 8, textAlign: 'center', maxWidth: 330 },
   sdr: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 10, paddingRight: 6, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth },
-  sdrr: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   act: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingVertical: 5 },
   cmBox: { marginTop: 4, marginBottom: 2, borderRadius: 10, backgroundColor: '#1b1a20', paddingHorizontal: 12, paddingVertical: 8 },
   box: { flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 14 },

@@ -35,17 +35,17 @@ import { S, emit, inLater, loadLater, myReview, revOf, revSong, useStore, type S
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { P, goPage, songFromParams, useHoldStill } from '@/lib/ui';
-import { artAt, chained, clipWords, hueGrad, okArt, rnum, starPct, STAR_PATH, wordsOf } from '@/lib/util';
+import { artAt, chained, clipWords, hueGrad, okArt, starPct, STAR_PATH, wordsOf } from '@/lib/util';
 
 // The Log page, laid out like Listen: behind it the artwork, blurred and as wide as the screen, spreading out from the cover; the
-// stars (press on them and slide along: they follow in tenths of a star; a plain tap gives a half or whole star) and the name above
+// stars (tap one, or press and slide along: they go up half a star at a time, and there's never a number) and the name above
 // a big cover, the part of a song that plays in Listen right under it, then how it makes you feel (as big as the name, as in Listen):
 // up to five words, and it can't be left out. Then posting anonymously, and deleting a review you're
 // editing. A tap on the cover plays the part you've picked. A tap on the words box brings up the writer, docked on top of the keyboard.
 // The page never moves: it doesn't scroll (the cover takes whatever height the rest leaves), and it can't be swiped away (_layout.tsx), so sliding along the stars or the part that plays is only ever that.
 
 const CLIPW = 15;
-const STAR_W = 190;
+const STAR_W = 230;
 const ASK = 'How does this make you feel?';
 // a review has to say something: a word in any language, a number or an emoji (a lone full stop doesn't count)
 const SAYS = /[\p{L}\p{N}\u203c-\u2bff\u{1f000}-\u{1faff}]/u;
@@ -80,7 +80,7 @@ export default function LogScreen() {
   const idle = usePresence(!!cp.url && !cp.playing);
   const n = wordsOf(text);
   // putting something right takes its message away
-  const rate = (v: number | ((x: number) => number)) => {
+  const rate = (v: number) => {
     setRating(v);
     setErr('');
   };
@@ -103,11 +103,6 @@ export default function LogScreen() {
   // what the words box asks while it's empty
   const hint = ASK;
   const tall = (k: 'k' | 'a' | 'b', h: number) => setHs((x) => (Math.abs(x[k] - h) < 1 ? x : { ...x, [k]: h }));
-  // the rating a tenth up or down
-  const nudge = (d: number) => {
-    tick();
-    rate((x) => rnum(x + d));
-  };
 
   async function save() {
     if (!s || busy) return;
@@ -174,33 +169,7 @@ export default function LogScreen() {
 
         {/* above the cover: the stars, then the name */}
         <View style={st.above} onLayout={(e) => tall('a', e.nativeEvent.layout.height)}>
-          <View style={st.rate}>
-            <View style={st.side} />
-            <Stars value={rating} onChange={rate} size={STAR_W / 5} />
-            <View style={[st.side, st.sideR]}>
-              <Text style={[st.rval, { color: t.ink }]}>{rating.toFixed(1)}</Text>
-              {/* a tenth up or down: one thin two-part button, each half big enough to hit without aiming, with a tick you can feel */}
-              <View style={[st.step, { borderColor: edge }]}>
-                <Pressable
-                  onPress={() => nudge(0.1)}
-                  hitSlop={{ top: 10, left: 10, right: 12 }}
-                  style={({ pressed }) => [st.stepB, pressed && { backgroundColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' }]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Raise rating by 0.1">
-                  <SymbolView name="chevron.up" size={14} weight="semibold" tintColor={t.ink} />
-                </Pressable>
-                <View style={[st.stepLine, { backgroundColor: edge }]} />
-                <Pressable
-                  onPress={() => nudge(-0.1)}
-                  hitSlop={{ bottom: 10, left: 10, right: 12 }}
-                  style={({ pressed }) => [st.stepB, pressed && { backgroundColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' }]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Lower rating by 0.1">
-                  <SymbolView name="chevron.down" size={14} weight="semibold" tintColor={t.ink} />
-                </Pressable>
-              </View>
-            </View>
-          </View>
+          <Stars value={rating} onChange={rate} size={STAR_W / 5} />
           <Text style={[st.title, { color: t.ink }]} numberOfLines={2}>
             {s.title}
           </Text>
@@ -401,7 +370,8 @@ function Writer({
   );
 }
 
-// press on a row of stars and slide along it: the rating follows in tenths of a star (a plain tap gives a half or whole star)
+// tap a star, or press and slide along the row: the rating goes up half a star at a time, filling as far as your finger (VoiceOver's swipe
+// up and down does the same)
 function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: number) => void; size?: number }) {
   const { t } = useTheme();
   const W = size * 5; // five stars, each a fifth of the row
@@ -417,12 +387,8 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
   const hold = useHoldStill();
   const pan = useMemo(() => {
     const from = (x: number) => {
-      // which star and how far into it, by area, in tenths
-      const u = Math.max(0, Math.min(100, (x / box.current) * 100));
-      const k = Math.floor(u / 20);
-      const inStar = (u - 20 * k - 3.44) / 13.12;
-      const f = Math.max(0, Math.min(1, inStar));
-      return Math.max(0.1, Math.min(5, Math.round((k + f) * 10) / 10));
+      // the half star it's on
+      return Math.max(0.5, Math.min(5, Math.ceil((x / box.current) * 10) / 2));
     };
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -440,7 +406,7 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
         const v = from(startX.current + g.dx);
         if (v === last.current) return;
         // a tick you can feel at every half star
-        if (Math.round(v * 2) !== Math.round(last.current * 2)) tick();
+        tick();
         last.current = v;
         cb.current(v);
       },
@@ -448,10 +414,8 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
         hold(false);
         if (!moved.current) {
           // a tap: the left half of a star gives a half star, the right half the whole star
-          const u = (startX.current / box.current) * 5;
-          const i = Math.min(5, Math.floor(u) + 1);
           tick();
-          cb.current(u - (i - 1) < 0.5 ? i - 0.5 : i);
+          cb.current(from(startX.current));
         }
       },
       onPanResponderTerminate: () => hold(false),
@@ -459,7 +423,7 @@ function Stars({ value, onChange, size = 34 }: { value: number; onChange: (v: nu
   }, [hold]);
   const [id] = useState(() => 'st' + Math.random().toString(36).slice(2));
   return (
-    <View onLayout={(e) => (box.current = e.nativeEvent.layout.width)} {...pan.panHandlers} style={{ width: W, height: Hh + 8, justifyContent: 'center' }} accessibilityRole="adjustable" accessibilityLabel={`Rating ${value.toFixed(1)} out of 5`}>
+    <View onLayout={(e) => (box.current = e.nativeEvent.layout.width)} {...pan.panHandlers} style={{ width: W, height: Hh + 8, justifyContent: 'center' }} accessible accessibilityRole="adjustable" accessibilityLabel="Rating" accessibilityValue={{ text: value ? `${value} out of 5 stars` : 'none yet' }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(e) => onChange(Math.max(0.5, Math.min(5, value + (e.nativeEvent.actionName === 'increment' ? 0.5 : -0.5))))}>
       <View pointerEvents="none">
         <Svg width={W} height={Hh} viewBox="0 0 100 15.56">
           <Defs>
@@ -709,13 +673,6 @@ function fmt(x: number) {
 
 const st = StyleSheet.create({
   above: { alignItems: 'center' },
-  rate: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
-  side: { flex: 1 },
-  sideR: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 10 },
-  rval: { fontFamily: F.bold, fontSize: 21, fontVariant: ['tabular-nums'] },
-  step: { width: 32, borderWidth: 1, borderRadius: 10, overflow: 'hidden' },
-  stepB: { height: 22, alignItems: 'center', justifyContent: 'center' },
-  stepLine: { height: StyleSheet.hairlineWidth },
   title: { fontFamily: F.semibold, fontSize: 22, lineHeight: 27, textAlign: 'center', marginTop: 10, paddingHorizontal: 4 },
   artist: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, textAlign: 'center', marginTop: 2, marginBottom: 16, paddingHorizontal: 4 },
   cover: { borderRadius: 10, overflow: 'hidden' },
