@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { fullMoonDay } from './moon';
 import { validPlats } from './plat';
 import { supabase } from './supabase';
-import { fold, monthKey, okArt, okId, okPic, rhalf, ukDay, upArt } from './util';
+import { fold, monthKey, okArt, okId, okPic, rhalf, rnum, ukDay, upArt } from './util';
 
 // Everything the app knows, in one place, loaded the way the website loads it (one round of requests for it all). Screens read
 // from S and redraw whenever something changes (emit()).
@@ -88,7 +88,6 @@ export const S = {
   dwell: {} as Record<string, { v: number; ms: number; k: number }>,
   mos: {} as Record<string, Tile[]>,
   mosOK: false,
-  tileN: {} as Record<string, number>,
   sotd: { days: {} as Record<string, SdSong>, entries: {} as Record<string, SdEntry[]>, admin: false },
   sotdOK: false,
   wotd: { days: {} as Record<string, string>, admin: false },
@@ -203,6 +202,24 @@ export function songReviews(s: SongRef) {
     a = s.artist.toLowerCase();
   return S.reviews.filter((r) => r.type === s.type && r.title.toLowerCase() === t && r.artist.toLowerCase() === a);
 }
+// how everyone's rated a song, for the cards of its reviews: 0 until more than one person has felt it (with just one it'd only be their own
+// stars again). Every song's is added up once each time something changes rather than once for every review on the screen
+let AVGS: { v: number; l: Review[]; n: number; k: Map<string, { n: number; sum: number }> } | null = null;
+export function songAvg(s: SongRef) {
+  if (!AVGS || AVGS.v !== version || AVGS.l !== S.reviews || AVGS.n !== S.reviews.length) {
+    const k = new Map<string, { n: number; sum: number }>();
+    S.reviews.forEach((r) => {
+      const m = mosKey(r),
+        x = k.get(m) || { n: 0, sum: 0 };
+      x.n++;
+      x.sum += rnum(r.rating);
+      k.set(m, x);
+    });
+    AVGS = { v: version, l: S.reviews, n: S.reviews.length, k };
+  }
+  const x = AVGS.k.get(mosKey(s));
+  return x && x.n > 1 ? x.sum / x.n : 0;
+}
 // have you felt this song? (once you have, there's no Feel later for it)
 export function logged(it: SongRef | null | undefined) {
   if (!it || !S.user) return false;
@@ -273,10 +290,6 @@ export function mosRevealMoon() {
 }
 export function mosOpen() {
   return +ukDay().slice(8, 10) >= mosRevealDay();
-}
-export function tileN(id: number | string | null | undefined) {
-  if (id == null) return 0;
-  return S.tileN[String(id)] || 0;
 }
 export function mosItem(t: Partial<Tile> & { title: string; artist: string }, rid?: string | number | null): Tile {
   const rv = rid !== undefined ? rid : t.rid;
@@ -431,7 +444,7 @@ export function cardSig(r: Review) {
     likeN(id),
     cmN(id),
     shN(id),
-    tileN(id),
+    songAvg(s),
     mosHasRev(id),
     inLater(s),
     logged(s),
@@ -621,16 +634,6 @@ export async function loadMosaic(pre?: PromiseLike<any>) {
         rid: x.review_id != null ? String(x.review_id) : null,
       });
     });
-    try {
-      const tc = await supabase.rpc('review_tile_counts');
-      if (!tc.error) {
-        const o: Record<string, number> = {};
-        ((tc.data as any[]) || []).forEach((x) => {
-          o[String(x.review_id)] = x.n;
-        });
-        S.tileN = o;
-      }
-    } catch {}
     S.mos = m;
     return true;
   } catch {

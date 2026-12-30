@@ -463,15 +463,6 @@ export function tileToggle(s: SongRef, rid?: number | string | null) {
     toast(full);
     return;
   }
-  const tn = S.tileN,
-    bump = (x: string | null | undefined, d: number) => {
-      if (x) tn[x] = Math.max(0, (tn[x] || 0) + d);
-    };
-  if (off) bump(cur!.rid, -1);
-  else {
-    if (swap) bump(cur!.rid, -1);
-    bump(r, 1);
-  }
   S.mos[k] = off ? mine.filter((x) => mosKey(x) !== key) : swap ? mine.map((x) => (mosKey(x) === key ? it : x)) : mine.concat([it]);
   emit();
   const p = off ? untileApi(s) : swap ? untileApi(s).then((x: any) => (x && x.error ? x : tileApi(it))) : tileApi(it);

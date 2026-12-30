@@ -16,17 +16,19 @@ import { ShareTray } from '@/components/share-tray';
 import { WordText } from '@/components/word-box';
 import * as api from '@/lib/api';
 import { ease, knock, tick } from '@/lib/motion';
-import { ANON, S, acct, cardSig, cmN, emit, inLater, likeN, liked, logged, mosHasRev, revSong, shN, tileN, useSel, type Review } from '@/lib/store';
+import { ANON, S, acct, cardSig, cmN, emit, inLater, likeN, liked, logged, mosHasRev, revSong, shN, songAvg, useSel, type Review } from '@/lib/store';
 import { F } from '@/lib/theme';
 import { nav } from '@/lib/ui';
 import { artAt, hueGrad, numS, okArt } from '@/lib/util';
 
 // A review card, as the home page draws it, everywhere reviews are listed: artwork on the left (tap it and it turns over to show the
 // song's details), the song and the review on the right, the ear at the top right (tap to hear it; your apps drop down) with your
-// pencil on your own, and along the bottom who logged it, the stars, and tile, like, comment, share and feel later. Behind it all,
-// a soft blur of the artwork (light enough that its colours and shapes still show). Words are white on every look, as on the website.
+// pencil on your own, and along the bottom who felt it and their stars (centred together under the artwork), and tile, like, comment,
+// share and feel later. Under who it's by is the song's average, in stars, once more than one person has felt it (avg off leaves it out:
+// the song's own page has it big at the top). Behind it all, a soft blur of the artwork (light enough that its colours and shapes still
+// show). Words are white on every look, as on the website.
 // Each card keeps an eye on what it shows (cardSig) and redraws itself only when that changes: a like redraws the one you liked.
-export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: boolean }) {
+export const ReviewCard = memo(function ReviewCard({ r, hl, avg = true }: { r: Review; hl?: boolean; avg?: boolean }) {
   useSel(() => cardSig(r));
   // the card itself: its song plays from the ear only while some of it is on screen
   const card = useRef<ComponentRef<typeof View>>(null);
@@ -36,6 +38,7 @@ export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: 
   // posted anonymously (yours too): the hat and glasses, never the writer's picture
   const an = r.anon || r.user === ANON;
   const s = revSong(r);
+  const av = avg ? songAvg(s) : 0;
   const open = !!S.cm[r.id];
   const g = hueGrad(r.title + r.artist, 34, 24);
   return (
@@ -75,6 +78,12 @@ export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: 
               <Text style={st.artist} numberOfLines={1}>
                 {r.artist}
               </Text>
+              {av ? (
+                <View style={st.avg} accessible accessibilityLabel={`Average ${av.toFixed(1)} out of 5 stars`}>
+                  <Text style={st.avgT}>Avg</Text>
+                  <StarBar value={av} width={64} color="#fff" empty="rgba(255,255,255,0.28)" />
+                </View>
+              ) : null}
             </View>
             <View style={st.tr}>
               <Ear k={'rv:' + r.id} song={s} clip={r.clip} size={21} within={card} />
@@ -95,16 +104,22 @@ export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: 
       </View>
 
       <View style={st.foot}>
-        {an ? (
-          <View accessibilityLabel="Posted anonymously" style={{ marginRight: 8 }}>
-            <AnonAvatar size={30} />
+        {/* as wide as the artwork, with the picture and the stars in the middle of it. (The stars leave a sliver empty after the last one, so
+            they're let out by that much: it's what you see that's centred) */}
+        <View style={st.who}>
+          {an ? (
+            <View accessibilityLabel="Posted anonymously" style={{ marginRight: 8 }}>
+              <AnonAvatar size={30} />
+            </View>
+          ) : (
+            <Press onPress={() => nav.user(r.user, S.user)} accessibilityLabel={r.user + "'s profile"} box={{ marginRight: 8 }}>
+              <Avatar a={acct(r.user)} size={30} />
+            </Press>
+          )}
+          <View style={{ marginRight: -3 }}>
+            <StarBar value={r.rating} width={96} color="#fff" empty="rgba(255,255,255,0.22)" label={`${r.rating} out of 5 stars`} />
           </View>
-        ) : (
-          <Press onPress={() => nav.user(r.user, S.user)} accessibilityLabel={r.user + "'s profile"} box={{ marginRight: 8 }}>
-            <Avatar a={acct(r.user)} size={30} />
-          </Press>
-        )}
-        <StarBar value={r.rating} width={96} color="#fff" empty="rgba(255,255,255,0.22)" label={`${r.rating} out of 5 stars`} />
+        </View>
         <View style={{ flex: 1 }} />
         <Acts
           r={r}
@@ -158,7 +173,7 @@ const GRID_ON = (
   </Svg>
 );
 
-// tile, like, comments, share and feel later, with their counts (an infinite one is ∞)
+// tile, like, comments, share and feel later; like, comments and share with their counts (an infinite one is ∞), tile just on or off
 function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: boolean; onShare: () => void }) {
   const lk = liked(r.id);
   const tl = mosHasRev(r.id);
@@ -168,7 +183,6 @@ function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: bo
       {S.user && S.mosOK ? (
         <Act
           label={tl ? 'Tiled: take this review out of your mosaic' : 'Tile this review'}
-          n={tileN(r.id)}
           onPress={() => {
             if (tl) tick();
             else knock();
@@ -244,9 +258,13 @@ const st = StyleSheet.create({
   tr: { alignItems: 'center', minWidth: 24, zIndex: 5 },
   title: { fontFamily: F.bold, fontSize: 18, lineHeight: 22, color: '#fff' },
   artist: { fontFamily: F.medium, fontSize: 14.5, lineHeight: 19, color: 'rgba(255,255,255,0.88)', marginTop: 3 },
+  avg: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, opacity: 0.8 },
+  avgT: { fontFamily: F.medium, fontSize: 12, color: '#fff' },
   body: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: '#fff', textAlign: 'center' },
   words: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 2 },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 2 },
+  // (artBox's width; it gives way first if the buttons need more room)
+  who: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '45%', minWidth: 134, flexShrink: 1 },
   acts: { flexDirection: 'row', alignItems: 'center' },
   act: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 4, minHeight: 32 },
   count: { fontFamily: F.medium, fontSize: 12.5, color: '#fff' },

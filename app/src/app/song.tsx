@@ -233,7 +233,7 @@ export default function SongScreen() {
           <Animated.View style={{ gap: 14, opacity: show }}>
             {(settled || hl ? shown : shown.slice(0, 2)).map((r) => (
               <View key={r.id} onLayout={(e) => (ys[String(r.id)] == null ? setYs((x) => ({ ...x, [String(r.id)]: e.nativeEvent.layout.y })) : null)}>
-                <ReviewCard r={r} hl={hl === String(r.id)} />
+                <ReviewCard r={r} hl={hl === String(r.id)} avg={false} />
               </View>
             ))}
           </Animated.View>

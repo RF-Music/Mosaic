@@ -41,7 +41,7 @@ import { fmtDay } from '@/lib/info';
 import { knock, Motion, tick } from '@/lib/motion';
 import { BIG3, PLATIDX, platUrl } from '@/lib/plat';
 import { prefetchPrev, prevFor, pvLong, pvStop, setPvLong } from '@/lib/preview';
-import { ANON, S, acct, cardSig, cmN, inLater, likeN, liked, logged, mosHasRev, myReview, revSong, shN, songReviews, tileN, useSel, type Review } from '@/lib/store';
+import { ANON, S, acct, cardSig, cmN, inLater, likeN, liked, logged, mosHasRev, myReview, revSong, shN, songReviews, useSel, type Review } from '@/lib/store';
 import { F, LISTEN_THEME } from '@/lib/theme';
 import { toast } from '@/lib/toast';
 import { UI, lockPager, nav, useStill } from '@/lib/ui';
@@ -49,7 +49,7 @@ import { artAt, numS, pl } from '@/lib/util';
 
 // Listen, as in the home-screen app: swipe up through tiles. Behind each cover is the same artwork, blurred and as wide as the
 // screen, its top and bottom edges carried on up and down, a touch brighter the higher the stars. Each plays its preview (the
-// 15 seconds its reviewer picked, or the whole 30). A tap on the cover turns it over, for the rating graph and the details (you can
+// 15 seconds its reviewer picked, or the whole 30). A tap on the cover turns it over, for the details and the rating graph under them (you can
 // still swipe on to the next song, or across to another page, with it turned over, except while a finger slides along the graph, which
 // holds everything still), and a double tap likes. Who felt it, their stars (in a flat line) and the review under them sit above the
 // cover, the song's name at the bottom, and when it was posted, small, in the bottom-left corner just over the bar. Just off the cover's top corners: pause on the left, and the ear on the right, its arrow
@@ -542,11 +542,10 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
               ) : null}
               {S.user && S.mosOK ? (
                 <Act
-                  icon="square.grid.2x2"
+                  icon={mosHasRev(r.id) ? 'square.grid.2x2.fill' : 'square.grid.2x2'}
                   lit={mosHasRev(r.id)}
                   on={mosHasRev(r.id)}
                   label={mosHasRev(r.id) ? 'Tiled: take this review out of your mosaic' : 'Tile this review'}
-                  count={tileN(r.id)}
                   onPress={() => api.tileToggle(song, r.id)}
                 />
               ) : null}
@@ -618,7 +617,8 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
   );
 });
 
-// the back of Listen's cover: the rating graph a song's page has, then the same details as every other cover's back, all one size
+// the back of Listen's cover: the same details as every other cover's back, all one size, then the rating graph a song's page has along
+// the bottom
 const ROW = 25;
 function Back({ r, size, onTap }: { r: Review; size: number; onTap: (e: GestureResponderEvent) => void }) {
   const s0 = revSong(r);
@@ -636,11 +636,13 @@ function Back({ r, size, onTap }: { r: Review; size: number; onTap: (e: GestureR
     <View style={{ flex: 1, backgroundColor: '#141218' }}>
       <Image source={{ uri: artAt(r.art, 100) }} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} blurRadius={24} />
       <View style={s.backIn}>
-        <View style={{ flex: 1, marginBottom: 4 }} onLayout={(e) => setGh(Math.floor(e.nativeEvent.layout.height))}>
-          {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" onTap={onTap} /> : null}
-        </View>
         <View style={{ height: list.length * ROW * Math.max(1, scale) }}>
           <Stats list={list} size={size} globe="left" />
+        </View>
+        <View style={s.backGraph}>
+          <View style={{ flex: 1 }} onLayout={(e) => setGh(Math.floor(e.nativeEvent.layout.height))}>
+            {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" onTap={onTap} /> : null}
+          </View>
         </View>
       </View>
     </View>
@@ -709,7 +711,7 @@ function Bead({ label, children, onPress, on = false }: { label: string; childre
     </Press>
   );
 }
-// like, comment, share, feel later and tile, with their counts on a little white pill at the corner. lit: whether it's on, for the
+// like, comment, share, feel later and tile, the first three with their counts on a little white pill at the corner. lit: whether it's on, for the
 // ones you turn on and off: they jump as you do, with a light tap under your finger
 function Act({
   icon,
@@ -872,5 +874,7 @@ const s = StyleSheet.create({
   lenText: { fontFamily: F.semibold, fontSize: 13, color: '#fff', fontVariant: ['tabular-nums'] },
   when: { position: 'absolute', left: 20, fontFamily: F.regular, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
   hint: { position: 'absolute', left: 0, right: 0, textAlign: 'center', fontFamily: F.regular, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
-  backIn: { flex: 1, paddingHorizontal: 13, paddingTop: 11, paddingBottom: 5 },
+  backIn: { flex: 1, paddingHorizontal: 13, paddingTop: 5, paddingBottom: 9 },
+  // (the same thin line over it as between the details)
+  backGraph: { flex: 1, paddingTop: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.16)' },
 });
