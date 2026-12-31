@@ -2535,7 +2535,7 @@ html.pwa.hdc .ptb{top:calc(-1*var(--pth))}
 .ptbi::after{content:"";display:block;width:32px;height:2px;margin:0 auto;border-radius:2px;background:linear-gradient(90deg,#ff63ad,#8b6cff)}
 /* at least a screen tall, so moving to a page with little on it doesn't throw you back up to the top */
 .ptp{position:relative;box-sizing:border-box;margin:0 -14px;padding:14px 14px 0;min-height:calc(100vh - 160px);touch-action:pan-y pinch-zoom}
-html.pwa .ptp{min-height:calc(100vh - env(safe-area-inset-top,0px) - var(--pth) - var(--pbh) - 62px)}
+html.pwa .ptp{min-height:calc(100vh - env(safe-area-inset-top,0px) - var(--pth) - var(--pbh) - 60px)}
 .ptp.sl{overflow:hidden}
 .ptpg.nx{position:absolute;left:14px;right:14px}
 .ptp.sl .ptpg{will-change:transform}
@@ -3396,20 +3396,23 @@ return (l.length>1?'<div class="ptb" role="tablist" aria-label="'+(ptOwn()?'Your
 '<div class="ptp" id="ptp"><div class="ptpg">'+ptBody(k)+'</div></div>'}
 /* moves between two of them: the next is laid beside this one, then set(p) slides both (p from 0, here, to 1, there) with the line under
    the icons, and done(ok) keeps the new one or puts this one back. However far down this one you'd gone, the next starts at its own top,
-   just under the icons */
+   just under the icons, or where you'd got to on it (PTY: how far down each was left; forgotten once you're back up at the box) */
+var PTY={};
 function ptBegin(from,to){var l=ptList(),a=l.indexOf(from),b=l.indexOf(to),box=$("#ptp"),bar=document.querySelector(".ptb"),old=box&&box.firstElementChild;if(a<0||b<0||a===b||!old||!bar)return null;
-closePops();var dir=b>a?1:-1,y0=bar.getBoundingClientRect().top,dy=0,up,nx=document.createElement("div"),W=box.offsetWidth,li=bar.querySelector(".ptbi");
+closePops();var dir=b>a?1:-1,y0=bar.getBoundingClientRect().top,dy=0,up,gone,sc=scEl(),nx=document.createElement("div"),W=box.offsetWidth,li=bar.querySelector(".ptbi");
 /* (the bar along the top comes back as you go across, and the icons move down out of its way: the next page starts under where they'll be) */
 if(document.documentElement.classList.contains("hdc")){bar.style.transition="none";HDR.reset();dy=bar.getBoundingClientRect().top-y0}
-up=Math.max(0,Math.round(bar.getBoundingClientRect().bottom-box.getBoundingClientRect().top));bar.style.transition="";
+up=Math.max(0,bar.getBoundingClientRect().bottom-box.getBoundingClientRect().top);
+/* (gone: the box has gone by and the icons have stopped, even if this page is still at its top) */
+gone=up>0||bar.getBoundingClientRect().top-(sc?sc.getBoundingClientRect().top+(parseFloat(getComputedStyle(sc).paddingTop)||0):0)-(parseFloat(getComputedStyle(bar).top)||0)<2;bar.style.transition="";if(!gone)PTY={};
 if(dy&&bar.animate&&!amzCalm())bar.animate([{transform:"translateY("+-dy+"px)"},{transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.7,.2,1)"});
-nx.className="ptpg nx";nx.style.top=up+14+"px";nx.innerHTML=ptBody(to);box.appendChild(nx);box.classList.add("sl");paintSoft();fitReviews();
+var at=PTY[to]||0;nx.className="ptpg nx";nx.style.top=up+14-at+"px";nx.innerHTML=ptBody(to);box.appendChild(nx);box.classList.add("sl");paintSoft();fitReviews();
 var c={set:function(p){pgX(old,-dir*p*W);pgX(nx,dir*(1-p)*W);bar.style.setProperty("--i",String(a+(b-a)*p))},els:function(){return [old,nx,li]},
 done:function(ok){box.classList.remove("sl");
 if(!ok){nx.remove();pgX(old,null);bar.style.setProperty("--i",String(a));return}
 if(!old.isConnected)return;var y=winY();old.remove();nx.className="ptpg";nx.removeAttribute("style");S.ptab=to;S.need=null;
 [].forEach.call(bar.querySelectorAll("[data-ptab]"),function(x){x.setAttribute("aria-selected",String(x.dataset.ptab===to))});
-if(up)winTo(0,y-up);bind();ptWire()}};c.set(0);return c}
+if(gone)PTY[from]=up;if(up||at){winTo(0,Math.round(y-up+at));if(HDR.reset)HDR.reset()}bind();ptWire()}};c.set(0);return c}
 /* tapping an icon */
 function ptGo(k){if(PG.drag)return;if(PG.busy){if(!PG.now)return;PG.now()}var c=ptCur()!==k&&ptBegin(ptCur(),k);if(!c){if(ptCur()===k&&winY()>0){var b=document.querySelector(".ptb"),x=$("#ptp");if(b&&x){var d=b.getBoundingClientRect().bottom-x.getBoundingClientRect().top;if(d>0)winTo({top:winY()-d,behavior:amzCalm()?"auto":"smooth"})}}return}
 if(amzCalm()){c.set(1);c.done(true)}else pgFinish(c,true,0)}
@@ -4535,7 +4538,7 @@ if(S.tab==="msgs"&&!(S.user&&S.msgOK))S.tab="feed";
 /* S.bq: the search a song was picked from, so its Tile page can lead back there; forgotten once you leave the page */
 if(S.tab!=="review")S.bq=null;
 var sgk=S.tab==="song"&&S.song?gKey(S.song):"";if(S.sgK!==sgk){S.sgK=sgk;S.sgOpen=null}
-var pqk=S.tab+"|"+(S.tab==="user"?S.view:"");if(S.pqK!==pqk){S.pqK=pqk;S.pq="";S.pqOpen=false;S.ptab=S.ptNext||"rev"}S.ptNext=null;
+var pqk=S.tab+"|"+(S.tab==="user"?S.view:"");if(S.pqK!==pqk){S.pqK=pqk;S.pq="";S.pqOpen=false;S.ptab=S.ptNext||"rev";PTY={}}S.ptNext=null;
 var a=me(),nm=esc(S.user||""),prof=S.tab==="profile",mcur=prof||S.tab==="account"||S.tab==="editp";
 var cnt=S.reviews.filter(function(r){return r.user===S.user}).length;
 var notes=(a&&a.notes)||[],unread=notes.filter(function(n){return !n.read}).length;
