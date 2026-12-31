@@ -3,7 +3,7 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Image } from 'expo-image';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import Svg, { Path } from 'react-native-svg';
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { isValidElement, memo, useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -30,8 +30,9 @@ import { Stats, useStats } from '@/components/cover-back';
 import { EarIcon } from '@/components/ear-icon';
 import { Flip } from '@/components/flip';
 import { GLASS_GIVE } from '@/components/glass';
+import { LaterIcon } from '@/components/icons';
 import { Pop, Press, usePresence } from '@/components/press';
-import { RatingCurve } from '@/components/rating-curve';
+import { RatingBars } from '@/components/rating-bars';
 import { ShareTray } from '@/components/share-tray';
 import { Sheet } from '@/components/sheet';
 import { WordText, wordJustShut } from '@/components/word-box';
@@ -54,7 +55,7 @@ import { artAt, numS, pl } from '@/lib/util';
 // holds everything still), and a double tap likes. Who felt it, their stars (in a flat line) and the review under them sit above the
 // cover, the song's name at the bottom, and when it was posted, small, in the bottom-left corner just over the bar. Just off the cover's top corners: pause on the left, and the ear on the right, its arrow
 // under it, which drops your apps straight down, each in a bubble of its own, never over like, comment and share. Those run up from the
-// cover's bottom-right corner, feel later and tile up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its
+// cover's bottom-right corner, listen later and tile up from its bottom-left; 15s / 30s is top right. The tiles come from Home (with its
 // filters), or from someone's mosaic, to scroll through it (with Fred's mosaic × top left to go back to Home's). Swipe off to another
 // page and back and it's the same song, carrying on where it was.
 
@@ -534,9 +535,9 @@ const SlideView = memo(function SlideView({ r, i, W, H, cw, bottom, held, progre
             <View style={s.colLeft}>
               {S.laterOK && !logged(song) ? (
                 <Act
-                  icon={inLater(song) ? 'bookmark.fill' : 'bookmark'}
+                  icon={<LaterIcon size={20} on={inLater(song)} color={inLater(song) ? '#ff63ad' : '#fff'} />}
                   lit={inLater(song)}
-                  label={inLater(song) ? 'Remove from feel later' : 'Feel later'}
+                  label={inLater(song) ? 'Remove from listen later' : 'Listen later'}
                   onPress={() => api.toggleLater(song)}
                 />
               ) : null}
@@ -641,7 +642,7 @@ function Back({ r, size, onTap }: { r: Review; size: number; onTap: (e: GestureR
         </View>
         <View style={s.backGraph}>
           <View style={{ flex: 1 }} onLayout={(e) => setGh(Math.floor(e.nativeEvent.layout.height))}>
-            {gh > 50 ? <RatingCurve rs={rs} height={gh - 18} ink="#fff" onTap={onTap} /> : null}
+            {gh > 50 ? <RatingBars rs={rs} height={gh - 16} ink="#fff" onTap={onTap} /> : null}
           </View>
         </View>
       </View>
@@ -711,7 +712,7 @@ function Bead({ label, children, onPress, on = false }: { label: string; childre
     </Press>
   );
 }
-// like, comment, share, feel later and tile, the first three with their counts on a little white pill at the corner. lit: whether it's on, for the
+// like, comment, share, listen later and tile, the first three with their counts on a little white pill at the corner. lit: whether it's on, for the
 // ones you turn on and off: they jump as you do, with a light tap under your finger
 function Act({
   icon,
@@ -722,7 +723,8 @@ function Act({
   pink,
   lit,
 }: {
-  icon: SymbolViewProps['name'];
+  // one of the phone's own icons, by name, or one of Mosaic's
+  icon: SymbolViewProps['name'] | ReactElement;
   label: string;
   count?: number;
   onPress: () => void;
@@ -740,7 +742,7 @@ function Act({
     <View>
       <Bead label={n ? `${label}: ${n}` : label} onPress={go} on={on}>
         <Pop on={!!lit}>
-          <SymbolView name={icon} size={17} weight="regular" tintColor={pink || on ? '#ff63ad' : '#fff'} />
+          {isValidElement(icon) ? icon : <SymbolView name={icon as SymbolViewProps['name']} size={17} weight="regular" tintColor={pink || on ? '#ff63ad' : '#fff'} />}
         </Pop>
       </Bead>
       {n ? (

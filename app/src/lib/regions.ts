@@ -1,3 +1,5 @@
+import { fold } from './util';
+
 // Every country's name in English, by its two-letter code. (The website asks the browser for these, but iPhone apps like this one can't:
 // the part of JavaScript that knows them is missing, so places came out as Sturge Town, JM)
 const NAMES =
@@ -37,4 +39,17 @@ export function regionName(code: string) {
     for (const x of NAMES.split('|')) BY[x.slice(0, 2)] = x.slice(2);
   }
   return BY[code] || '';
+}
+
+// and the other way round: a country's code from its name, or what else people call it ('' if it isn't one)
+let CODE: Record<string, string> | null = null;
+export function regionCode(name: string) {
+  if (!CODE) {
+    CODE = {
+      uk: 'GB', 'great britain': 'GB', britain: 'GB', usa: 'US', us: 'US', 'united states of america': 'US', america: 'US', uae: 'AE', holland: 'NL', korea: 'KR',
+      turkey: 'TR', 'czech republic': 'CZ', 'ivory coast': 'CI', burma: 'MM', 'hong kong': 'HK', macau: 'MO', palestine: 'PS',
+    };
+    for (const x of NAMES.split('|')) CODE[fold(x.slice(2))] ??= x.slice(0, 2);
+  }
+  return CODE[fold(name)] || '';
 }

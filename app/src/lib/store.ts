@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { fullMoonDay } from './moon';
 import { validPlats } from './plat';
 import { supabase } from './supabase';
-import { fold, monthKey, okArt, okId, okPic, rhalf, rnum, ukDay, upArt } from './util';
+import { fold, monthKey, okArt, okId, okPic, rhalf, ukDay, upArt } from './util';
 
 // Everything the app knows, in one place, loaded the way the website loads it (one round of requests for it all). Screens read
 // from S and redraw whenever something changes (emit()).
@@ -202,25 +202,7 @@ export function songReviews(s: SongRef) {
     a = s.artist.toLowerCase();
   return S.reviews.filter((r) => r.type === s.type && r.title.toLowerCase() === t && r.artist.toLowerCase() === a);
 }
-// how everyone's rated a song, for the cards of its reviews: 0 until more than one person has felt it (with just one it'd only be their own
-// stars again). Every song's is added up once each time something changes rather than once for every review on the screen
-let AVGS: { v: number; l: Review[]; n: number; k: Map<string, { n: number; sum: number }> } | null = null;
-export function songAvg(s: SongRef) {
-  if (!AVGS || AVGS.v !== version || AVGS.l !== S.reviews || AVGS.n !== S.reviews.length) {
-    const k = new Map<string, { n: number; sum: number }>();
-    S.reviews.forEach((r) => {
-      const m = mosKey(r),
-        x = k.get(m) || { n: 0, sum: 0 };
-      x.n++;
-      x.sum += rnum(r.rating);
-      k.set(m, x);
-    });
-    AVGS = { v: version, l: S.reviews, n: S.reviews.length, k };
-  }
-  const x = AVGS.k.get(mosKey(s));
-  return x && x.n > 1 ? x.sum / x.n : 0;
-}
-// have you felt this song? (once you have, there's no Feel later for it)
+// have you felt this song? (once you have, there's no Listen later for it)
 export function logged(it: SongRef | null | undefined) {
   if (!it || !S.user) return false;
   return mineKeys().has(mosKey({ type: it.type, title: it.title || '', artist: it.artist || '' }));
@@ -252,6 +234,13 @@ export function myReview(it: SongRef | null | undefined, skip?: number | string)
         r.artist.toLowerCase() === a,
     ) || null
   );
+}
+// the reviews you've liked, most recently liked first
+export function likedRevs() {
+  const u = S.user;
+  if (!u) return [];
+  const at = (r: Review) => (S.likeAt[r.id] || {})[u] || '';
+  return S.reviews.filter((r) => !r.via && (S.likes[r.id] || []).includes(u)).sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : Number(b.id) - Number(a.id)));
 }
 export function revOf(id: number | string | null | undefined) {
   if (id == null) return undefined;
@@ -313,7 +302,7 @@ export function mosRows(n: number) {
   return o;
 }
 
-/* ---------- Feel later (its table is still called listen_later) ---------- */
+/* ---------- Listen later ---------- */
 export function lkey(t: { type?: string; title: string; artist: string }) {
   return 'Song|' + fold(t.title) + '|' + fold(t.artist);
 }
@@ -444,7 +433,6 @@ export function cardSig(r: Review) {
     likeN(id),
     cmN(id),
     shN(id),
-    songAvg(s),
     mosHasRev(id),
     inLater(s),
     logged(s),

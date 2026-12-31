@@ -1,12 +1,26 @@
-import { mbGet, placesKnown } from './places';
+import { tidy } from './find';
+import { askPlaces, mbGet, placeOf, placeWords } from './places';
+import { regionCode } from './regions';
 import { S, gKey, type Review, type SongRef } from './store';
 import { fold, okArt, reEsc, upArt } from './util';
 
 // Search, as on the website: songs and artists from Apple's catalogue; reviews on Mosaic (a song's own reviews when you
-// searched its name, slips in spelling let off, then reviews that mention the words); profiles; and artists from a place (MusicBrainz).
+// searched its name, slips in spelling let off, then reviews that mention the words); profiles; and songs from a place.
 
-export type Hit = SongRef & { thumb: string; album: string };
+// n: how many reviews it has on Mosaic (for songs from a place)
+export type Hit = SongRef & { thumb: string; album: string; n?: number };
 export type Res = { songs: Hit[] | null; artists: { name: string; genre: string }[] | null };
+
+// one of Apple's songs, as a search result
+const hitFrom = (t: any): Hit => ({
+  title: t.trackName,
+  artist: t.artistName,
+  album: t.collectionName || '',
+  art: upArt(t.artworkUrl100),
+  thumb: okArt(t.artworkUrl60) ? t.artworkUrl60 : t.artworkUrl100,
+  tid: t.trackId,
+  type: 'Song',
+});
 
 export async function searchItunes(q: string): Promise<Res> {
   const base = 'https://itunes.apple.com/search?media=music&limit=20&term=' + encodeURIComponent(q);
@@ -21,13 +35,12 @@ export async function searchItunes(q: string): Promise<Res> {
         .catch(() => null),
     ),
   );
-  const th = (t: any) => (okArt(t.artworkUrl60) ? t.artworkUrl60 : t.artworkUrl100);
   return {
     songs:
       r[0] &&
       r[0]
         .filter((t) => t.trackName && t.artistName && okArt(t.artworkUrl100))
-        .map((t) => ({ title: t.trackName, artist: t.artistName, album: t.collectionName || '', art: upArt(t.artworkUrl100), thumb: th(t), tid: t.trackId, type: 'Song' as const })),
+        .map(hitFrom),
     artists: r[1] && r[1].filter((t) => t.artistName).map((t) => ({ name: t.artistName, genre: t.primaryGenreName || '' })),
   };
 }
@@ -135,58 +148,137 @@ export function snippet(t: string, re: RegExp): { pre: string; hit: string; post
   return { pre: (st > 0 ? '…' : '') + t.slice(st, a), hit: t.slice(a, b), post: t.slice(b, en) + (en < t.length ? '…' : '') };
 }
 
-/* ---------- the Location point: artists from a place (MusicBrainz: where they're based or where they started). The ones logged on
-   Mosaic come first, then the best known (the most tagged) ---------- */
-export type Loc = { name: string; place: string; tag: string; pop: number; n: number };
-const LOCS: Record<string, Promise<Loc[] | null>> = {};
-export function locSearch(q: string): Promise<Loc[] | null> {
-  const key = fold(q);
-  const had = LOCS[key] as Promise<Loc[] | null> | undefined;
+/* ---------- the Location point: songs from a place ----------
+   The ones on Mosaic come first (most felt first), by artists known to be from there; then the best known songs of the place's best known
+   artists, eight artists at a time. MusicBrainz says who's from a place (where they're based, or where they started), and Apple which of
+   an artist's songs people play most. Each place is asked about once. (The website does the same) */
+type Who = { term: string; names: string[]; pop: number };
+export type Place = {
+  q: string;
+  // the songs so far, and how many of them, at the top, are on Mosaic
+  list: Hit[];
+  nm: number;
+  // the artists still to go
+  who: Who[];
+  // what's in the list already, and who's from there
+  has: Set<string>;
+  is: Set<string>;
+  bad: boolean;
+  more: Promise<void> | null;
+};
+const PLACES: Record<string, Promise<Place | null> | undefined> = {};
+const built: Place[] = [];
+
+// whether a place (Barcelona, Spain) is in, or is, the one that was searched
+const isIn = (p: string, q: string) => (' ' + tidy(placeWords(p)) + ' ').includes(' ' + tidy(q) + ' ');
+// everyone a song's credited to: together, then one by one
+const credited = (a: unknown) =>
+  [String(a ?? ''), ...String(a ?? '').split(/\s+(?:&|and|x|y|con|feat\.?|ft\.?|featuring|with)\s+|\s*,\s*/i)].map((x) => fold(x).trim()).filter(Boolean);
+
+// null if it couldn't be looked up just now
+export function songsFrom(q: string): Promise<Place | null> {
+  const key = fold(q),
+    had = PLACES[key];
   if (had) return had;
-  const qq = q.replace(/["\\]/g, '');
-  const p = mbGet('artist/?limit=100&query=' + encodeURIComponent('area:"' + qq + '" OR beginarea:"' + qq + '"'), true)
-    .then((j: any) => {
-      const cnt: Record<string, number> = {},
-        nm: Record<string, string> = {};
-      S.reviews.forEach((r) => {
-        if (r.via) return;
-        const k = fold(r.artist);
-        cnt[k] = (cnt[k] || 0) + 1;
-        nm[k] = nm[k] || r.artist;
+  const qq = q.replace(/["\\]/g, ''),
+    cc = regionCode(q);
+  const p = mbGet('artist/?limit=100&query=' + encodeURIComponent(`area:"${qq}" OR beginarea:"${qq}"` + (cc ? ` OR country:${cc}` : '')), true)
+    .then(async (j: any) => {
+      const o: Place = { q, list: [], nm: 0, who: [], has: new Set(), is: new Set(), bad: false, more: null };
+      ((j.artists || []) as any[]).forEach((a) => {
+        const n = String(a.name || ''),
+          k = fold(n),
+          also = ((a.aliases || []) as any[]).filter((x) => x && x.name),
+          en = also.find((x) => x.locale === 'en');
+        if (!n || o.is.has(k)) return;
+        o.is.add(k);
+        const tags = ((a.tags || []) as any[]).slice().sort((x, y) => (y.count || 0) - (x.count || 0));
+        const pop = tags.reduce((t, x) => t + (+x.count || 0), 0),
+          classical = tags.slice(0, 2).some((x) => /classical|composer|opera|baroque|orchestra|choral/.test(String(x.name)));
+        // (a name in another alphabet is looked for by its English one too; and pop songs come before études)
+        o.who.push({ term: /[a-z]/i.test(k) || !en ? n : en.name, names: [k, ...also.map((x) => fold(x.name))], pop: classical ? pop * 0.3 : pop });
       });
-      const seen: Record<string, 1> = {};
-      let list: Loc[] = (j.artists || []).map((a: any) => {
-        const ar = (a.area && a.area.name) || '',
-          ba = (a['begin-area'] && a['begin-area'].name) || '',
-          tg = (a.tags || []).slice().sort((x: any, y: any) => (y.count || 0) - (x.count || 0));
-        return {
-          name: String(a.name || ''),
-          place: fold(ba).indexOf(key) > -1 ? ba : fold(ar).indexOf(key) > -1 ? ar : '',
-          tag: tg[0] && tg[0].count > 0 ? tg[0].name : '',
-          pop: tg.reduce((t: number, x: any) => t + (+x.count || 0), 0),
-          n: cnt[fold(a.name)] || 0,
-        };
-      });
-      const mem = placesKnown();
-      Object.keys(cnt).forEach((k) => {
-        const l = mem[k];
-        if (typeof l === 'string' && fold(l).indexOf(key) > -1) list.push({ name: nm[k], place: l, tag: '', pop: 1e6, n: cnt[k] });
-      });
-      list = list
-        .filter((a) => {
-          const k = fold(a.name);
-          if (!a.name || !a.place || seen[k]) return false;
-          seen[k] = 1;
-          return true;
-        })
-        .sort((a, b) => b.n - a.n || b.pop - a.pop)
-        .slice(0, 30);
-      return list;
+      o.who = o.who.sort((a, b) => b.pop - a.pop).slice(0, 48);
+      onMosaic(o);
+      await moreFrom(o);
+      if (o.list.length < 12 && o.who.length && !o.bad) await moreFrom(o);
+      if (o.bad && !o.list.length) throw new Error('songs');
+      built.push(o);
+      return o;
     })
     .catch(() => {
-      delete LOCS[key];
+      delete PLACES[key];
       return null;
     });
-  LOCS[key] = p;
+  PLACES[key] = p;
   return p;
+}
+
+// the songs on Mosaic by artists from there that aren't in the list yet, after the ones that are
+function onMosaic(o: Place) {
+  const by = new Map<string, Hit>();
+  S.reviews.forEach((r) => {
+    if (r.via) return;
+    const k = gKey(r),
+      x = by.get(k);
+    if (x) {
+      x.n = (x.n || 0) + 1;
+      return;
+    }
+    if (o.has.has(k)) return;
+    const p = placeOf(r.artist);
+    if (p ? !isIn(p, o.q) : !credited(r.artist).some((n) => o.is.has(n))) return;
+    by.set(k, { title: r.title, artist: r.artist, album: '', art: r.art, thumb: r.art, tid: r.tid, type: 'Song', n: 1 });
+  });
+  by.forEach((_, k) => o.has.add(k));
+  const l = [...by.values()].sort((a, b) => (b.n || 0) - (a.n || 0));
+  o.list = [...o.list.slice(0, o.nm), ...l, ...o.list.slice(o.nm)];
+  o.nm += l.length;
+}
+
+// the next eight artists' best known songs, up to three each (not three versions of the same one), a song from each in turn
+export function moreFrom(o: Place): Promise<void> {
+  if (o.more) return o.more;
+  const next = o.who.splice(0, 8);
+  const one = async (a: Who): Promise<Hit[]> => {
+    try {
+      const x = await fetch('https://itunes.apple.com/search?media=music&entity=song&attribute=artistTerm&limit=15&term=' + encodeURIComponent(a.term));
+      if (!x.ok) throw 0;
+      const j: any = await x.json(),
+        seen = new Set<string>();
+      return ((j.results || []) as any[])
+        .filter((t) => {
+          if (!t.trackName || !t.artistName || !okArt(t.artworkUrl100) || !credited(t.artistName).some((n) => a.names.includes(n))) return false;
+          const b = fold(t.trackName.replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/\s+[-–—]\s+.*$/, ''));
+          return seen.has(b) ? false : !!seen.add(b);
+        })
+        .slice(0, 3)
+        .map(hitFrom);
+    } catch {
+      o.bad = true;
+      return [];
+    }
+  };
+  o.more = Promise.all(next.map(one)).then((ls) => {
+    o.more = null;
+    for (let i = 0; i < 3; i++)
+      ls.forEach((l) => {
+        const k = l[i] && gKey(l[i]);
+        if (!k || o.has.has(k)) return;
+        o.has.add(k);
+        o.list.push(l[i]);
+      });
+  });
+  return o.more;
+}
+
+// once the needle's on Location: where the artists on Mosaic are from, for any not known yet, so their songs can come up too
+let asked = -1;
+export async function placesAhead() {
+  if (asked === S.reviews.length) return;
+  asked = S.reviews.length;
+  const who = [...new Set(S.reviews.map((r) => r.artist))].filter((a) => placeOf(a) === null);
+  if (!who.length) return;
+  await askPlaces(who);
+  built.forEach(onMosaic);
 }

@@ -22,7 +22,7 @@ export const UI = {
   pos: new Animated.Value(0),
   pager: null as Pager | null,
   // over the five pages: how many pages deep you've gone (0: on the five), and whether that page is one of your profile's own
-  // (settings, Feel later...), so the bar lights up Profile, or a search's results, so it lights up Search
+  // (settings, likes...), so the bar lights up Profile, or a search's results, so it lights up Search
   depth: 0,
   profileDeep: false,
   searchDeep: false,

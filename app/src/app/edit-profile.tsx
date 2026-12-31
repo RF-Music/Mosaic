@@ -7,6 +7,7 @@ import { AppsPicker } from '@/components/apps-picker';
 import { Avatar, Btn, Card, H } from '@/components/bits';
 import { Page } from '@/components/page';
 import * as api from '@/lib/api';
+import { season } from '@/lib/season';
 import { S, me, useStore } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { toast } from '@/lib/toast';
@@ -23,7 +24,7 @@ export default function EditProfileScreen() {
   const [pBusy, setPBusy] = useState(false);
   const [pErr, setPErr] = useState('');
   const [picBusy, setPicBusy] = useState(false);
-  const since = a?.created ? new Date(a.created).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : '';
+  const since = a?.created ? season(new Date(a.created)) : '';
 
   // a new picture: cropped square, then made small enough to keep with your profile (the site only shows small JPEGs)
   async function pick() {

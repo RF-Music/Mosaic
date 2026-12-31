@@ -39,7 +39,7 @@ import { supabase } from './supabase';
 import { toast } from './toast';
 import { monthKey, monthName, okPic, ukDay } from './util';
 
-// Everything that changes something, the same calls the website makes. Likes, follows, tiles and Feel later show straight away
+// Everything that changes something, the same calls the website makes. Likes, follows, tiles and Listen later show straight away
 // and are saved behind (in click order); if a save fails it's put back, with a note.
 
 const WQ: Record<string, Promise<unknown>> = {};
@@ -391,7 +391,7 @@ export function toggleFol(n: string) {
     });
 }
 
-/* ---------- Feel later (its table is still called listen_later) ---------- */
+/* ---------- Listen later ---------- */
 export function toggleLater(t: SongRef) {
   const add = !S.later.some((x) => lkey(x) === lkey(t)),
     prev = S.later.slice(),
@@ -418,7 +418,7 @@ export function toggleLater(t: SongRef) {
   })().catch(() => {
     S.later = prev;
     emit();
-    toast("Couldn't update your feel later list. Try again.");
+    toast("Couldn't update your listen later list. Try again.");
   });
 }
 

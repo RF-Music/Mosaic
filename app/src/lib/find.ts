@@ -7,7 +7,7 @@ import { fold } from './util';
 /* ---------- searching one person's reviews (on profiles): by what they felt, the song, who it's by, or where they're from ----------
    Every word you type has to match, from the start of a word (so "uk" finds the UK, not Bukem); only when nothing does can it be from
    anywhere in one. Capitals, accents and punctuation don't matter ("bjork" finds Björk). */
-function tidy(t: string) {
+export function tidy(t: string) {
   return fold(t)
     .replace(/\$/g, 's')
     .replace(/&/g, ' and ')

@@ -4,6 +4,7 @@ import { songDetails } from './info';
 import { kvGet, kvSet } from './kv';
 import { artistNames, askPlaces, countryName, inFull, mbGet, placeOf } from './places';
 import { plain } from './preview';
+import { season } from './season';
 import { infoKey, type SongRef } from './store';
 import { fold } from './util';
 
@@ -122,7 +123,7 @@ export function loadRelease(s: SongRef): Promise<Release> {
 export function releaseText(o: Release | null) {
   if (!o) return '';
   const p = /^(\d{4})(?:-(\d\d))?(?:-(\d\d))?$/.exec(o.d || '');
-  const d = !p ? '' : p[3] ? ` on ${+p[3]} ${MONTHS[+p[2] - 1]} ${p[1]}` : p[2] ? ` in ${MONTHS[+p[2] - 1]} ${p[1]}` : ` in ${p[1]}`;
+  const d = !p ? '' : p[3] ? ` on ${+p[3]} ${MONTHS[+p[2] - 1]} ${p[1]}` : p[2] ? ` in ${season(o.d).toLowerCase()}` : ` in ${p[1]}`;
   if (o.c === 'XW') return 'Released worldwide' + d;
   const c = o.c ? OLD[o.c] || (/^X/.test(o.c) ? '' : countryName(o.c)) || o.n : '';
   const the = /^(UK|USA|UAE|Netherlands|Philippines|Bahamas|Maldives|Gambia|Soviet Union|Czech Republic|Dominican Republic|.* Islands)$/.test(c) ? 'the ' : '';

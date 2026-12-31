@@ -7,6 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Avatar } from '@/components/bits';
 import { EarIcon } from '@/components/ear-icon';
 import { Glass } from '@/components/glass';
+import { LaterIcon } from '@/components/icons';
 import { wallAhead, wallAway } from '@/components/mosaic-wall';
 import { Press, usePresence } from '@/components/press';
 import { tick } from '@/lib/motion';
@@ -202,7 +203,7 @@ function Tab({ t, i, hi, label, bare, mini, children }: { t: Theme; i: number; h
   );
 }
 
-// your menu: Feel later, My likes and comments, Privacy and account, Sign out, Good to know
+// your menu: Listen later, My likes and comments, Privacy and account, Sign out, Good to know
 function Menu({ t, onSignOut }: { t: Theme; onSignOut: () => void }) {
   // (once it's open, the wall of covers that turns in as you sign out is got ready, in case you do)
   useEffect(() => {
@@ -222,12 +223,10 @@ function Menu({ t, onSignOut }: { t: Theme; onSignOut: () => void }) {
   return (
     <Glass theme={t} radius={18} style={s.menuIn}>
       {later ? (
-        <MItem t={t} label="Feel later" onPress={close(nav.later)}>
+        <MItem t={t} label="Listen later" onPress={close(nav.later)}>
           {n ? <Text style={[s.mCount, { color: t.soft }]}>{n}</Text> : null}
-          <View style={{ flexDirection: 'row', marginLeft: 'auto' }}>
-            {[0, 1, 2].map((k) => (
-              <SymbolView key={k} name="bookmark" size={13} weight="light" tintColor={t.ink} style={{ marginLeft: -4, transform: [{ rotate: `${(k - 1) * 12}deg` }] }} />
-            ))}
+          <View style={{ marginLeft: 'auto' }}>
+            <LaterIcon size={20} color={t.pop} />
           </View>
         </MItem>
       ) : null}

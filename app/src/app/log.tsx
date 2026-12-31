@@ -135,7 +135,7 @@ export default function LogScreen() {
     if (res.error) return setErr(res.error);
     if (wasL) api.toggleLater(s);
     else if (S.laterOK && !r) loadLater().then(emit);
-    if (!r) toast(wasL ? 'Felt, and taken off your feel later.' : 'Felt.');
+    if (!r) toast(wasL ? 'Felt, and taken off your listen later.' : 'Felt.');
     goPage(P.profile);
   }
 

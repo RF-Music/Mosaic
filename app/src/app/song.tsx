@@ -10,9 +10,10 @@ import { BackLink, Empty, PlatLogo, StarBar } from '@/components/bits';
 import { CoverBack } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
+import { LaterIcon } from '@/components/icons';
 import { useChrome } from '@/components/page';
 import { Pop, Press, usePresence } from '@/components/press';
-import { RatingCurve } from '@/components/rating-curve';
+import { RatingBars } from '@/components/rating-bars';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
 import { knock, Motion, tick, useSettled } from '@/lib/motion';
@@ -59,7 +60,7 @@ export default function SongScreen() {
   const still = useStill();
   const sc = useRef<ComponentRef<typeof ScrollView>>(null);
   const [flip, setFlip] = useState(false);
-  // your apps, open beside the ear: Feel later steps aside for them
+  // your apps, open beside the ear: Listen later steps aside for them
   const [apps, setApps] = useState(false);
   const later = usePresence(!apps);
   const [sdist, setSdist] = useState<number | null>(null);
@@ -72,7 +73,7 @@ export default function SongScreen() {
   const n = rs.length,
     avg = n ? rs.reduce((a, r) => a + rnum(r.rating), 0) / n : 0;
   const mine = myReview(s);
-  const shown = (sdist == null ? rs : rs.filter((r) => Math.round(rnum(r.rating) * 10) === Math.round(sdist * 10))).sort((a, b) => b.id - a.id);
+  const shown = (sdist == null ? rs : rs.filter((r) => Math.round(rnum(r.rating) * 2) === Math.round(sdist * 2))).sort((a, b) => b.id - a.id);
   // one rating's reviews, or all of them again: the new list comes up softly
   const [show] = useState(() => new Animated.Value(1));
   const [pickRating] = useState(() => (v: number | null) => {
@@ -135,7 +136,7 @@ export default function SongScreen() {
           </View>
         </View>
 
-        {/* Felt or Not felt, with the pencil (or the +) and the ear beside it (your apps open out to its right), and Feel later */}
+        {/* Felt or Not felt, with the pencil (or the +) and the ear beside it (your apps open out to its right), and Listen later */}
         <View style={st.badge}>
           <Text style={{ fontFamily: F.semibold, fontSize: 13, color: t.ink }}>{mine ? 'Felt' : 'Not felt'}</Text>
           <Press
@@ -159,9 +160,9 @@ export default function SongScreen() {
                 give={0.94}
                 style={[st.later, { borderColor: edge }]}>
                 <Pop on={inLater(s)}>
-                  <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={13} weight="light" tintColor={t.ink} />
+                  <LaterIcon size={16} on={inLater(s)} color={inLater(s) ? t.pop : t.ink} hands={t.bg} />
                 </Pop>
-                <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Feel later'}</Text>
+                <Text style={{ fontFamily: F.medium, fontSize: 12.5, color: t.ink }}>{inLater(s) ? 'On your list' : 'Listen later'}</Text>
               </Press>
             </Animated.View>
           ) : null}
@@ -188,7 +189,7 @@ export default function SongScreen() {
               </View>
               <Text style={[st.meta, { color: t.soft }]}>Average of {pl(n, 'review')} on Mosaic</Text>
               <View style={{ marginTop: 12 }}>
-                <RatingCurve rs={rs} ink={t.dark ? '#fff' : '#000'} sel={sdist} onPick={pickRating} />
+                <RatingBars rs={rs} ink={t.dark ? '#fff' : '#000'} sel={sdist} onPick={pickRating} />
               </View>
             </>
           ) : (
@@ -234,7 +235,7 @@ export default function SongScreen() {
           <Animated.View style={{ gap: 14, opacity: show }}>
             {(settled || hl ? shown : shown.slice(0, 2)).map((r) => (
               <View key={r.id} onLayout={(e) => (ys[String(r.id)] == null ? setYs((x) => ({ ...x, [String(r.id)]: e.nativeEvent.layout.y })) : null)}>
-                <ReviewCard r={r} hl={hl === String(r.id)} avg={false} />
+                <ReviewCard r={r} hl={hl === String(r.id)} />
               </View>
             ))}
           </Animated.View>

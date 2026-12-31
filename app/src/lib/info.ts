@@ -2,6 +2,7 @@ import { useEffect, useReducer } from 'react';
 
 import { askPlaces, placeOf } from './places';
 import { byName } from './preview';
+import { season } from './season';
 import { infoKey, type SongRef } from './store';
 import { okId } from './util';
 
@@ -37,9 +38,9 @@ function okMs(n: unknown) {
   const v = Number(n);
   return Number.isFinite(v) && v >= 1000 && v <= 36e6 ? Math.round(v) : 0;
 }
+// when it came out: Autumn 2016, or just the year if that's all that's known
 export function fmtRel(o: Info) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(o.rel || '');
-  return m ? MON[+m[2] - 1] + ' ' + m[1] : o.year || '';
+  return season(o.rel) || o.year || '';
 }
 export function fmtLen(ms?: number) {
   if (!ms) return '';
@@ -50,11 +51,11 @@ export function fmtLen(ms?: number) {
     z = (n: number) => String(n).padStart(2, '0');
   return h ? h + ':' + z(m) + ':' + z(r) : m + ':' + z(r);
 }
-// a day, short enough for the back of any cover: 14 Dec this year, Sep 2025 before then
+// a day, short enough for the back of any cover: 14 Dec this year, Autumn 2025 before then
 export function fmtDay(d: unknown) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(okDate(d));
   if (!m) return '';
-  return +m[1] === new Date().getFullYear() ? +m[3] + ' ' + MON[+m[2] - 1] : MON[+m[2] - 1] + ' ' + m[1];
+  return +m[1] === new Date().getFullYear() ? +m[3] + ' ' + MON[+m[2] - 1] : season(m[0]);
 }
 
 async function rows(u: string): Promise<any[]> {

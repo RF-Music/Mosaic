@@ -5,6 +5,7 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { BackLink, Meta } from '@/components/bits';
 import { useChrome } from '@/components/page';
+import { season } from '@/lib/season';
 import { S, acct, isSong, revRow, revSong, useStore, type Review } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { F, useTheme } from '@/lib/theme';
@@ -12,11 +13,11 @@ import { nav } from '@/lib/ui';
 import { artAt, hueGrad, okArt } from '@/lib/util';
 
 // The lifetime mosaic, as on the website: everything someone has logged, oldest first, as one wall of covers, as big as it can be
-// with every tile on screen at once. The first tile of each month carries the month.
+// with every tile on screen at once. The first tile of each season says which it is.
 const LIFE: Record<string, Review[]> = {};
-function lifeMonth(d: string, o: Intl.DateTimeFormatOptions) {
+function lifeDay(d: string) {
   try {
-    return new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', o);
+    return new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   } catch {
     return '';
   }
@@ -74,12 +75,12 @@ export default function LifeScreen() {
       <BackLink />
       <Text style={{ fontFamily: F.bold, fontSize: 22, color: t.ink }}>{mine ? 'Your' : u + '’s'} lifetime mosaic</Text>
       <Meta style={{ marginTop: 4, marginBottom: 12 }}>
-        {n ? `${n} felt since ${lifeMonth(l[0].date, { month: 'long', year: 'numeric' })}, oldest first` : mine ? 'Nothing felt yet. Tap + to start.' : 'Nothing felt yet.'}
+        {n ? `${n} felt since ${season(l[0].date)}, oldest first` : mine ? 'Nothing felt yet. Tap + to start.' : 'Nothing felt yet.'}
       </Meta>
       {/* (hundreds of covers: the phone keeps the finished picture of them, so the page slides in and out as easily as any other) */}
       <View collapsable={false} shouldRasterizeIOS style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2 }}>
         {l.map((r) => {
-          const m = String(r.date).slice(0, 7),
+          const m = season(r.date),
             mk = m !== prev;
           prev = m;
           return (
@@ -87,11 +88,11 @@ export default function LifeScreen() {
               key={r.id}
               onPress={() => nav.song(revSong(r))}
               style={{ width: sz, height: sz, borderRadius: 2, overflow: 'hidden', backgroundColor: hueGrad(r.title + r.artist)[0] }}
-              accessibilityLabel={`${r.title} by ${r.artist}, ${r.rating} stars, ${lifeMonth(r.date, { day: 'numeric', month: 'short', year: 'numeric' })}`}>
+              accessibilityLabel={`${r.title} by ${r.artist}, ${r.rating} stars, ${lifeDay(r.date)}`}>
               {okArt(r.art) ? <Image source={{ uri: artAt(r.art, sz > 60 ? 160 : 100) }} style={{ width: sz, height: sz }} /> : null}
-              {mk && sz >= 26 ? (
-                <Text style={{ position: 'absolute', left: 2, bottom: 2, fontFamily: F.bold, fontSize: 8, color: '#fff', backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 3, borderRadius: 3, overflow: 'hidden' }}>
-                  {lifeMonth(r.date, { month: 'short', year: '2-digit' })}
+              {mk && sz >= 34 ? (
+                <Text numberOfLines={1} style={{ position: 'absolute', left: 2, bottom: 2, fontFamily: F.bold, fontSize: 8, color: '#fff', backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 3, borderRadius: 3, overflow: 'hidden' }}>
+                  {sz >= 66 ? m : season(r.date, true)}
                 </Text>
               ) : null}
             </Pressable>

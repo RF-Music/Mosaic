@@ -11,34 +11,34 @@ import { Comments } from '@/components/comments';
 import { CoverBack } from '@/components/cover-back';
 import { Ear } from '@/components/ear';
 import { Flip } from '@/components/flip';
+import { LaterIcon } from '@/components/icons';
 import { Pop, Press } from '@/components/press';
 import { ShareTray } from '@/components/share-tray';
 import { WordText } from '@/components/word-box';
 import * as api from '@/lib/api';
 import { ease, knock, tick } from '@/lib/motion';
-import { ANON, S, acct, cardSig, cmN, emit, inLater, likeN, liked, logged, mosHasRev, revSong, shN, songAvg, useSel, type Review } from '@/lib/store';
+import { ANON, S, acct, cardSig, cmN, emit, inLater, likeN, liked, logged, mosHasRev, revSong, shN, useSel, type Review } from '@/lib/store';
 import { F } from '@/lib/theme';
 import { nav } from '@/lib/ui';
 import { artAt, hueGrad, numS, okArt } from '@/lib/util';
+import { longest, wordsEm } from '@/lib/words';
 
 // A review card, as the home page draws it, everywhere reviews are listed: artwork on the left (tap it and it turns over to show the
 // song's details), the song and the review on the right, the ear at the top right (tap to hear it; your apps drop down) with your
 // pencil on your own, and along the bottom who felt it and their stars (centred together under the artwork), and tile, like, comment,
-// share and feel later. Under who it's by is the song's average, to two places, once more than one person has felt it (avg off leaves it out:
-// the song's own page has it big at the top). Behind it all, a soft blur of the artwork (light enough that its colours and shapes still
+// share and listen later. What was felt is the biggest thing on it, with the song's name sitting quietly above. Behind it all, a soft blur of the artwork (light enough that its colours and shapes still
 // show). Words are white on every look, as on the website.
 // Each card keeps an eye on what it shows (cardSig) and redraws itself only when that changes: a like redraws the one you liked.
-export const ReviewCard = memo(function ReviewCard({ r, hl, avg = true }: { r: Review; hl?: boolean; avg?: boolean }) {
+export const ReviewCard = memo(function ReviewCard({ r, hl }: { r: Review; hl?: boolean }) {
   useSel(() => cardSig(r));
   // the card itself: its song plays from the ear only while some of it is on screen
   const card = useRef<ComponentRef<typeof View>>(null);
   const [flip, setFlip] = useState(false);
   const [share, setShare] = useState(false);
   const own = r.user === S.user && !r.via;
-  // posted anonymously (yours too): the hat and glasses, never the writer's picture
+  // posted anonymously (yours too): someone in shadow, never the writer's picture
   const an = r.anon || r.user === ANON;
   const s = revSong(r);
-  const av = avg ? songAvg(s) : 0;
   const open = !!S.cm[r.id];
   const g = hueGrad(r.title + r.artist, 34, 24);
   return (
@@ -78,13 +78,6 @@ export const ReviewCard = memo(function ReviewCard({ r, hl, avg = true }: { r: R
               <Text style={st.artist} numberOfLines={1}>
                 {r.artist}
               </Text>
-              {av ? (
-                <View style={st.avg} accessible accessibilityLabel={`Average ${av.toFixed(2)} out of 5 stars`}>
-                  <Text style={st.avgT}>Avg</Text>
-                  <Text style={[st.avgT, { fontFamily: F.semibold }]}>{av.toFixed(2)}</Text>
-                  <StarBar value={av} width={64} color="#fff" empty="rgba(255,255,255,0.28)" />
-                </View>
-              ) : null}
             </View>
             <View style={st.tr}>
               <Ear k={'rv:' + r.id} song={s} clip={r.clip} size={21} within={card} />
@@ -98,7 +91,7 @@ export const ReviewCard = memo(function ReviewCard({ r, hl, avg = true }: { r: R
           {/* the review, in the middle of the space left under the title */}
           {r.text ? (
             <View style={st.words}>
-              <WordText text={r.text} style={st.body} lines={7} />
+              <WordText text={r.text} style={[st.body, sizeOf(r.text)]} lines={6} />
             </View>
           ) : null}
         </View>
@@ -143,6 +136,15 @@ export const ReviewCard = memo(function ReviewCard({ r, hl, avg = true }: { r: R
   );
 });
 
+// how big a review's words can be: the fewer and shorter they are the bigger, so what someone felt is what you see first, and the longest
+// word still fits on a line (the website's cards go by the same sizes)
+function sizeOf(text: string) {
+  const l = longest(text),
+    n = wordsEm(text),
+    fs = l <= 6.9 && n <= 15 ? 23 : l <= 8.3 && n <= 23 ? 19.5 : l <= 10 ? 16.5 : 14.5;
+  return { fontSize: fs, lineHeight: Math.round(fs * 1.21) };
+}
+
 function Cover({ r }: { r: Review }) {
   const g = hueGrad(r.title + r.artist);
   return (
@@ -174,7 +176,7 @@ const GRID_ON = (
   </Svg>
 );
 
-// tile, like, comments, share and feel later; like, comments and share with their counts (an infinite one is ∞), tile just on or off
+// tile, like, comments, share and listen later; like, comments and share with their counts (an infinite one is ∞), tile just on or off
 function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: boolean; onShare: () => void }) {
   const lk = liked(r.id);
   const tl = mosHasRev(r.id);
@@ -223,13 +225,13 @@ function Acts({ r, open, share, onShare }: { r: Review; open: boolean; share: bo
       </Act>
       {S.laterOK && !logged(s) ? (
         <Act
-          label={inLater(s) ? 'Remove from feel later' : 'Feel later'}
+          label={inLater(s) ? 'Remove from listen later' : 'Listen later'}
           onPress={() => {
             tick();
             api.toggleLater(s);
           }}>
           <Pop on={inLater(s)}>
-            <SymbolView name={inLater(s) ? 'bookmark.fill' : 'bookmark'} size={19} weight="light" tintColor="#fff" />
+            <LaterIcon size={21} on={inLater(s)} color={inLater(s) ? '#ff63ad' : '#fff'} />
           </Pop>
         </Act>
       ) : null}
@@ -257,11 +259,9 @@ const st = StyleSheet.create({
   info: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   tr: { alignItems: 'center', minWidth: 24, zIndex: 5 },
-  title: { fontFamily: F.bold, fontSize: 18, lineHeight: 22, color: '#fff' },
-  artist: { fontFamily: F.medium, fontSize: 14.5, lineHeight: 19, color: 'rgba(255,255,255,0.88)', marginTop: 3 },
-  avg: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5, opacity: 0.8 },
-  avgT: { fontFamily: F.medium, fontSize: 12, color: '#fff' },
-  body: { fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: '#fff', textAlign: 'center' },
+  title: { fontFamily: F.semibold, fontSize: 13.5, lineHeight: 17, color: '#fff' },
+  artist: { fontFamily: F.regular, fontSize: 12.5, lineHeight: 16, color: 'rgba(255,255,255,0.82)', marginTop: 2 },
+  body: { fontFamily: F.medium, letterSpacing: -0.35, color: '#fff', textAlign: 'center' },
   words: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 2 },
   foot: { flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 2 },
   // (artBox's width; it gives way first if the buttons need more room)

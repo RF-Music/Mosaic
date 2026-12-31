@@ -8,6 +8,7 @@ import { Btn, Card, H, PlatLogo } from '@/components/bits';
 import { Page } from '@/components/page';
 import * as api from '@/lib/api';
 import { PLATIDX } from '@/lib/plat';
+import { season } from '@/lib/season';
 import { S, me, useStore } from '@/lib/store';
 import { F, circTimes, hm, useTheme, type ThemeName } from '@/lib/theme';
 import { toast } from '@/lib/toast';
@@ -21,7 +22,7 @@ export default function SettingsScreen() {
   const a = me();
   const [apps, setApps] = useState(false);
   const [del, setDel] = useState(false);
-  const since = a?.created ? new Date(a.created).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : '';
+  const since = a?.created ? season(new Date(a.created)) : '';
   const times = circTimes(circ, new Date());
   const sun = !!(circ.sun && Number.isFinite(circ.lat));
   const looks: [ThemeName, string, 'sun.max' | 'moon' | 'sparkles'][] = [

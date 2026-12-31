@@ -7,7 +7,7 @@ import { Compass, type Kind } from '@/components/compass';
 import { ReviewCard } from '@/components/review-card';
 import * as api from '@/lib/api';
 import { Motion } from '@/lib/motion';
-import { locSearch, searchItunes, searchReviews, snippet, type Hit, type Loc, type Res } from '@/lib/search';
+import { moreFrom, placesAhead, searchItunes, searchReviews, snippet, songsFrom, type Hit, type Place, type Res } from '@/lib/search';
 import { S, emit, followersOf, isFol, myReview, revSong, useStoreOn } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { goPage, nav, useShowing } from '@/lib/ui';
@@ -19,7 +19,10 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
   const { t } = useTheme();
   const v = useStoreOn(useShowing());
   const [got, setGot] = useState<{ w: string; r: Res } | null>(null);
-  const [locs, setLocs] = useState<Loc[] | null | 'busy' | 'err'>(null);
+  // the songs from a place, for the Location point (and a nudge for when more of them are in)
+  const [from, setFrom] = useState<Place | null | 'busy' | 'err'>(null);
+  const [, again] = useState(0);
+  const [more, setMore] = useState(false);
   const w = q.trim();
   const res = got && got.r;
   const old = !!got && got.w !== w && (kind === 'songs' || kind === 'artists');
@@ -38,19 +41,46 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
   useEffect(() => {
     if (kind !== 'locations' || w.length < 2) return;
     let live = true;
-    setLocs('busy');
-    const tm = setTimeout(() => locSearch(w).then((l) => live && setLocs(l === null ? 'err' : l)), 450);
+    setFrom('busy');
+    setMore(false);
+    const tm = setTimeout(() => songsFrom(w).then((p) => live && setFrom(p || 'err')), 450);
     return () => {
       live = false;
       clearTimeout(tm);
     };
   }, [kind, w]);
+  useEffect(() => {
+    if (kind !== 'locations') return;
+    let live = true;
+    placesAhead().then(() => live && again((x) => x + 1));
+    return () => {
+      live = false;
+    };
+  }, [kind]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rv = useMemo(() => (kind === 'reviews' && w.length >= 2 ? searchReviews(w) : null), [kind, w, v]);
   // a row, lit as you press it
   const row = ({ pressed }: { pressed: boolean }) => [st.row, { borderColor: t.line }, pressed && { backgroundColor: t.dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }];
   const pick = (it: Hit) => (myReview(it) ? nav.song(it) : nav.log({ song: it }));
+  // a song: its artwork for its page, the rest to feel it
+  const songRow = (it: Hit, i: number) => (
+    <Pressable key={i} onPress={() => pick(it)} style={row}>
+      <Pressable onPress={() => nav.song(it)} accessibilityLabel={`About “${it.title}”`}>
+        {it.thumb ? <Image source={{ uri: it.thumb }} style={st.thumb} /> : <View style={[st.thumb, { backgroundColor: t.sunk }]} />}
+      </Pressable>
+      <View style={{ flex: 1 }}>
+        <Text style={[st.title, { color: t.ink }]} numberOfLines={1}>
+          {it.title}
+        </Text>
+        <Text style={[st.meta, { color: t.soft }]} numberOfLines={1}>
+          {it.artist}
+          {it.n ? ' · ' + pl(it.n, 'review') : ''}
+        </Text>
+      </View>
+      {myReview(it) ? <Text style={[st.tag, { color: t.ink, borderColor: t.line }]}>Felt</Text> : null}
+    </Pressable>
+  );
   const seeRevs = (name: string) => {
     S.q = name;
     emit();
@@ -145,32 +175,33 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
     );
   } else if (kind === 'locations') {
     body =
-      locs === 'busy' || locs === null ? (
-        <Empty>Looking for artists from “{w}”…</Empty>
-      ) : locs === 'err' ? (
+      from === 'busy' || from === null ? (
+        <Empty>Looking for songs from “{w}”…</Empty>
+      ) : from === 'err' ? (
         <Empty>Couldn’t look up places just now. Try again in a moment.</Empty>
-      ) : !locs.length ? (
-        <Empty>No artists found from “{w}”.</Empty>
+      ) : !from.list.length ? (
+        <Empty>No songs found from “{w}”.</Empty>
       ) : (
         <View>
-          <Text style={[st.meta, { color: t.soft, marginBottom: 8 }]}>Artists from “{w}”, the ones on Mosaic first</Text>
-          {locs.map((a) => (
-            <View key={a.name} style={[st.row, { borderColor: t.line }]}>
-              <Initial name={a.name} />
-              <View style={{ flex: 1 }}>
-                <Text style={[st.title, { color: t.ink }]}>{a.name}</Text>
-                <Text style={[st.meta, { color: t.soft }]} numberOfLines={1}>
-                  {[a.place, a.tag].filter(Boolean).join(' · ')}
-                  {a.n ? ' · ' + pl(a.n, 'review') + ' on Mosaic' : ''}
-                </Text>
-              </View>
-              {a.n ? (
-                <Btn label="See reviews" kind="ghost" small onPress={() => seeRevs(a.name)} />
-              ) : (
-                <Btn label="Find songs" kind="ghost" small onPress={() => nav.search(a.name)} />
-              )}
-            </View>
-          ))}
+          <Text style={[st.meta, { color: t.soft, marginBottom: 8 }]}>
+            Songs from “{w}”{from.nm && from.nm < from.list.length ? ', the ones on Mosaic first' : ''}
+          </Text>
+          {from.list.map(songRow)}
+          {from.who.length ? (
+            <Text
+              onPress={
+                more
+                  ? undefined
+                  : () => {
+                      setMore(true);
+                      moreFrom(from).then(() => setMore(false));
+                    }
+              }
+              style={[st.more, { color: t.ink, opacity: more ? 0.6 : 1 }]}
+              accessibilityRole="button">
+              {more ? 'Looking for more…' : `More songs from “${w}”`}
+            </Text>
+          ) : null}
         </View>
       );
   } else if (!res || (old && !(res[kind as 'songs' | 'artists'] || []).length)) body = <ActivityIndicator color={t.soft} style={{ marginTop: 30 }} />;
@@ -190,22 +221,7 @@ export function SearchBody({ q, kind, setKind }: { q: string; kind: Kind; setKin
         </View>
       ));
     else
-      body = (res.songs || []).map((it, i) => (
-        <Pressable key={i} onPress={() => pick(it)} style={row}>
-          <Pressable onPress={() => nav.song(it)} accessibilityLabel={`About “${it.title}”`}>
-            <Image source={{ uri: it.thumb }} style={st.thumb} />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <Text style={[st.title, { color: t.ink }]} numberOfLines={1}>
-              {it.title}
-            </Text>
-            <Text style={[st.meta, { color: t.soft }]} numberOfLines={1}>
-              {it.artist}
-            </Text>
-          </View>
-          {myReview(it) ? <Text style={[st.tag, { color: t.ink, borderColor: t.line }]}>Felt</Text> : null}
-        </Pressable>
-      ));
+      body = (res.songs || []).map(songRow);
   }
 
   return (
@@ -233,5 +249,6 @@ const st = StyleSheet.create({
   meta: { fontFamily: F.regular, fontSize: 13, marginTop: 2 },
   by: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
   snip: { fontFamily: F.regular, fontSize: 13, marginTop: 3 },
+  more: { alignSelf: 'center', fontFamily: F.semibold, fontSize: 13.5, textDecorationLine: 'underline', paddingVertical: 18 },
   tag: { fontFamily: F.semibold, fontSize: 11, borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
 });

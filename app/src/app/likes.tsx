@@ -7,7 +7,7 @@ import { Press } from '@/components/press';
 import { ReviewCard } from '@/components/review-card';
 import { tick } from '@/lib/motion';
 import { useHideOnScroll } from '@/lib/scroll';
-import { S, useStore, type Review } from '@/lib/store';
+import { S, likedRevs, useStore, type Review } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 
 type Row = { r: Review; said?: string; n?: number };
@@ -24,15 +24,9 @@ export default function LikesScreen() {
   const { likes, comments } = useMemo(() => {
     const me = S.user;
     const byId = new Map(S.reviews.map((r) => [String(r.id), r] as const));
-    const likes: Row[] = [];
+    const likes: Row[] = likedRevs().map((r) => ({ r }));
     const comments: (Row & { at: string; cid: number })[] = [];
     if (me) {
-      Object.keys(S.likes).forEach((rid) => {
-        const r = byId.get(rid);
-        if (r && (S.likes[rid] || []).includes(me)) likes.push({ r });
-      });
-      const at = (x: Row) => (S.likeAt[x.r.id] || {})[me] || '';
-      likes.sort((a, b) => (at(a) < at(b) ? 1 : at(a) > at(b) ? -1 : Number(b.r.id) - Number(a.r.id)));
       Object.keys(S.comments).forEach((rid) => {
         const mine = (S.comments[rid] || []).filter((x) => x.user === me);
         const r = byId.get(rid);

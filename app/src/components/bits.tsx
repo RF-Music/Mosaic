@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -14,7 +14,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { PLATIDX } from '@/lib/plat';
 import type { Acct } from '@/lib/store';
@@ -46,7 +46,7 @@ export function Avatar({ a, size = 30, style }: { a?: Acct | null; size?: number
   );
 }
 
-/* ---------- an anonymous review's picture: a top hat and a pair of round glasses with nobody in them, on a dark circle. It's the same for
+/* ---------- an anonymous review's picture: someone in the dark, with the light behind them. It's the same for
    everyone (its writer too), so it never gives away whose it is. Tapped, "Anonymous review" fades in just under it (see TipHost) ---------- */
 let ANID = 0;
 export function AnonAvatar({ size = 30, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
@@ -63,25 +63,35 @@ export function AnonAvatar({ size = 30, style }: { size?: number; style?: StyleP
         ref.current?.measureInWindow((x, y, w, h) => showTip({ id, x, y, w, h, text: 'Anonymous review' }));
       }}
       style={[
-        { width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#34333c', alignItems: 'center', justifyContent: 'center' },
+        { width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#1b1440', alignItems: 'center', justifyContent: 'center' },
         style,
       ]}>
-      <Incognito size={size} />
+      <InShadow size={size} />
     </Pressable>
   );
 }
 
-// the hat and glasses on their own, drawn on a 40 x 40 circle (the website draws the very same ones)
-export function Incognito({ size, color = 'rgba(255,255,255,0.9)', band = '#34333c' }: { size: number; color?: string; band?: string }) {
+// the drawing itself, 40 x 40 (the website's is the very same one)
+const InShadow = memo(function InShadow({ size }: { size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 40 40">
-      <Path d="M14 18.2 13.1 8.9c-.1-1 .6-1.8 1.6-1.8h10.6c1 0 1.7.8 1.6 1.8L26 18.2z" fill={color} />
-      <Path d="M13.6 14.7h12.8" stroke={band} strokeWidth={1.7} />
-      <Path d="M8.4 19.1h23.2" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
-      <Path d="M14.3 22.6a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9zM25.7 22.6a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9zM18.6 26.2c.8-.8 2-.8 2.8 0" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
+      <Defs>
+        <RadialGradient id="behind" cx="20" cy="16" r="31.2" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor="#ffb3d6" />
+          <Stop offset="0.22" stopColor="#e66fc0" />
+          <Stop offset="0.5" stopColor="#8a55e6" />
+          <Stop offset="0.78" stopColor="#2f2166" />
+          <Stop offset="1" stopColor="#1b1440" />
+        </RadialGradient>
+      </Defs>
+      <Rect width="40" height="40" fill="url(#behind)" />
+      <Path
+        d="M20 9.2c-4.1 0-7 3.1-7 7.5 0 3 1.3 5.7 3.3 7.3v1.7c0 1.2-.7 2.2-1.8 2.6-4.9 1.8-8.7 4.4-10.2 8.4V40h31.4v-3.3c-1.5-4-5.3-6.6-10.2-8.4-1.1-.4-1.8-1.4-1.8-2.6V24c2-1.6 3.3-4.3 3.3-7.3 0-4.4-2.9-7.5-7-7.5z"
+        fill="#0c0a11"
+      />
     </Svg>
   );
-}
+});
 
 /* ---------- the site's row of five stars: a review's in halves, a song's average to the tenth (every 0.1 adds an equal share of a
    star's area). label: what VoiceOver says for them, where nothing round them does ---------- */

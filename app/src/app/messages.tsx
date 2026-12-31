@@ -11,7 +11,7 @@ import { Press } from '@/components/press';
 import { TOP_H } from '@/components/top-bar';
 import * as api from '@/lib/api';
 import { ease, tick } from '@/lib/motion';
-import { S, acct, dmAll, dmThreads, isFol, revOf, revSong, useStore, type Msg } from '@/lib/store';
+import { ANON, S, acct, dmAll, dmThreads, isFol, revOf, revSong, useStore, type Msg } from '@/lib/store';
 import { F, useTheme, type Theme } from '@/lib/theme';
 import { UI, nav, uiEmit } from '@/lib/ui';
 
@@ -339,7 +339,7 @@ function Bubble({ t, x, mine, sel, onSel }: { t: Theme; x: Msg; mine: boolean; s
     <Pressable onPress={onSel} style={{ opacity: x.pend ? 0.6 : 1, alignItems: mine ? 'flex-end' : 'flex-start' }}>
       {x.rid != null ? (
         r ? (
-          <Pressable onPress={() => nav.song(revSong(r))} style={[st.rv, { borderColor: t.line, backgroundColor: t.surface }]} accessibilityLabel={`${r.user}’s review of ${r.title} by ${r.artist}`}>
+          <Pressable onPress={() => nav.song(revSong(r))} style={[st.rv, { borderColor: t.line, backgroundColor: t.surface }]} accessibilityLabel={`${r.anon ? 'An anonymous' : r.user + '’s'} review of ${r.title} by ${r.artist}`}>
             {r.art ? <Image source={{ uri: r.art }} style={{ width: 54, height: 54, borderRadius: 6 }} /> : null}
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: F.bold, fontSize: 14, color: t.ink }} numberOfLines={1}>
@@ -351,7 +351,7 @@ function Bubble({ t, x, mine, sel, onSel }: { t: Theme; x: Msg; mine: boolean; s
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
                 <StarBar value={r.rating} width={64} label={`${r.rating} out of 5 stars`} />
                 <Text style={{ flexShrink: 1, fontFamily: F.regular, fontSize: 12, color: t.soft }} numberOfLines={1}>
-                  · {r.user}
+                  · {r.anon ? ANON : r.user}
                 </Text>
               </View>
               {r.text ? (

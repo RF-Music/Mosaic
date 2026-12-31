@@ -8,12 +8,12 @@ import { TipHost } from '@/components/bits';
 import { PopIn, Press } from '@/components/press';
 import { ReviewCard } from '@/components/review-card';
 import { WordBoxHost } from '@/components/word-box';
-import { NOSP } from '@/lib/dict';
 import { mosRows, revOf, useSel, type Review, type Tile } from '@/lib/store';
 import { F, useTheme } from '@/lib/theme';
 import { hideTip } from '@/lib/tip';
 import { nav } from '@/lib/ui';
 import { artAt, hueGrad, okArt } from '@/lib/util';
+import { longest } from '@/lib/words';
 
 // One mosaic, as on the website: every tile is the artwork, whole, square and gently rounded, with its review straight under it. Nothing
 // sits behind the words, every review starts level with its artwork's left edge, and it's closer to its own artwork than to the next
@@ -73,15 +73,6 @@ export const MosaicGrid = memo(function MosaicGrid({ tiles, size }: { tiles: Til
     </View>
   );
 });
-
-const longest = (text: string) => Math.max(1, ...text.split(/[\s-]+/).map(wordEm));
-// about how wide a word is in Montserrat, in ems (languages without spaces can break anywhere, so they never need shrinking)
-function wordEm(word: string) {
-  if (NOSP.test(word)) return 1;
-  let n = 0;
-  for (const c of word) n += /[iljI'’.,!:;]/.test(c) ? 0.3 : /[tfr]/.test(c) ? 0.41 : /[sczJ]/.test(c) ? 0.54 : /[mwMW]/.test(c) ? 1.03 : /[A-ZÀ-Þ]/.test(c) ? 0.76 : 0.645;
-  return n;
-}
 
 // a tiled review, opened from a mosaic: its card, just as the home page draws it, over the page
 export function RevSheet({ r, onClose }: { r: Review; onClose: () => void }) {
