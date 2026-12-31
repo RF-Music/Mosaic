@@ -182,8 +182,9 @@ export default function SongScreen() {
         <View style={[st.info, art ? { backgroundColor: t.dark ? 'rgba(0,0,0,0.26)' : 'rgba(255,255,255,0.5)', borderColor: t.dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)' } : { backgroundColor: t.surface, borderColor: t.line }]}>
           {n ? (
             <>
-              <View style={{ marginTop: 4, marginBottom: 6, marginLeft: -6 }}>
-                <StarBar value={avg} width={168} label={`Average ${avg.toFixed(2)} out of 5 stars`} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessible accessibilityLabel={`Average ${avg.toFixed(2)} out of 5 stars`}>
+                <Text style={[st.avg, { color: t.ink }]}>{avg.toFixed(2)}</Text>
+                <StarBar value={avg} width={120} />
               </View>
               <Text style={[st.meta, { color: t.soft }]}>Average of {pl(n, 'review')} on Mosaic</Text>
               <View style={{ marginTop: 12 }}>

@@ -24,7 +24,7 @@ import { artAt, hueGrad, numS, okArt } from '@/lib/util';
 // A review card, as the home page draws it, everywhere reviews are listed: artwork on the left (tap it and it turns over to show the
 // song's details), the song and the review on the right, the ear at the top right (tap to hear it; your apps drop down) with your
 // pencil on your own, and along the bottom who felt it and their stars (centred together under the artwork), and tile, like, comment,
-// share and feel later. Under who it's by is the song's average, in stars, once more than one person has felt it (avg off leaves it out:
+// share and feel later. Under who it's by is the song's average, to two places, once more than one person has felt it (avg off leaves it out:
 // the song's own page has it big at the top). Behind it all, a soft blur of the artwork (light enough that its colours and shapes still
 // show). Words are white on every look, as on the website.
 // Each card keeps an eye on what it shows (cardSig) and redraws itself only when that changes: a like redraws the one you liked.
@@ -79,8 +79,9 @@ export const ReviewCard = memo(function ReviewCard({ r, hl, avg = true }: { r: R
                 {r.artist}
               </Text>
               {av ? (
-                <View style={st.avg} accessible accessibilityLabel={`Average ${av.toFixed(1)} out of 5 stars`}>
+                <View style={st.avg} accessible accessibilityLabel={`Average ${av.toFixed(2)} out of 5 stars`}>
                   <Text style={st.avgT}>Avg</Text>
+                  <Text style={[st.avgT, { fontFamily: F.semibold }]}>{av.toFixed(2)}</Text>
                   <StarBar value={av} width={64} color="#fff" empty="rgba(255,255,255,0.28)" />
                 </View>
               ) : null}

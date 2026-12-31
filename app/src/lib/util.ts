@@ -10,7 +10,8 @@ export function rhalf(v: unknown) {
   const n = rnum(v);
   return n ? Math.max(0.5, Math.round(n * 2) / 2) : 0;
 }
-// stars are only ever shown as stars, never with a number. Typed out, for where there's only plain text to put them in: ★★★★½
+// a review's stars are only ever shown as stars, never with a number (you can see a half); only a song's average has its figure beside it,
+// to two decimal places. Typed out, for where there's only plain text to put them in: ★★★★½
 export function starTxt(v: unknown) {
   const n = rhalf(v);
   return '★★★★★'.slice(0, Math.floor(n)) + (n % 1 ? '½' : '');

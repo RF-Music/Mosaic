@@ -16,7 +16,7 @@ import { artAt, okArt, rnum } from '@/lib/util';
 
 type Stat = { icon: SymbolViewProps['name']; name: string; val: string; wait?: boolean; place?: boolean; stars?: number };
 
-// how everyone rated it, in stars (and how many did), where the artist's from, when it came out, how long it is, and when this review was
+// how everyone rated it, to two decimal places (and how many did), where the artist's from, when it came out, how long it is, and when this review was
 // posted (or, without one, when someone first felt it here). null leaves that last one off: Listen has it in the corner of the screen
 export function useStats(s: SongRef, posted?: string | null): Stat[] {
   const got = useSel(() =>
@@ -51,7 +51,9 @@ export function Stats({ list, size, globe = 'right' }: { list: Stat[]; size: num
           <SymbolView name={x.icon} size={fs} weight="regular" tintColor="rgba(255,255,255,0.62)" style={{ width: fs * 1.25 }} />
           {names ? <Text style={[st.name, { fontSize: fs }]}>{x.name}</Text> : null}
           <View style={[st.val, { gap: fs * 0.4, justifyContent: names ? 'flex-end' : 'flex-start' }]}>
-            {x.stars ? <StarBar value={x.stars} width={fs * 5.4} color="#fff" empty="rgba(255,255,255,0.25)" /> : null}
+            {x.stars ? <Text style={[st.valT, { fontSize: fs, flexShrink: 0 }]}>{x.stars.toFixed(2)}</Text> : null}
+            {/* (no stars on a small one: there's no room, and the row's own star says what it is) */}
+            {x.stars && names ? <StarBar value={x.stars} width={fs * 4.4} color="#fff" empty="rgba(255,255,255,0.25)" /> : null}
             {globe === 'left' && x.place && x.val ? <MapLink place={x.val} size={fs} /> : null}
             <Text style={[st.valT, { fontSize: fs }, !x.val && { opacity: 0.5 }]} numberOfLines={1}>
               {x.val || (x.wait ? '…' : '—')}
