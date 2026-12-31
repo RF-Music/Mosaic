@@ -128,14 +128,9 @@ nav button[aria-current="true"]{color:var(--ink);border-color:var(--pop)}
 .menu button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:8px 10px;font-size:14px;font-weight:400;cursor:pointer}
 .menu button:hover,.menu button:focus-visible{background:var(--line)}
 .menu button.mlater{display:flex;align-items:center;gap:10px}
-.mbk{display:flex;align-items:center;margin-left:auto;padding-right:2px}
-.mbk svg{width:15px;height:15px;margin-left:-6px;stroke:rgba(0,0,0,.25);stroke-width:1.2;stroke-linejoin:round;transition:transform .25s cubic-bezier(.2,.7,.2,1)}
-.mbk svg:nth-child(1){fill:#ff63ad;transform:rotate(-14deg) translateY(1px)}
-.mbk svg:nth-child(2){fill:#c66fd8;transform:translateY(-1px)}
-.mbk svg:nth-child(3){fill:#8b6cff;transform:rotate(14deg) translateY(1px)}
-.mlater:hover .mbk svg:nth-child(1){transform:rotate(-24deg) translate(-3px,1px)}
-.mlater:hover .mbk svg:nth-child(2){transform:translateY(-3px)}
-.mlater:hover .mbk svg:nth-child(3){transform:rotate(24deg) translate(3px,1px)}
+.mlt{display:flex;margin-left:auto;padding-right:2px;color:var(--pop)}
+.mlt svg{width:19px;height:19px;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.mlater:hover .mlt svg{transform:translateX(2px)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
 /* the Good to know page (once called Vapids): "All genres" opens every genre in columns; under it, the box to suggest a missing one */
 .vapt{display:flex;align-items:center;gap:8px;width:100%;padding:12px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:600;text-align:left;cursor:pointer}
@@ -379,7 +374,7 @@ html.pwa .dayp{--dc:max(180px,min(360px,86vw,(100vh - env(safe-area-inset-top,0p
 .tag.tz{color:var(--pop-ink);border-color:transparent;background:var(--pop)}
 @media (prefers-reduced-motion:reduce){.tessw,.aglow.abl{animation:none}.tess::after{display:none}}
 @media (max-width:600px){.sbox .sart{width:96px;flex:none}.tessw{margin-top:7px}.tess{height:22px;padding:0 8px;gap:4px;font-size:8.5px;letter-spacing:.07em;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 50%,100% 100%,0 100%,6px 50%)}.tess svg{display:none}.tiled{margin-top:7px;font-size:11.5px}}
-/* Feel later's mosaic: cover tiles edge to edge, up to 150px; one lifts on hover and shows what it is, with an × in its corner */
+/* Listen later's mosaic: cover tiles edge to edge, up to 150px; one lifts on hover and shows what it is, with an × in its corner */
 .lmz{display:grid;grid-template-columns:repeat(var(--c),minmax(0,150px));justify-content:center;gap:3px}
 .lmt{position:relative;aspect-ratio:1;border-radius:4px;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s;animation:lmin .45s cubic-bezier(.2,.8,.2,1) backwards}
 .lmt:hover,.lmt:focus-within{z-index:1;box-shadow:0 12px 26px -10px rgba(0,0,0,.6)}
@@ -401,14 +396,15 @@ html.pwa .dayp{--dc:max(180px,min(360px,86vw,(100vh - env(safe-area-inset-top,0p
 .lifeh .meta{margin:0}
 /* as square as it can be: about as many columns as rows (the last row may be short); tiles up to 96px, and small enough that the whole mosaic fits on the screen (fitLife) */
 .lgrid{display:grid;grid-template-columns:repeat(var(--c,8),var(--t,minmax(0,96px)));justify-content:center;gap:3px}
-.lt{container-type:inline-size}@container (max-width:42px){.lm{display:none}}
+.lt{container-type:inline-size}@container (max-width:73.9px){.lm b{display:none}.lm::before{content:attr(data-s)}}@container (max-width:42px){.lm{display:none}}
 /* the lifetime mosaic page never scrolls: it is sized to fit the screen, and nothing past it can be reached */
 html.lifeon,html.lifeon body{overflow:hidden;overscroll-behavior:none}
 .lt{position:relative;display:block;aspect-ratio:1;padding:0;border:0;border-radius:3px;overflow:hidden;cursor:pointer;background:linear-gradient(135deg,hsl(var(--h),62%,40%),hsl(calc(var(--h) + 60),66%,28%));animation:ltin .45s cubic-bezier(.2,.7,.3,1) backwards;transition:transform .12s,box-shadow .12s}
 .lt img{display:block;width:100%;height:100%;object-fit:cover}
 .lt>span{position:absolute;inset:0;display:grid;place-items:center;padding:4px;color:#fff;font:600 9px/1.15 "Montserrat",sans-serif;text-align:center;overflow:hidden}
 .lt:hover,.lt:focus-visible{z-index:1;box-shadow:0 10px 22px -8px rgba(0,0,0,.65)}
-.lm{position:absolute;left:3px;bottom:3px;padding:1px 5px;border-radius:4px;background:rgba(0,0,0,.62);color:#fff;font:600 9px/1.35 "Montserrat",sans-serif;font-style:normal;letter-spacing:0;text-transform:none;pointer-events:none}
+.lm b{font-weight:inherit}
+.lm{position:absolute;left:3px;bottom:3px;white-space:nowrap;padding:1px 5px;border-radius:4px;background:rgba(0,0,0,.62);color:#fff;font:600 9px/1.35 "Montserrat",sans-serif;font-style:normal;letter-spacing:0;text-transform:none;pointer-events:none}
 @keyframes ltin{from{opacity:0;transform:scale(.55) rotateY(75deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.lt{animation:none}}
 @media (max-width:600px){.lgrid{gap:2px}}
@@ -668,30 +664,28 @@ html:has(dialog.rvd[open]),html:has(dialog.rvd[open]) body,html:has(dialog.rvd[o
 .act[data-rp].on{color:var(--pop)}
 .act[data-like].on svg{fill:currentColor}
 .act:has(>.inf){position:relative}.act>.inf{position:absolute;left:calc(100% - 8px);top:0;font-size:12px;line-height:1;font-weight:600;pointer-events:none}
-/* the song page's rating spread: a curve with a marker that clicks into place at each 0.1. The top of the box is in two parts: the average
-   on the left, and the curve filling the right, down in the bottom right corner with space around it (most beside the stars and at the top) */
-.srh2{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:28px;align-items:end}
+/* how everyone rated a song: ten bars, half a star on the left to five on the right, climbing as reviews come in (distHTML). The top of the
+   box is in two parts: the average on the left, and the bars filling the right, as tall as what's beside them; on phones they have
+   their own line under the stars */
+.srh2{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:28px;align-items:stretch}
 .srl{align-self:start;min-width:0}
-.rdist{position:relative;display:flex;flex-direction:column;gap:3px;justify-self:end;width:100%;max-width:460px;margin:30px 6px 0 0}
-.rdc{display:block;width:100%;height:auto;aspect-ratio:2.3;overflow:visible;cursor:crosshair;touch-action:pan-y;outline:none}
-@media (max-width:520px){.srh2{grid-template-columns:minmax(0,1fr)}.rdist{justify-self:stretch;max-width:340px;margin:30px 0 2px}.rdc{aspect-ratio:auto;height:76px}}
-/* the y axis: how many reviews */
-.rdyl{stroke:var(--mute);stroke-opacity:.45;stroke-width:1}
-.rdgl{stroke:var(--mute);stroke-opacity:.16;stroke-width:1;stroke-dasharray:2 3}
-.rdyt{fill:var(--mute);font-size:10px;text-anchor:end;dominant-baseline:central;font-variant-numeric:tabular-nums}
-.rda{fill:url(#rdg)}
-.rdg1{stop-color:var(--pop);stop-opacity:.42}.rdg2{stop-color:var(--pop);stop-opacity:0}
-.rdl{fill:none;stroke:var(--pop);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.rdx{stroke:var(--ink);stroke-opacity:.4;stroke-width:1;stroke-dasharray:2 2;opacity:0}
-.rdo{fill:var(--ink);stroke:var(--bg);stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center}
-.rdist.on .rdx,.rdist.on .rdo,.rdist.f .rdx,.rdist.f .rdo{opacity:1}
-.rdist.none .rdo{fill:var(--mute)}
-.rdo.pop{animation:rdpop .2s cubic-bezier(.2,.7,.2,1)}
-@keyframes rdpop{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:scale(1)}}
-.rdc:focus-visible{outline:2px solid var(--pop);outline-offset:4px;border-radius:4px}
+.rdist{position:relative;display:flex;flex-direction:column;justify-self:end;width:100%;max-width:420px;margin:0 6px 0 0}
+.rbars{flex:1 1 64px;display:flex;gap:3px;min-height:64px}
+.rbar{position:relative;flex:1 1 0;min-width:0;margin:0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rbar i{position:absolute;left:0;right:0;bottom:0;height:var(--v,0%);border-radius:3px 3px 0 0;background:linear-gradient(180deg,#ff63ad,#8b6cff);transform-origin:50% 100%;transition:height .55s cubic-bezier(.2,.8,.2,1),opacity .18s,filter .18s}
+.rbar.no{cursor:default}
+.rbar.no i{height:2px;border-radius:1px;background:color-mix(in srgb,var(--ink) 17%,transparent)}
+.rbar:not(.no):hover i{filter:brightness(1.14)}
+.rbar:focus-visible{outline:none}.rbar:focus-visible i{outline:2px solid var(--ink);outline-offset:2px}
+.rdist.f .rbar:not(.on) i{opacity:.3}
+.rbends{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:var(--mute)}
+.rbst{display:block;width:auto;height:8px;fill:currentColor}
+.rdist.anim .rbar i{animation:rbup .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k,0)*35ms)}
+@keyframes rbup{from{transform:scaleY(0)}}
+@media (prefers-reduced-motion:reduce){.rdist.anim .rbar i{animation:none}.rbar i{transition:none}}
+@media (max-width:520px){.srh2{grid-template-columns:minmax(0,1fr)}.rdist{justify-self:stretch;max-width:none;margin:18px 0 2px}.rbars{flex:none;height:76px}}
 .rdt{position:absolute;top:0;left:0;white-space:nowrap;padding:3px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:600;line-height:1.35;pointer-events:none;opacity:0;transition:opacity .12s;z-index:3;font-variant-numeric:tabular-nums}
-.rdist.on .rdt{opacity:1}
-.rdlab{display:flex;justify-content:space-between;font-size:11px;line-height:1;color:var(--mute)}
+.rdist.tip .rdt{opacity:1}
 .dsf{margin:-4px 0 14px;font-size:13px;color:var(--mute)}
 .dsf:empty{display:none}
 .dsf .linkbtn{margin-left:8px}
@@ -815,7 +809,6 @@ html.lsopen,html.lsopen body{overflow:hidden}
 .lsb svg{width:22px;height:22px;padding:11px}
 .lsb[data-like].on svg{fill:#ff5c8a;stroke:#ff5c8a}
 .lsb[data-rp].on svg{color:#5fd3c5;background:rgba(95,211,197,.18)}
-.lsb[data-later].on svg{fill:currentColor}
 .lsb.lstl.on{color:#ffd6ea}.lsb.lstl.on svg rect{fill:currentColor}
 .lsb.lscb.on svg{background:rgba(255,255,255,.26)}
 .lsb:disabled{opacity:.45;cursor:default}
@@ -935,10 +928,15 @@ html.kbo .lscm{top:auto;bottom:var(--kb,0px);height:min(100% - var(--gt,55%),var
 .dict .dict2{margin:6px 0 4px;padding-left:10px;border-left-color:var(--m1);font-size:14px;font-weight:400;letter-spacing:0;color:var(--dm)}
 .dict2.na{font-style:italic}
 /* the back of the big cover is the home page tile's back, just bigger: icons and values only, everything in proportion */
-.lscf .lsdr{position:relative;flex-grow:3;display:block}
-.lsdc{position:absolute;left:0;bottom:8%;width:100%;height:74%;overflow:visible}
-.lsdo{position:absolute;width:2.6cqw;height:2.6cqw;margin:-1.3cqw 0 0 -1.3cqw;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.35);pointer-events:none;transition:left .08s,top .08s}
-.lsdr.none .lsdo{background:rgba(255,255,255,.55)}
+/* the rating graph along the bottom of it: the same ten bars as on a song's page (distBack) */
+.lscf .lsdr{position:relative;flex-grow:3.6;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:2.6cqw .6cqw .4cqw;touch-action:pan-y;cursor:pointer}
+.lsbars{flex:1 1 auto;display:flex;gap:1cqw;min-height:0}
+.lsbars i{position:relative;flex:1 1 0;min-width:0}
+.lsbars i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:var(--v,0%);border-radius:.9cqw .9cqw 0 0;background:linear-gradient(180deg,#ff63ad,#8b6cff);transition:opacity .15s}
+.lsbars i.no::after{height:max(1.5px,.6cqw);border-radius:1px;background:rgba(255,255,255,.22)}
+.lsdr.on .lsbars i:not(.on)::after{opacity:.35}
+.lsbe{display:flex;justify-content:space-between;align-items:center;margin-top:1.7cqw;color:rgba(255,255,255,.66)}
+.lsbe .rbst{height:max(6px,2.7cqw)}
 .lsdt{position:absolute;left:0;top:0;z-index:2;padding:.6cqw 2cqw;border-radius:1.6cqw;background:#fff;color:#111;font-size:max(10px,3.5cqw);font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;font-variant-numeric:tabular-nums}
 .lsdr.on .lsdt{opacity:1}
 .lsgen{display:contents}
@@ -970,7 +968,7 @@ html.kbo .lscm{top:auto;bottom:var(--kb,0px);height:min(100% - var(--gt,55%),var
 .lsear,.lsn .lsact{position:absolute;left:calc(50% + var(--chw) + 16px);z-index:3}
 .lsear{top:var(--ct,30%)}
 .lsn .lsact{top:var(--gt,40%);right:auto;bottom:auto;display:flex;flex-direction:column;align-items:center;gap:6px;transform:none}
-/* feel later and tile: the cover's left, their bottom level with the right-hand column's (so they sit beside repost and share);
+/* listen later and tile: the cover's left, their bottom level with the right-hand column's (so they sit beside repost and share);
    out of the way while the details and genres are open on that side */
 .lsn .lsact.lsal{left:auto;right:calc(50% + var(--chw) + 16px);top:var(--glt,var(--gt,40%));transition:opacity .2s}
 .lss.lsflip .lsact.lsal{opacity:0;pointer-events:none}
@@ -1036,7 +1034,7 @@ html.kbo .lscm{top:auto;bottom:var(--kb,0px);height:min(100% - var(--gt,55%),var
 .lsheart{position:absolute;z-index:5;width:96px;height:96px;margin:-48px 0 0 -48px;pointer-events:none;animation:lsheart .85s ease-out forwards}
 .lsheart svg{width:100%;height:100%;fill:#ff5c8a;stroke:#ff5c8a;filter:drop-shadow(0 6px 16px rgba(0,0,0,.4))}
 @keyframes lsheart{0%{transform:scale(.6);opacity:0}15%{transform:scale(1);opacity:1}30%{transform:scale(1)}100%{transform:translateY(-46px) scale(1);opacity:0}}
-@media (prefers-reduced-motion:reduce){.lss.playing .lscv .aglow,.lsheart,.rdo.pop,.lss.cur .lsrate .stars::after{animation:none}#rf #sv{transition:none}}
+@media (prefers-reduced-motion:reduce){.lss.playing .lscv .aglow,.lsheart,.lss.cur .lsrate .stars::after{animation:none}#rf #sv{transition:none}}
 /* comments: each hangs off its writer's picture, their name with what they said just under it, together as tall as the picture (a name's
    line and a line of words: 16 + 20 = 36; 13 + 17 = 30 for a reply); then how long ago, Reply, and the replies, which open up under it */
 .cmts{margin-top:10px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:14px;text-align:left}
@@ -1512,9 +1510,6 @@ canvas.soft.now{transition:none}
 .rc>.rrate{justify-content:flex-start;align-self:flex-start;margin-bottom:8px}
 .rc>.rrate .stars{flex:none;width:88px}
 .rar{margin-top:1px}
-/* the song's average, under who it's by (cardsHTML): small stars, a touch quieter than the review's own */
-.ravg{display:flex;align-items:center;gap:.5em;margin-top:4px;font-size:12px;line-height:1.3;opacity:.8;font-variant-numeric:tabular-nums}
-.ravg b{font-weight:600}
 .rc>.acts{margin:auto 0 0 -6px;padding-top:8px}
 .rev:not(.nocv) .rc{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto 1fr}
 .rev:not(.nocv) .rch{grid-row:1;align-self:start;min-width:0}
@@ -1576,7 +1571,11 @@ canvas.soft.now{transition:none}
 .layb[aria-pressed="true"]{color:var(--ink);background:color-mix(in srgb,var(--pop) 16%,transparent)}
 .cols2 .rev{grid-template-columns:96px minmax(0,1fr);gap:10px}
 .cols2 .rl .cover{font-size:11px}
-.cols2 .rev h3,.cols3 .rev h3{font-size:15px}
+.cols2 .rev h3,.cols3 .rev h3{font-size:13px;line-height:1.28}
+/* the review's words are the biggest thing on a card, and bigger still the fewer there are (rz1 to rz4, picked by rtSize) */
+.rev .rar{font-size:12px;line-height:1.35}
+.rev .rtx{font-size:var(--rz,15px);font-weight:500;line-height:1.19;letter-spacing:-.016em}
+.rz1{--rz:21px}.rz2{--rz:18px}.rz3{--rz:15.5px}.rz4{--rz:14px}
 .cols2 .acts,.cols3 .acts{position:relative}
 .cols2 .sendw,.cols3 .sendw{position:static}
 .cols2 .tray,.cols3 .tray{left:auto;right:0;top:auto;bottom:100%;margin:0 0 6px;transform:translate(0,6px)}
@@ -1674,7 +1673,7 @@ canvas.soft.now{transition:none}
 .cols3 .rev:not(.nocv) .rbt .beads{padding-left:12px}
 .cols3 .rev:not(.nocv) .rbt .beads::before{left:5px}
 .cols2 .rev:not(.nocv) .rch{padding-right:30px}
-.cols2 .rev:not(.nocv) .rch>h3{font-size:16px;line-height:1.25}
+.cols2 .rev:not(.nocv) .rz1{--rz:23px}.cols2 .rev:not(.nocv) .rz2{--rz:19.5px}.cols2 .rev:not(.nocv) .rz3{--rz:16px}.cols2 .rev:not(.nocv) .rz4{--rz:14.5px}
 .cols2 .rev:not(.nocv) .rc>p{justify-self:center;max-width:100%;padding:6px 0;text-align:left;text-wrap:balance}
 .cols2 .rev:not(.nocv) .rcf>.acts{margin:0 -4px 0 0;padding-top:0;justify-content:flex-end;flex-wrap:nowrap;gap:0}
 .cols2 .rev:not(.nocv) .act{padding:5px 3.5px}
@@ -1705,7 +1704,7 @@ canvas.soft.now{transition:none}
 .list.cols2:not(.keeptiles) .rev:not(.nocv) .ear>.beads{padding-top:16px}
 .list.cols2:not(.keeptiles) .rev:not(.nocv) .ear>.beads::before{top:9px}
 .list.cols2:not(.keeptiles) .rev:not(.nocv) .rch{padding-right:30px}
-.list.cols2:not(.keeptiles) .rev:not(.nocv) .rch>h3{font-size:16px;line-height:1.25}
+.list.cols2:not(.keeptiles) .rev:not(.nocv) .rz1{--rz:23px}.list.cols2:not(.keeptiles) .rev:not(.nocv) .rz2{--rz:19.5px}.list.cols2:not(.keeptiles) .rev:not(.nocv) .rz3{--rz:16px}.list.cols2:not(.keeptiles) .rev:not(.nocv) .rz4{--rz:14.5px}
 .list.cols2:not(.keeptiles) .rev:not(.nocv) .rc>p{justify-self:center;max-width:100%;padding:6px 0;text-align:left;text-wrap:balance}
 .list.cols2:not(.keeptiles) .rev:not(.nocv) .rcf>.acts{margin:0 -4px 0 0;padding-top:0;justify-content:flex-end;flex-wrap:nowrap;gap:0}
 .list.cols2:not(.keeptiles) .rev:not(.nocv) .act{padding:5px 3.5px}
@@ -1788,9 +1787,12 @@ dialog.mtd.mtdcard>.mtdx{top:-42px;right:0}
 @media (prefers-reduced-motion:reduce){#wave{display:none}}
 #tflip{position:fixed;left:0;top:0;z-index:300;display:block;touch-action:none}
 @media (prefers-reduced-motion:reduce){#tflip{display:none}}
-/* feel later */
+/* listen later */
 .act.later{margin-left:auto}
-.act[data-later].on svg,.later-btn.on svg{fill:currentColor}
+/* (once it's saved the clock's face fills in) */
+.lth{stroke-width:1.6}
+.act[data-later].on,.act[data-later].on:hover{color:var(--pop)}
+.on>svg .ltc{fill:currentColor}.on>svg .lth{stroke:var(--lth,#16131c)}
 .sbtns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .later-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px}
 .later-btn.on{color:var(--pop)}
@@ -2266,10 +2268,6 @@ header.top #add.skb{width:36px;height:36px}
 .moscH .ulink{font-weight:600;font-size:15px;text-align:left}
 .mosc .mos{--ms:100%}
 .mosg .mosc{content-visibility:auto;contain-intrinsic-size:auto 460px}
-/* a song's rating graph sits level with the rating beside it: from the top of the stars down to the foot of the buttons, so it no
-   longer pushes the row taller (no gap above it, none under the buttons); on phones it stays below, as before */
-@media (min-width:521px){.srh2{align-items:stretch}.rdist{align-self:stretch;margin:0 6px 0 0}.rdc{flex:1 1 40px;min-height:0;height:auto;aspect-ratio:auto}}
-.rdpt{fill:var(--pop);stroke:var(--surface);stroke-width:1.5}
 /* the sign-in box: properly frosted, so the covers behind it blur away instead of showing through */
 .auth .card{background-color:color-mix(in srgb,var(--bg) 40%,transparent);-webkit-backdrop-filter:blur(9px) saturate(140%);backdrop-filter:blur(9px) saturate(140%)}
 /* the eye beside your own mosaic; a tile notification's icon, standing in for the person (who it was stays hidden) */
@@ -2291,11 +2289,9 @@ header.top #add.skb{width:36px;height:36px}
 .moslq.rn{color:#7ee8a8}
 :root[data-theme="light"] .moslq.rn{color:#16894a}
 .moslx{flex:none}
-/* the rating graph: dots only (the curve is gone), and 1★ to 5★ along the bottom */
-.rdlab{position:relative;display:block;height:12px}
-.rdlab span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
-/* anonymous reviews: the hat and glasses; a small tag on your own so you know how it's showing */
+/* anonymous reviews: the light behind their picture; a small tag on your own so you know how it's showing */
 .anonav{display:inline-grid}
+.av.anav{background:radial-gradient(circle at 50% 40%,#ffb3d6 0,#e66fc0 22%,#8a55e6 50%,#2f2166 78%,#1b1440 100%)}
 .anontag{margin-left:6px;padding:1px 7px;border:1px solid var(--glbd);border-radius:999px;font-size:10.5px;line-height:1.5;color:var(--mute)}
 .anonsw{margin-right:auto;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);cursor:pointer;-webkit-user-select:none;user-select:none}
 .anonsw input{appearance:none;-webkit-appearance:none;position:relative;width:30px;height:18px;margin:0;border:1px solid var(--glbd);border-radius:999px;background:var(--glf);box-shadow:none;cursor:pointer;transition:background-color .2s,border-color .2s}
@@ -2324,28 +2320,6 @@ button.lsmos{left:16px;padding:0 11px 0 14px;border:0;border-radius:999px;backgr
 .lsmos:focus-visible{outline:2px solid var(--pop);outline-offset:3px}
 .lslen[aria-pressed="true"]{background-color:color-mix(in srgb,var(--pop) 38%,transparent)}
 .lslen:focus-visible{outline:2px solid var(--pop);outline-offset:3px}
-/* the rating graph with more soul: the curve in Mosaic's pink-to-violet over a soft glow, the area washing down from it, the axes
-   drawn in fine lines with ticks; the first time a song's graph shows it draws in from the left and the dots land after it */
-.rdl{stroke:url(#rdgl);stroke-width:2.25}
-.rdlg{fill:none;stroke:url(#rdgl);stroke-width:5;stroke-linecap:round;opacity:.38;filter:url(#rdglow);pointer-events:none}
-.rdg1{stop-opacity:.38}
-.rdg3{stop-color:#8b6cff;stop-opacity:.1}
-.rdyl,.rdxl{stroke:var(--ink);stroke-opacity:.38;stroke-width:1;stroke-linecap:round}
-.rdtk{stroke:var(--ink);stroke-opacity:.38;stroke-width:1}
-.rdavl{stroke:var(--ink);stroke-opacity:.3;stroke-width:1;stroke-dasharray:1 3}
-.rdavt{fill:var(--mute);font-size:9.5px;font-weight:600;letter-spacing:.03em}
-.rdpt{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--pop) 55%,transparent));transform-box:fill-box;transform-origin:center}
-.rdlab{margin-top:3px}
-.rdist.anim .rdl,.rdist.anim .rdlg{stroke-dasharray:var(--rdlen);animation:rddraw 1.1s cubic-bezier(.3,.7,.2,1) both}
-.rdist.anim .rda{animation:rdwash .9s ease .3s both}
-.rdist.anim .rdpt{animation:rdland .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.5s + var(--k,0)*70ms)}
-.rdist.anim .rdavg{animation:rdwash .6s ease .9s both}
-@keyframes rddraw{from{stroke-dashoffset:var(--rdlen)}to{stroke-dashoffset:0}}
-@keyframes rdwash{from{opacity:0}}
-@keyframes rdland{from{opacity:0;transform:scale(.3)}}
-@media (prefers-reduced-motion:reduce){.rdist.anim .rdl,.rdist.anim .rdlg,.rdist.anim .rda,.rdist.anim .rdpt,.rdist.anim .rdavg{animation:none}}
-/* where no one gave that rating, the graph shows nothing under the pointer: no label, no marker, no guide line */
-.rdist.none .rdt,.rdist.none .rdo,.rdist.none .rdx{opacity:0}
 /* the review search on profiles opens out from the middle, both ways, and stays centred (on phones it still fills the row once open) */
 .psbox{left:50%;transform:translateX(-50%)}
 @media (max-width:700px){.psr:focus-within .psbox,.psr.on .psbox{transform:none}}
@@ -2547,24 +2521,34 @@ html.pwa .sapp .sgf{margin:12px 0 0}
 html.pwa .sapp .sinfo{margin-top:20px;padding:16px;border-radius:20px}
 html.pwa .sapp .srate{margin-top:0}
 html.pwa .sapp .sinfo .listen{margin-top:12px}
-/* the back of Listen's cover in the app (lsRdHTML): the song page's rating graph in miniature */
-html.pwa .lscf .lsdr.lsrd{display:flex;flex-direction:column;align-items:stretch;gap:0;flex-grow:4.2;padding:0}
-.lsrdp{position:relative;display:block;flex:1 1 auto;min-height:0;margin:3.2cqw .8cqw 5.4cqw 5.2cqw;touch-action:pan-y;cursor:crosshair}
-.lsrdp>svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.lsrdg{filter:blur(2.5px);opacity:.38}
-.lsrgl{stroke:#fff;stroke-opacity:.16;stroke-width:1;stroke-dasharray:2 3}
-.lsrax{stroke:#fff;stroke-opacity:.38;stroke-width:1;stroke-linecap:round}
-.lsrav{stroke:#fff;stroke-opacity:.3;stroke-width:1;stroke-dasharray:1 3}
-.lsrl{stroke-width:2.25}
-.lsrdpt{position:absolute;width:var(--s,6px);height:var(--s,6px);border-radius:50%;background:#ff63ad;box-shadow:0 0 0 1.5px rgba(12,11,16,.7),0 0 6px rgba(255,99,173,.55);transform:translate(-50%,-50%);pointer-events:none}
-.lsryl>span{position:absolute;right:calc(100% + 1.4cqw);transform:translateY(-50%);font-size:max(8px,3.1cqw);line-height:1;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
-.lsrxl>span{position:absolute;top:calc(100% + 1.3cqw);transform:translateX(-50%);font-size:max(8px,3.1cqw);line-height:1;color:rgba(255,255,255,.72);white-space:nowrap}
-.lsrava{position:absolute;top:0;margin-left:1.2cqw;font-size:max(7.5px,2.8cqw);font-weight:600;letter-spacing:.03em;line-height:1;color:rgba(255,255,255,.72)}
-.lsrava.l{margin-left:0;transform:translateX(calc(-100% - 1.2cqw))}
-.lsrdo{position:absolute;width:2.8cqw;height:2.8cqw;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.35);transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .12s,left .08s,top .08s}
-.lsrdt{position:absolute;left:0;top:0;z-index:2;padding:.6cqw 2cqw;border-radius:1.6cqw;background:#fff;color:#111;font-size:max(10px,3.5cqw);font-weight:600;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;font-variant-numeric:tabular-nums}
-.lsrd.rdon .lsrdo,.lsrd.rdon .lsrdt{opacity:1}
-.lsrd.rdon.none .lsrdo{background:rgba(255,255,255,.55)}
+/* a profile's pages (ptHTML): a row of thin icons with a line under the one that's showing, which follows your finger as you swipe. It
+   stops at the top as you scroll, right under the bar there (or in its place, once that's tucked away) */
+.ptb{position:sticky;top:var(--st,64px);z-index:20;display:flex;margin:0 -14px;padding:0 14px;border-bottom:1px solid color-mix(in srgb,var(--ink) 12%,transparent);background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);transition:top .45s cubic-bezier(.2,.7,.2,1)}
+html.hdc .ptb{top:0}
+html.pwa .ptb{top:0}
+html.pwa.hdc .ptb{top:calc(-1*var(--pth))}
+.ptbb{flex:1 1 0;min-width:0;display:grid;place-items:center;height:42px;margin:0;padding:0;border:0;background:none;color:var(--mute);cursor:pointer;transition:color .2s;-webkit-tap-highlight-color:transparent}
+.ptbb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.ptbb:hover,.ptbb[aria-selected="true"]{color:var(--ink)}
+.ptbb:focus-visible{outline:2px solid var(--pop);outline-offset:-6px;border-radius:12px}
+.ptbi{position:absolute;left:14px;bottom:-1px;width:calc((100% - 28px)/var(--n));height:2px;transform:translateX(calc(var(--i)*100%));pointer-events:none}
+.ptbi::after{content:"";display:block;width:32px;height:2px;margin:0 auto;border-radius:2px;background:linear-gradient(90deg,#ff63ad,#8b6cff)}
+/* at least a screen tall, so moving to a page with little on it doesn't throw you back up to the top */
+.ptp{position:relative;box-sizing:border-box;margin:0 -14px;padding:14px 14px 0;min-height:calc(100vh - 160px);touch-action:pan-y pinch-zoom}
+html.pwa .ptp{min-height:calc(100vh - env(safe-area-inset-top,0px) - var(--pth) - var(--pbh) - 62px)}
+.ptp.sl{overflow:hidden}
+.ptpg.nx{position:absolute;left:14px;right:14px}
+.ptp.sl .ptpg{will-change:transform}
+.ptn{margin:0 0 14px;text-align:center}
+.ptm{display:flex;justify-content:center;padding:4px 0 10px}
+.ptm .mosw{flex:0 1 560px;margin:0}.ptm .mos{--ms:100%}.ptm .mos.empty{--ms:min(280px,100%)}.ptm .mosh{font-size:15px}
+.locm{display:block;margin:16px auto 6px;font-size:13.5px}
+.locm:disabled{opacity:.6;text-decoration:none;cursor:default}
+/* the box itself is just who they are now, so on a wide screen their numbers sit across from their picture */
+.prof.ig.pv2{margin-bottom:0;border-bottom-left-radius:20px}
+@media (min-width:701px){.prof.ig.pv2 .pm2{flex-direction:row;align-items:center;justify-content:space-between;gap:20px 40px;flex-wrap:wrap}.prof.ig.pv2 .pcl{margin-top:0}.prof.ig.pv2{--pfs:104px}}
+/* the website on a phone: Mosaics fits on the end of the row of links once it's there */
+@media (max-width:430px){header.top nav:has([data-tab="mosaics"]) button{padding-left:9px;padding-right:9px;font-size:13px}}
 </style>
 <script>/* the colours before anything shows: your chosen look, or with circadian mode on the one for this time of day (light from 8am,
    evening from 5pm, dark from 11pm; or, following the sun where you are, light from sunrise, evening from sunset and dark two hours
@@ -2663,7 +2647,7 @@ function moonSVG(p,sz){sz=sz||40;var c=sz/2,r=c-1;
 return '<svg class="mmoon" viewBox="0 0 '+sz+' '+sz+'" width="'+sz+'" height="'+sz+'" aria-hidden="true"><circle cx="'+c+'" cy="'+c+'" r="'+r+'" style="fill:var(--ink);fill-opacity:.08;stroke:var(--ink);stroke-opacity:.35"/><path d="'+moonPath(p,r,c)+'" style="fill:var(--ink);fill-opacity:.92"/></svg>'}
 /* the eye beside your own mosaic: the preview page, your mosaic as everyone will see it, with every tile listed */
 var EYEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-function openMosPrev(){if(!S.user)return;S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:winY()||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
+function openMosPrev(){if(!S.user)return;S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift();
 S.tab="mosprev";S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}}
 function mosRevs(){return mosOf(S.user).map(function(it){return it.rid?revOf(it.rid):null}).filter(Boolean)}
 /* scrolling through someone's mosaic: Listen, with just what's in it, in its order (the tiled review, or their own of a song tiled
@@ -2855,7 +2839,7 @@ function bad(){var b=$("#psv",d);if(b)b.disabled=false;$("#pe",d).textContent="C
 $("#pdf",d).onsubmit=function(ev){ev.preventDefault();$("#psv",d).disabled=true;
 api.setPlats(sel).then(function(r){if(r&&r.error){bad();return}d.close();appView()}).catch(bad)};
 d.showModal()}
-/* feel later */
+/* listen later */
 function lkey(t){return fold(t.title)+"|"+fold(t.artist)}
 function laterItem(t){return {title:String(t.title||"").slice(0,80),artist:String(t.artist||"").slice(0,80),type:"Song",art:okArt(t.art)?t.art:"",tid:/^\d{1,15}$/.test(String(t.tid))?Number(t.tid):null}}
 function inLater(t){var k=lkey(t);return S.later.some(function(x){return lkey(x)===k})}
@@ -2866,12 +2850,11 @@ async function loadLater(){try{var r=await sb.from("listen_later").select("title
 function toggleLater(t,done){var add=!inLater(t),prev=S.later.slice(),it=laterItem(t),k=lkey(it);
 S.later=add?[it].concat(S.later):S.later.filter(function(x){return lkey(x)!==k});
 var fin=function(){done();syncLaterCount()};fin();
-api.setLater(it,add,prev).then(function(res){if(res&&res.error){S.later=prev;toast("Couldn't update your feel later list. Try again.")}fin()})}
-/* the menu's Feel later: the count, and a little fanned stack of bookmarks on the far right (they spread a touch on hover) */
-var BMK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg>';
-function laterMenuHTML(){return '<span>Feel later'+(S.later.length?' <span class="meta">'+S.later.length+'</span>':'')+'</span><span class="mbk" aria-hidden="true">'+BMK+BMK+BMK+'</span>'}
-function syncLaterCount(){var b=document.querySelector('.menu [data-tab="later"]');if(b)b.innerHTML=laterMenuHTML()}
-function laterInner(on){return ico("bm")+'<span>'+(on?"On your list":"Feel later")+'</span>'}
+api.setLater(it,add,prev).then(function(res){if(res&&res.error){S.later=prev;toast("Couldn't update your listen later list. Try again.")}fin()})}
+/* the menu's Listen later: the count, and its clock on the far right */
+function laterMenuHTML(){return '<span>Listen later'+(S.later.length?' <span class="meta">'+S.later.length+'</span>':'')+'</span><span class="mlt" aria-hidden="true">'+ico("lt")+'</span>'}
+function syncLaterCount(){var b=document.querySelector('.menu [data-ptgo="later"]');if(b)b.innerHTML=laterMenuHTML()}
+function laterInner(on){return ico("lt")+'<span>'+(on?"On your list":"Listen later")+'</span>'}
 function laterBtn(s){var on=inLater(s);return '<button type="button" class="btn ghost later-btn'+(on?' on':'')+'" id="slater" aria-pressed="'+on+'">'+laterInner(on)+'</button>'}
 function syncSongLater(){var b=$("#slater");if(!b||!S.song)return;var on=inLater(S.song);b.setAttribute("aria-pressed",String(on));b.classList.toggle("on",on);b.innerHTML=laterInner(on)}
 /* Good to know (once called Vapids): every genre the site accepts, behind "All genres", and a box to suggest one that's missing (kept in genre_suggestions for a look) */
@@ -2955,15 +2938,15 @@ toast("Thanks, your idea is in");cb(true)},function(){toast("Couldn’t send tha
 function featSugDel(id,quiet){var keep=(S.fsug||[]).filter(function(x){return String(x.id)!==String(id)});
 if(!REMOTE){store.set("ln_fsug",(store.get("ln_fsug",[])||[]).filter(function(x){return String(x.id)!==String(id)}));S.fsug=keep;featPaint();return}
 Promise.resolve(sb.from("feature_suggestions").delete().eq("id",id)).then(function(r){if(r.error){if(!quiet)toast("Couldn’t clear that. Try again.");return}S.fsug=keep;featPaint()},function(){})}
-/* Feel later: everything you've saved as a mosaic, as square as it can be, newest first. Click a tile for the song (to play it,
-   tile it, or take it off); hovering shows what it is, with an × to take it off straight away */
-function laterView(){var l=S.later,n=l.length,px=(window.devicePixelRatio||1)>1.3?300:160,h='<section class="page"><div class="lifeh"><h2>Feel later</h2>'+
-(n?'<p class="meta">'+pl(n,"song")+' saved. Click one to open it.</p>':'')+'</div>'+(S.platOK&&n&&!S.plats.length?'<p class="meta" style="margin:-4px 0 12px"><button type="button" class="linkbtn" data-setplat="1">Choose where you listen</button> to open these in your app.</p>':'');
-if(!n)return h+'<div class="empty">Nothing saved yet. Tap the bookmark on a review, or “Feel later” on a song page, to keep it here.</div></section>';
-return h+'<div class="lmz" style="--c:'+Math.max(1,Math.min(8,Math.ceil(Math.sqrt(n))))+'">'+l.map(function(t,i){var a=okArt(t.art)?amzArt(t.art,px):"",lb=t.title+" by "+t.artist;
+/* Listen later, on your profile: everything you've saved, as a mosaic as square as it can be, newest first. Click a tile for the song (to
+   play it, feel it, or take it off); hovering shows what it is, with an × to take it off straight away */
+function laterGrid(){var l=S.later,n=l.length,px=(window.devicePixelRatio||1)>1.3?300:160;
+if(!n)return '<div class="empty">Nothing saved yet. Tap the clock on a review, or “Listen later” on a song page, to keep it here.</div>';
+return '<p class="meta ptn">'+pl(n,"song")+' saved. Only you see this page.'+(S.platOK&&!S.plats.length?' <button type="button" class="linkbtn" data-setplat="1">Choose where you listen</button> to open these in your app.':'')+'</p>'+
+'<div class="lmz" style="--c:'+Math.max(1,Math.min(8,Math.ceil(Math.sqrt(n))))+'">'+l.map(function(t,i){var a=okArt(t.art)?amzArt(t.art,px):"",lb=t.title+" by "+t.artist;
 return '<div class="lmt" style="--h:'+hue(t.title+t.artist)+';animation-delay:'+Math.min(i*40,900)+'ms"><button type="button" class="lmb" data-info="lt:'+i+'" title="'+esc(lb)+'" aria-label="'+esc(lb)+'">'+
 (a?'<img src="'+esc(a)+'" alt="" loading="lazy" decoding="async">':'<span class="lmn">'+esc(String(t.title).slice(0,30))+'</span>')+'<span class="lmc" aria-hidden="true"><b>'+esc(t.title)+'</b>'+esc(t.artist)+'</span></button>'+
-'<button type="button" class="lmx" data-lrm="'+i+'" aria-label="Take “'+esc(t.title)+'” off feel later" title="Take it off">×</button></div>'}).join("")+'</div></section>'}
+'<button type="button" class="lmx" data-lrm="'+i+'" aria-label="Take “'+esc(t.title)+'” off listen later" title="Take it off">×</button></div>'}).join("")+'</div>'}
 function save(){store.set("ln_reviews",S.reviews)}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 /* five words. Words joined into a chain (best-album-of-the-decade, best_album_ever, best.album.ever, BestAlbumEver) count one by one.
@@ -3333,10 +3316,10 @@ draw();amzBackground()}
 
 var DEF='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#cfc9c3"/><circle cx="20" cy="16" r="7" fill="#8f8993"/><path d="M6.5 34.5c1.8-7.2 7.6-10.5 13.5-10.5s11.7 3.3 13.5 10.5A20 20 0 0 1 20 40a20 20 0 0 1-13.5-5.5z" fill="#8f8993"/></svg>';
 function okPic(u){return typeof u==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u)}
-/* anyone posting anonymously: a top hat and round glasses (the iPhone app draws the very same ones) */
-var INCOG='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#34333c"/><path d="M14 18.2 13.1 8.9c-.1-1 .6-1.8 1.6-1.8h10.6c1 0 1.7.8 1.6 1.8L26 18.2z" fill="#f1f1f3"/><path d="M13.6 14.7h12.8" stroke="#34333c" stroke-width="1.7"/><path d="M8.4 19.1h23.2" stroke="#f1f1f3" stroke-width="2.5" stroke-linecap="round"/><path d="M14.3 22.6a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9zM25.7 22.6a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9zM18.6 26.2c.8-.8 2-.8 2.8 0" fill="none" stroke="#f1f1f3" stroke-width="1.9" stroke-linecap="round"/></svg>';
+/* anyone posting anonymously: someone in the dark with the light behind them (the iPhone app draws the very same one; the glow is .anav's) */
+var INCOG='<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#0c0a11" d="M20 9.2c-4.1 0-7 3.1-7 7.5 0 3 1.3 5.7 3.3 7.3v1.7c0 1.2-.7 2.2-1.8 2.6-4.9 1.8-8.7 4.4-10.2 8.4V40h31.4v-3.3c-1.5-4-5.3-6.6-10.2-8.4-1.1-.4-1.8-1.4-1.8-2.6V24c2-1.6 3.3-4.3 3.3-7.3 0-4.4-2.9-7.5-7-7.5z"/></svg>';
 function isAnon(r){return !!r.anon||r.user===ANON}
-function anonAv(cls){return '<span class="av '+(cls||"")+'">'+INCOG+'</span>'}
+function anonAv(cls){return '<span class="av anav '+(cls||"")+'">'+INCOG+'</span>'}
 function avatar(a,cls){return '<span class="av '+(cls||"")+'">'+(a&&okPic(a.pic)?'<img src="'+a.pic+'" alt="">':DEF)+'</span>'}
 function me(){return accts.filter(function(x){return x.name===S.user})[0]}
 /* where the pointer last was (so a menu chosen from doesn't open straight back up under it, nor stay shut when it's moved away) */
@@ -3376,14 +3359,67 @@ if(!list||!list.length)return t;
 return '<span class="fdd '+k+'" data-k="'+k+'"><button type="button" class="fddb" aria-haspopup="true" aria-expanded="false">'+(cf?CAR+'<span>'+t+'</span>':'<span>'+t+'</span>'+CAR)+'</button><span class="fddw" hidden><span class="fddm" role="menu">'+ddRows(list)+'</span><span class="fcard" hidden></span></span></span>'}
 /* a profile box: the picture top-left (click it to see it bigger) with the name and when they joined beside it (the gap between
    the two level with the picture's middle); under them two columns, followers and following (and on someone else's, the Follow
-   button) on the left, the rest on the right; your pencil in the box's bottom-left; the month's mosaic on the right */
+   button) on the left, the rest on the right; your pencil in the box's bottom-left. Under the box are their pages (ptHTML) */
 function profHTML(n,a,own){var rs=S.reviews.filter(function(r){return r.user===n&&!r.anon}),rv=rs.length,lk=rs.reduce(function(x,r){var v=likeN(r.id);return v===Infinity?x:x+v},0),fgl=((a&&a.following)||[]).filter(acct),fll=followersOf(n),
 pic=a&&okPic(a.pic),av=avatar(a,"big");
 return '<section class="prof ig pv2'+(own?' own':'')+'"><div class="pm2"><div class="phd">'+(pic?'<button type="button" class="pfpb" data-pfp="'+esc(n)+'" aria-label="See '+esc(own?"your":n+"’s")+' picture bigger" title="See it bigger">'+av+'</button>':'<span class="pfpb">'+av+'</span>')+
 '<div class="pid"><h2 class="pnm2">'+esc(n)+'</h2>'+estD(a)+'</div></div>'+
 '<div class="pcl"><ul class="igs igv pc1"><li class="fls">'+ddHTML("fl",fll.length,fll)+'</li><li class="fgs">'+ddHTML("fg",fgl.length,fgl)+'</li>'+(own?'<li class="pedl"><button type="button" class="skb pedit" id="edprof" aria-label="Edit profile" title="Edit profile">'+SKI.pen+'</button></li>':n!==S.user&&S.user?'<li class="pfol">'+folBtn(n)+'</li>':'<li class="pnone" aria-hidden="true"></li>')+'</ul>'+
-'<ul class="igs igv pc2"><li><span><b>'+rv+'</b> '+(rv===1?"review":"reviews")+'</span></li><li><span><b>'+numS(lk)+'</b> '+(lk===1?"like":"likes")+'</span></li>'+gnLi(n)+'</ul></div></div>'+
-mosaicHTML(n,own)+'</section>'}
+'<ul class="igs igv pc2"><li><span><b>'+rv+'</b> '+(rv===1?"review":"reviews")+'</span></li><li><span><b>'+numS(lk)+'</b> '+(lk===1?"like":"likes")+'</span></li>'+gnLi(n)+'</ul></div></div></section>'}
+/* ---------- a profile's pages ----------
+   Under the box, a row of small icons and the page each one opens, side by side: tap one, or swipe across. Yours are your reviews, the
+   month's mosaic, what you've saved to listen to later, reviews you've liked and the ones you posted anonymously. Someone else's has
+   just their reviews and their mosaic: the other three are only ever shown to the person they belong to. S.ptab: the one that's
+   showing; S.ptNext: the one to open on arriving (going Back, or from the menu) */
+S.ptab="rev";
+var PTI={rev:["Reviews",'<rect x="3.5" y="4.8" width="8.4" height="8.4" rx="1.8"/><path d="M15.4 6.6h5.1M15.4 11.2h3.4M3.5 17.2h17M3.5 20.4h10"/>'],
+mos:["Mosaic",'<rect x="3.8" y="3.8" width="7" height="7" rx="1.6"/><rect x="13.2" y="3.8" width="7" height="7" rx="1.6"/><rect x="3.8" y="13.2" width="7" height="7" rx="1.6"/><rect x="13.2" y="13.2" width="7" height="7" rx="1.6"/>'],
+later:["Listen later"],likes:["Liked reviews"],anon:["Anonymous reviews",'<g stroke-dasharray="2.5 2.7"><circle cx="12" cy="8.3" r="4.3"/><path d="M4.2 20.4c.6-4 3.6-6.2 7.8-6.2s7.2 2.2 7.8 6.2"/></g>']};
+function ptWho(){return S.tab==="profile"?S.user:S.tab==="user"?S.view:null}
+function ptOwn(){return !!S.user&&ptWho()===S.user}
+function ptList(){var l=["rev"];if(S.mosOK)l.push("mos");if(ptOwn()){if(S.laterOK)l.push("later");if(S.social)l.push("likes");l.push("anon")}return l}
+function ptCur(){return ptList().indexOf(S.ptab)>-1?S.ptab:"rev"}
+/* which reviews the page that's showing is a list of: yours or theirs, the ones you've liked (most recently liked first), or the ones
+   you posted anonymously (nobody else can tell those are yours, so they're on no one else's view of you) */
+function ptRevs(){var k=ptCur(),u=ptWho(),me=S.user;
+if(k==="likes"){var at=function(r){return (S.likeAt[r.id]||{})[me]||""};return S.reviews.filter(function(r){return !r.via&&(S.likes[r.id]||[]).indexOf(me)>-1}).sort(function(a,b){var x=at(a),y=at(b);return x<y?1:x>y?-1:b.id-a.id})}
+return S.reviews.filter(function(r){return r.user===u&&(k==="anon"?r.anon&&!r.via:!r.anon)})}
+function ptBody(k){var was=S.ptab,own=ptOwn(),h;S.ptab=k;
+if(k==="mos")h='<div class="ptm">'+mosaicHTML(ptWho(),own)+'</div>';
+else if(k==="later")h=laterGrid();
+else{var l=listHTML();h=(k==="rev"?(own?'<div class="tools"><div class="tl"><select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select></div>'+psrHTML(S.user)+'</div>':psrHTML(ptWho())):
+'<p class="meta ptn">'+(k==="likes"?'Reviews you’ve liked. Only you see this page.':'Only you know these are yours.')+'</p>')+'<div class="list '+listCls()+' profl" id="list">'+l+'</div>'}
+S.ptab=was;return h}
+function ptIcon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(PTI[k][1]||IC[k==="later"?"lt":"like"])+'</svg>'}
+function ptHTML(){var l=ptList(),k=ptCur(),i=l.indexOf(k);
+return (l.length>1?'<div class="ptb" role="tablist" aria-label="'+(ptOwn()?'Your':esc(ptWho())+'’s')+' pages" style="--n:'+l.length+';--i:'+i+'">'+l.map(function(x){return '<button type="button" role="tab" class="ptbb" data-ptab="'+x+'" aria-selected="'+(x===k)+'" aria-controls="ptp" aria-label="'+PTI[x][0]+'" title="'+PTI[x][0]+'">'+ptIcon(x)+'</button>'}).join("")+'<i class="ptbi" aria-hidden="true"></i></div>':'')+
+'<div class="ptp" id="ptp"><div class="ptpg">'+ptBody(k)+'</div></div>'}
+/* moves between two of them: the next is laid beside this one, then set(p) slides both (p from 0, here, to 1, there) with the line under
+   the icons, and done(ok) keeps the new one or puts this one back. However far down this one you'd gone, the next starts at its own top,
+   just under the icons */
+function ptBegin(from,to){var l=ptList(),a=l.indexOf(from),b=l.indexOf(to),box=$("#ptp"),bar=document.querySelector(".ptb"),old=box&&box.firstElementChild;if(a<0||b<0||a===b||!old||!bar)return null;
+closePops();var dir=b>a?1:-1,y0=bar.getBoundingClientRect().top,dy=0,up,nx=document.createElement("div"),W=box.offsetWidth,li=bar.querySelector(".ptbi");
+/* (the bar along the top comes back as you go across, and the icons move down out of its way: the next page starts under where they'll be) */
+if(document.documentElement.classList.contains("hdc")){bar.style.transition="none";HDR.reset();dy=bar.getBoundingClientRect().top-y0}
+up=Math.max(0,Math.round(bar.getBoundingClientRect().bottom-box.getBoundingClientRect().top));bar.style.transition="";
+if(dy&&bar.animate&&!amzCalm())bar.animate([{transform:"translateY("+-dy+"px)"},{transform:"none"}],{duration:450,easing:"cubic-bezier(.2,.7,.2,1)"});
+nx.className="ptpg nx";nx.style.top=up+14+"px";nx.innerHTML=ptBody(to);box.appendChild(nx);box.classList.add("sl");paintSoft();fitReviews();
+var c={set:function(p){pgX(old,-dir*p*W);pgX(nx,dir*(1-p)*W);bar.style.setProperty("--i",String(a+(b-a)*p))},els:function(){return [old,nx,li]},
+done:function(ok){box.classList.remove("sl");
+if(!ok){nx.remove();pgX(old,null);bar.style.setProperty("--i",String(a));return}
+if(!old.isConnected)return;var y=winY();old.remove();nx.className="ptpg";nx.removeAttribute("style");S.ptab=to;S.need=null;
+[].forEach.call(bar.querySelectorAll("[data-ptab]"),function(x){x.setAttribute("aria-selected",String(x.dataset.ptab===to))});
+if(up)winTo(0,y-up);bind();ptWire()}};c.set(0);return c}
+/* tapping an icon */
+function ptGo(k){if(PG.drag)return;if(PG.busy){if(!PG.now)return;PG.now()}var c=ptCur()!==k&&ptBegin(ptCur(),k);if(!c){if(ptCur()===k&&winY()>0){var b=document.querySelector(".ptb"),x=$("#ptp");if(b&&x){var d=b.getBoundingClientRect().bottom-x.getBoundingClientRect().top;if(d>0)winTo({top:winY()-d,behavior:amzCalm()?"auto":"smooth"})}}return}
+if(amzCalm()){c.set(1);c.done(true)}else pgFinish(c,true,0)}
+/* the page to open on your profile, wherever you are now */
+function ptOpen(k){if(S.tab==="profile"){closePops();ptGo(k);return}S.tab="profile";S.q="";S.stack=[];S.shut=keepShut();S.ptNext=k;appView();try{winTo(0,0)}catch(e){}}
+/* the order your reviews are in, the icons, and how far down the screen they stop as you scroll (right under the bar along the top) */
+function ptWire(){var s=$("#s");if(s){s.value=S.sort;s.onchange=function(e){S.sort=e.target.value;reList()}}
+var b=document.querySelector(".ptb"),h=document.querySelector("header.top");if(!b)return;
+if(h&&!pwaOn())b.style.setProperty("--st",Math.round(h.offsetHeight+(parseFloat(getComputedStyle(h).top)||0)+4)+"px");
+[].forEach.call(b.querySelectorAll("[data-ptab]"),function(x){x.onclick=function(){ptGo(x.dataset.ptab)}})}
 /* when they joined, as Est. dd/mm/yyyy */
 function estD(a){if(!a||!a.created)return "";var d=new Date(a.created);if(isNaN(d))return "";return '<p class="ige2">Est. '+d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"})+'</p>'}
 /* someone's picture, big, over the page; a click anywhere (or Esc) puts it away */
@@ -3446,10 +3482,15 @@ function demoNorm(q){var ar={},ars=[];dm(q).forEach(function(x){if(!ar[x[1]]){ar
 function rimg(t){if(t.thumb)return '<img class="rart" src="'+esc(t.thumb)+'" alt="">';var h=hue(t.title+t.artist);return '<span class="rart tile" style="background:linear-gradient(135deg,hsl('+h+',70%,50%),hsl('+((h+60)%360)+',75%,38%))" aria-hidden="true">'+esc(t.title.charAt(0).toUpperCase())+'</span>'}
 function searchItunes(q){var base="https://itunes.apple.com/search?media=music&limit=20&term="+encodeURIComponent(q);
 return Promise.all(["song","musicArtist"].map(function(en){return fetch(base+"&entity="+en).then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(j){return j.results||[]}).catch(function(){return null})}))}
+/* one of Apple's songs, as a search result */
+function hitFrom(t){return {title:t.trackName,artist:t.artistName,album:t.collectionName||"",art:upArt(t.artworkUrl100),thumb:okArt(t.artworkUrl60)?t.artworkUrl60:t.artworkUrl100,tid:t.trackId,type:"Song"}}
+/* a search result by which list it's in and where (songs:3) */
+function hitAt(x){var l=x[0]==="locations"?(LOCS[fold((S.sq||"").trim())]||{}).list:S.res&&S.res[x[0]];return l&&l[+x[1]]}
+/* a song in the results: its artwork for its page, the rest to feel it */
+function hitRow(k,it,i){var id=k+':'+i;return '<div class="ri click" data-tk="'+esc(k+(it.tid||fold(it.title+it.artist)))+'" data-row="'+id+'"><button type="button" class="artbtn" data-info="'+id+'" aria-label="About “'+esc(it.title)+'”" title="Song details">'+rimg(it)+'</button><button type="button" class="rt" data-rv="'+id+'"><b>'+esc(it.title)+'</b><span class="meta">'+esc(it.artist)+(it.n?' · '+pl(it.n,"review"):'')+'</span></button>'+(dupSong(it)?'<span class="tag rvd">Felt</span>':'')+'</div>'}
 function normRes(r){
-function th(t){return okArt(t.artworkUrl60)?t.artworkUrl60:t.artworkUrl100}
 return {
-songs:r[0]&&r[0].filter(function(t){return t.trackName&&t.artistName&&okArt(t.artworkUrl100)}).map(function(t){return {title:t.trackName,artist:t.artistName,album:t.collectionName||"",art:upArt(t.artworkUrl100),thumb:th(t),tid:t.trackId,type:"Song"}}),
+songs:r[0]&&r[0].filter(function(t){return t.trackName&&t.artistName&&okArt(t.artworkUrl100)}).map(hitFrom),
 artists:r[1]&&r[1].filter(function(t){return t.artistName}).map(function(t){return {name:t.artistName,genre:t.primaryGenreName||""}})}}
 function revCount(it){var t=it.title.toLowerCase(),a=it.artist.toLowerCase();return S.reviews.filter(function(r){return r.type===it.type&&r.title.toLowerCase()===t&&r.artist.toLowerCase()===a}).length}
 /* the search wheel is a compass lying on the table, seen from in front. It's laid out round a circle (radius 100) and squashed to SWQ
@@ -3493,19 +3534,43 @@ SWK.map(function(_,j){return ln(SWB+SWS/2+SWS*j,9,F,"swdv")}).join("")+
 '<g class="swn swnr" transform="'+rot+'"><path class="swn1" d="M0 0L29 0L0 -5.5Z"/><path class="swn2" d="M0 0L29 0L0 5.5Z"/><path class="swn3" d="M0 0L-20 0L0 -5.5Z"/><path class="swn4" d="M0 0L-20 0L0 5.5Z"/></g>'+
 '<ellipse class="swhb" fill="url(#swcH)" rx="6" ry="4.6"/><ellipse class="swhh" cx="-1.7" cy="-1.5" rx="2.1" ry="1.1"/>'+
 '<g class="swgl" clip-path="url(#swcK)"><ellipse fill="url(#swcG)" cx="-14" cy="-31" rx="72" ry="21" transform="rotate(-5)"/></g></svg></div>'}
-/* the Location point: artists from a place (MusicBrainz: where they're based or where they started). The ones logged on Mosaic come
-   first (including any whose place was looked up on their song pages), then the best known (the most tagged). Asked once typing
-   pauses, and once per place */
-var LOCS={},LOCT=0;
+/* the Location point: songs from a place. The ones on Mosaic come first (most felt first), by artists known to be from there; then the
+   best known songs of the place's best known artists, eight artists at a time. MusicBrainz says who's from a place (where they're based,
+   or where they started), and Apple which of an artist's songs people play most. Asked once typing pauses, and once per place.
+   LOCS, by place: {busy} while it's looking (wait: until typing pauses), {err} if it couldn't, or {list: the songs, nm: how many of
+   them, at the top, are on Mosaic, who: the artists still to go, has: what's in the list already, is: who's from there} */
+var LOCS={},LOCT=0,LOCC=null,CTRY="ADAEAFAGAIALAMAOAQARASATAUAWAXAZBABBBDBEBFBGBHBIBJBLBMBNBOBQBRBSBTBVBWBYBZCACCCDCFCGCHCICKCLCMCNCOCRCUCVCWCXCYCZDEDJDKDMDODZECEEEGEHERESETFIFJFKFMFOFRGAGBGDGEGFGGGHGIGLGMGNGPGQGRGSGTGUGWGYHKHMHNHRHTHUIDIEILIMINIOIQIRISITJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLTLULVLYMAMCMDMEMFMGMHMKMLMMMNMOMPMQMRMSMTMUMVMWMXMYMZNANCNENFNGNINLNONPNRNUNZOMPAPEPFPGPHPKPLPMPNPRPSPTPWPYQARERORSRURWSASBSCSDSESGSHSISJSKSLSMSNSOSRSSSTSVSXSYSZTCTDTFTGTHTJTKTLTMTNTOTRTTTVTWTZUAUGUMUSUYUZVAVCVEVGVIVNVUWFWSYEYTZAZMZWXK";
+/* a country's code from its name, or what else people call it ("" if it isn't one) */
+function ctryCode(q){if(!LOCC){LOCC={uk:"GB","great britain":"GB",britain:"GB",usa:"US",us:"US","united states of america":"US",america:"US",uae:"AE",holland:"NL",korea:"KR",turkey:"TR","czech republic":"CZ","ivory coast":"CI",burma:"MM","hong kong":"HK",macau:"MO",palestine:"PS"};
+try{var N=new Intl.DisplayNames(["en"],{type:"region"});for(var i=0;i<CTRY.length;i+=2){var c=CTRY.substr(i,2),k=fold(N.of(c));if(!LOCC[k])LOCC[k]=c}}catch(e){}}return LOCC[fold(q)]||""}
+/* whether a place (Barcelona, Spain) is in, or is, the one that was searched */
+function locIn(p,q){return !!p&&(" "+pqTidy(locHay(p))+" ").indexOf(" "+pqTidy(q)+" ")>-1}
+/* everyone a song's credited to: together, then one by one */
+function locParts(a){a=String(a||"");return [a].concat(a.split(/\s+(?:&|and|x|y|con|feat\.?|ft\.?|featuring|with)\s+|\s*,\s*/i)).map(function(x){return fold(x).trim()}).filter(Boolean)}
 function locSearch(q){var key=fold(q);if(LOCS[key]&&!LOCS[key].wait)return;LOCS[key]={busy:true,wait:true};clearTimeout(LOCT);
-LOCT=setTimeout(function(){if(fold((S.sq||"").trim())!==key){delete LOCS[key];return}LOCS[key]={busy:true};var qq=q.replace(/["\\]/g,"");
-mbGet("artist/?limit=100&query="+encodeURIComponent('area:"'+qq+'" OR beginarea:"'+qq+'"'),true).then(function(j){
-var cnt={},nm={};S.reviews.forEach(function(r){if(r.via)return;var k=fold(r.artist);cnt[k]=(cnt[k]||0)+1;nm[k]=nm[k]||r.artist});
-var seen={},list=(j.artists||[]).map(function(a){var ar=a.area&&a.area.name||"",ba=a["begin-area"]&&a["begin-area"].name||"",tg=(a.tags||[]).slice().sort(function(x,y){return (y.count||0)-(x.count||0)});
-return {name:String(a.name||""),place:fold(ba).indexOf(key)>-1?ba:fold(ar).indexOf(key)>-1?ar:"",tag:tg[0]&&tg[0].count>0?tg[0].name:"",pop:tg.reduce(function(t,x){return t+(+x.count||0)},0),n:cnt[fold(a.name)]||0}});
-var mem=locMem();Object.keys(cnt).forEach(function(k){var l=mem[k];if(typeof l==="string"&&fold(l).indexOf(key)>-1)list.push({name:nm[k],place:l,tag:"",pop:1e6,n:cnt[k]})});
-list=list.filter(function(a){var k=fold(a.name);if(!a.name||!a.place||seen[k])return false;seen[k]=1;return true}).sort(function(a,b){return b.n-a.n||b.pop-a.pop}).slice(0,30);
-LOCS[key]={list:list}},function(){LOCS[key]={err:true}}).then(function(){if(S.tab==="search"&&S.stab==="locations"&&fold((S.sq||"").trim())===key){resPaint()}})},450)}
+LOCT=setTimeout(function(){if(fold((S.sq||"").trim())!==key){delete LOCS[key];return}LOCS[key]={busy:true};var qq=q.replace(/["\\]/g,""),cc=ctryCode(q);
+mbGet("artist/?limit=100&query="+encodeURIComponent('area:"'+qq+'" OR beginarea:"'+qq+'"'+(cc?' OR country:'+cc:'')),true).then(function(j){
+var o={q:q,list:[],nm:0,who:[],has:{},is:{}};
+(j.artists||[]).forEach(function(a){var n=String(a.name||""),k=fold(n),al=(a.aliases||[]).filter(function(x){return x&&x.name}),en=al.filter(function(x){return x.locale==="en"})[0],pop=0,cl=false;if(!n||o.is[k])return;o.is[k]=1;
+(a.tags||[]).slice().sort(function(x,y){return (y.count||0)-(x.count||0)}).forEach(function(t,i){pop+=+t.count||0;if(i<2&&/classical|composer|opera|baroque|orchestra|choral/.test(String(t.name)))cl=true});
+/* (a name in another alphabet is looked for by its English one too; and pop songs come before études) */
+o.who.push({term:/[a-z]/i.test(k)||!en?n:en.name,names:[k].concat(al.map(function(x){return fold(x.name)})),pop:cl?pop*.3:pop})});
+o.who.sort(function(a,b){return b.pop-a.pop});o.who.splice(48);locMos(o);
+return locMore(o).then(function(){if(o.list.length<12&&o.who.length&&!o.bad)return locMore(o)}).then(function(){LOCS[key]=o.bad&&!o.list.length?{err:true}:o})}).catch(function(){LOCS[key]={err:true}}).then(function(){locShow(key)})},450)}
+function locShow(key){if(S.tab==="search"&&S.stab==="locations"&&fold((S.sq||"").trim())===key)resPaint()}
+/* the songs on Mosaic by artists from there that aren't in the list yet, after the ones that are */
+function locMos(o){var by={};S.reviews.forEach(function(r){if(r.via)return;var k=gKey(r),x=by[k],p;if(x){x.n++;return}if(o.has[k])return;p=locOf(r.artist);
+if(p?!locIn(p,o.q):!locParts(r.artist).some(function(n){return o.is[n]}))return;by[k]={title:r.title,artist:r.artist,album:"",art:r.art||"",thumb:r.art||"",tid:r.tid||null,type:"Song",n:1}});
+var l=Object.keys(by).map(function(k){o.has[k]=1;return by[k]}).sort(function(a,b){return b.n-a.n});[].splice.apply(o.list,[o.nm,0].concat(l));o.nm+=l.length;return l.length}
+/* the next eight artists' best known songs, up to three each (not three versions of the same one), a song from each in turn */
+function locMore(o){if(o.more)return o.more;var l=o.who.splice(0,8);return o.more=Promise.all(l.map(function(a){
+return ituneRows("https://itunes.apple.com/search?media=music&entity=song&attribute=artistTerm&limit=15&term="+encodeURIComponent(a.term)).then(function(t){var seen={};
+return t.filter(function(x){var b;if(!x.trackName||!x.artistName||!okArt(x.artworkUrl100)||!locParts(x.artistName).some(function(n){return a.names.indexOf(n)>-1}))return false;
+b=fold(x.trackName.replace(/\s*[([][^)\]]*[)\]]/g,"").replace(/\s+[-–—]\s+.*$/,""));if(seen[b])return false;return seen[b]=true}).slice(0,3).map(hitFrom)},function(){o.bad=true;return []})})).then(function(ls){o.more=null;
+for(var i=0;i<3;i++)ls.forEach(function(x){var s=x[i],k=s&&gKey(s);if(s&&!o.has[k]){o.has[k]=1;o.list.push(s)}})})}
+/* once the needle's on Location: where the artists on Mosaic are from, for any not known yet, so their songs can come up too */
+function locAhead(){if(locAhead.n===S.reviews.length)return;locAhead.n=S.reviews.length;var l={};S.reviews.forEach(function(r){if(locOf(r.artist)===null)l[r.artist]=1});l=Object.keys(l);
+if(l.length)locAsk(l).then(function(){Object.keys(LOCS).forEach(function(k){if(LOCS[k].list&&locMos(LOCS[k]))locShow(k)})})}
 /* which way the pointer is from the compass's middle, unsquashed back onto the round face */
 function swAng(w,e){var v=w.querySelector("svg"),m=v&&v.getScreenCTM();if(!m||!m.a||!m.d)return null;return Math.atan2((e.clientY-m.f)/m.d/SWQ,(e.clientX-m.e)/m.a)*180/Math.PI}
 /* swing the needle (and its shadow) to position p; the segment it's nearest lights up as it goes */
@@ -3558,7 +3623,7 @@ if(!ok)for(j=0;j<ar.length&&!ok;j++)ok=stokEq(qt[i],ar[j],i===qt.length-1);if(!o
 return th&&th/base.length>=.5?th/base.length:0}
 function byNew(a,b){return a.date<b.date?1:a.date>b.date?-1:(+b.id||0)-(+a.id||0)}
 function resultsHTML(){var k=S.stab||"songs",q=esc(S.sq||"");
-if(S.stile&&(S.sq||"").trim().length<2){var rc=recents().slice(0,2);return '<div class="tsidle">'+(rc.length?'<div class="trc"><p class="meta">Recent</p>'+rc.map(function(x){return '<button type="button" class="trcq" data-trq="'+esc(x)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l2.9 1.9"/></svg><span>'+esc(x)+'</span></button>'}).join("")+'</div>':'')+'<p class="tshint">Search for a song, then pick it to feel it.</p></div>'}
+if(S.stile&&(S.sq||"").trim().length<2){var rc=recents().slice(0,2);return '<div class="tsidle">'+(rc.length?'<div class="trc"><p class="meta">Recent</p>'+rc.map(function(x){return '<button type="button" class="trcq" data-trq="'+esc(x)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l2.9 1.9"/></svg><span>'+esc(x)+'</span></button>'}).join("")+'</div>':'')+'<p class="tshint">'+(k==="locations"?'Type a place to find songs from there.':'Search for a song, then pick it to feel it.')+'</p></div>'}
 if(k==="reviews"){var w=(S.sq||"").trim(),re=new RegExp("(^|[^\\p{L}\\p{N}])("+reEsc(w)+")","iu"),all=S.reviews.filter(function(r){return !r.via}),qt=stoks(w),grp={},ord=[],seen={},h="";
 if(qt.length)all.forEach(function(r){var g=gKey(r);if(!grp[g]){grp[g]={sc:songMatch(qt,r),l:[]};if(grp[g].sc)ord.push(g)}if(grp[g].sc)grp[g].l.push(r)});
 ord.sort(function(a,b){return grp[b].sc-grp[a].sc||grp[b].l.length-grp[a].l.length}).slice(0,6).forEach(function(g){var l=grp[g].l.sort(byNew),r0=l[0];l.forEach(function(r){seen[r.id]=1});
@@ -3566,12 +3631,11 @@ h+='<p class="meta srvh">'+pl(l.length,"review")+' of <button type="button" clas
 var l=all.filter(function(r){return !seen[r.id]&&r.text&&re.test(String(r.text))}).sort(byNew);
 if(!h&&!l.length)return '<div class="empty">No reviews of “'+q+'” yet, and none mention it.</div>';
 return h+(l.length?'<p class="meta">'+(h?(l.length===1?'1 more review mentions':l.length+' more reviews mention'):pl(l.length,"review")+(l.length===1?' mentions':' mention'))+' “'+q+'”</p>':'')+l.slice(0,80).map(function(r){return '<div class="ri click" data-rsong="'+esc(String(r.id))+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art||""})+'<div class="rt"><b>'+esc(r.title)+'</b><span class="meta">'+esc(r.artist)+' · <button type="button" class="ulink" data-u="'+esc(r.user)+'">'+esc(r.user)+'</button> · '+starBit(r.rating)+'</span><span class="rsn'+(r.rename?' rn':'')+'">'+rsnHTML(String(r.text),re)+'</span></div></div>'}).join("")}
-if(k==="locations"){var lq=(S.sq||"").trim(),lo=LOCS[fold(lq)];if(lq.length<2)return '<div class="empty">Type a place to find artists from there.</div>';
-if(!lo||lo.busy){locSearch(lq);return '<div class="empty">Looking for artists from “'+q+'”…</div>'}
+if(k==="locations"){var lq=(S.sq||"").trim(),lo=LOCS[fold(lq)];locAhead();if(lq.length<2)return '<div class="empty">Type a place to find songs from there.</div>';
+if(!lo||lo.busy){locSearch(lq);return '<div class="empty">Looking for songs from “'+q+'”…</div>'}
 if(lo.err){delete LOCS[fold(lq)];return '<div class="empty">Couldn’t look up places just now. Try again in a moment.</div>'}
-if(!lo.list.length)return '<div class="empty">No artists found from “'+q+'”.</div>';
-return '<p class="meta">Artists from “'+q+'”, the ones on Mosaic first</p>'+lo.list.map(function(a){return '<div class="ri"><span class="av big" style="width:48px;height:48px;font-weight:600;color:var(--mute)">'+esc(a.name.charAt(0).toUpperCase())+'</span><div class="rt"><b>'+esc(a.name)+'</b><span class="meta">'+esc([a.place,a.tag].filter(Boolean).join(" · "))+(a.n?' · '+pl(a.n,"review")+' on Mosaic':'')+'</span></div>'+
-(a.n?'<button type="button" class="btn ghost sm" data-seeq="'+esc(a.name)+'">See reviews</button>':'<button type="button" class="btn ghost sm" data-sfind="'+esc(a.name)+'">Find songs</button>')+'</div>'}).join("")}
+if(!lo.list.length)return '<div class="empty">No songs found from “'+q+'”.</div>';
+return '<p class="meta">Songs from “'+q+'”'+(lo.nm&&lo.nm<lo.list.length?', the ones on Mosaic first':'')+'</p>'+lo.list.map(function(it,i){return hitRow(k,it,i)}).join("")+(lo.who.length?'<button type="button" class="linkbtn locm" id="locm">More songs from “'+q+'”</button>':'')}
 if(k==="profiles"){var l=accts.filter(function(x){return x.name!==S.user&&x.name.toLowerCase().indexOf((S.sq||"").toLowerCase())>-1});
 if(!l.length)return '<div class="empty">No profiles match “'+q+'”.</div>';
 return l.map(function(x){var n=S.reviews.filter(function(r){return r.user===x.name}).length;return '<div class="ri">'+avatar(x,"big")+'<div class="rt"><button type="button" class="ulink" data-u="'+esc(x.name)+'"><b>'+esc(x.name)+'</b></button><span class="meta">'+pl(n,"review")+' · '+pl(nFollowers(x.name),"follower")+'</span></div>'+folBtn(x.name)+'</div>'}).join("")}
@@ -3581,7 +3645,7 @@ var items=S.res[k];
 if(items===null)return '<div class="empty">Search isn\'t available right now. Profiles still work.</div>';
 if(!items.length)return '<div class="empty">No '+k+' found for “'+q+'”.</div>';
 if(k==="artists")return dbn+items.map(function(a,i){return '<div class="ri"><span class="av big" style="width:48px;height:48px;font-weight:600;color:var(--mute)">'+esc(a.name.charAt(0).toUpperCase())+'</span><div class="rt"><b>'+esc(a.name)+'</b><span class="meta">'+esc(a.genre)+'</span></div><button type="button" class="btn ghost sm" data-seeq="'+esc(a.name)+'">See reviews</button></div>'}).join("");
-return dbn+items.map(function(it,i){var id=k+':'+i;return '<div class="ri click" data-tk="'+esc(k+it.tid)+'" data-row="'+id+'"><button type="button" class="artbtn" data-info="'+id+'" aria-label="About “'+esc(it.title)+'”" title="Song details">'+rimg(it)+'</button><button type="button" class="rt" data-rv="'+id+'"><b>'+esc(it.title)+'</b><span class="meta">'+esc(it.artist)+'</span></button>'+(dupSong(it)?'<span class="tag rvd">Felt</span>':'')+'</div>'}).join("")}
+return dbn+items.map(function(it,i){return hitRow(k,it,i)}).join("")}
 /* the + (Tile) button: the search page with its wheel, with a box to type in right there; pick a song from the results to
    feel it (one you've already felt opens its page). It stays that search until you search from the top bar */
 function tileSearch(){S.stile=true;S.sq="";S.res=null;S.q="";S.stack=[];S.tab="search";S.stab="songs";S.shut=keepShut();S.tk=(S.tk||0)+1;appView();try{winTo(0,0)}catch(e){}
@@ -3592,22 +3656,30 @@ if(el&&S.res&&/^(songs|artists)$/.test(S.stab)&&el.querySelector(".ri"))el.class
 function doSearch(q){if(q.length<2)return;S.stile=false;S.rmore=false;armSv();addRecent(q);S.sq=q;S.q="";S.sopen=true;if(S.tab!=="search"&&S.tab!=="review"){S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift()}S.tab="search";S.stab="songs";S.res=null;S.shut=keepShut();S.tk=(S.tk||0)+1;var tk=S.tk;appView();
 searchItunes(q).then(function(r){if(S.tk!==tk||S.tab!=="search")return;S.demo=false;if(!REMOTE&&r.every(function(x){return x===null})){S.res=demoNorm(q);S.demo=true}else S.res=normRes(r);resPaint()})}
 
-function since(a){if(!a||!a.created)return "";var d=new Date(a.created);if(isNaN(d))return "";return d.toLocaleDateString("en-GB",{month:"long",year:"numeric"})}
+/* ---------- seasons, rather than months ----------
+   Which season a date falls in goes by where whoever's looking is: their time zone says which half of the world that is (nothing is asked
+   for), so December is winter in London and summer in Sydney. It's worked out from the date that's already there, so there's nothing to
+   wait for. sh: short, for a small label (Win 26) */
+var SOUTH=/^(Australia|Antarctica)\/|^America\/(Argentina\/.*|Buenos_Aires|Catamarca|Cordoba|Jujuy|Mendoza|Rosario|Sao_Paulo|Bahia|Fortaleza|Recife|Maceio|Araguaina|Belem|Santarem|Manaus|Porto_Velho|Porto_Acre|Rio_Branco|Eirunepe|Campo_Grande|Cuiaba|Noronha|Asuncion|Montevideo|Santiago|Punta_Arenas|Coyhaique|La_Paz|Lima|Guayaquil)$|^Brazil\/|^Chile\/|^NZ|^Africa\/(Johannesburg|Maseru|Mbabane|Windhoek|Gaborone|Harare|Lusaka|Maputo|Blantyre|Lubumbashi|Kinshasa|Brazzaville|Luanda|Bujumbura|Kigali|Dar_es_Salaam|Nairobi)$|^Indian\/(Antananarivo|Mauritius|Reunion|Mayotte|Comoro|Mahe|Chagos|Christmas|Cocos|Kerguelen)$|^Asia\/(Jakarta|Makassar|Ujung_Pandang|Jayapura|Dili)$|^Atlantic\/(Stanley|South_Georgia|St_Helena)$|^Pacific\/(Auckland|Chatham|Fiji|Tongatapu|Apia|Pago_Pago|Samoa|Noumea|Port_Moresby|Bougainville|Guadalcanal|Efate|Norfolk|Tahiti|Marquesas|Gambier|Pitcairn|Easter|Rarotonga|Niue|Funafuti|Wallis|Fakaofo|Nauru|Kanton|Enderbury)$/,
+SEASONS=["Winter","Spring","Summer","Autumn"],SOUTHV=null;
+function southern(){if(SOUTHV==null){try{SOUTHV=SOUTH.test(Intl.DateTimeFormat().resolvedOptions().timeZone||"")}catch(e){SOUTHV=false}}return SOUTHV}
+function season(d,sh){var m=/^(\d{4})-(\d{2})/.exec(String(d||""));if(!m||+m[2]<1||+m[2]>12)return "";var n=SEASONS[(Math.floor(+m[2]%12/3)+(southern()?2:0))%4];return sh?n.slice(0,3)+" "+m[1].slice(2):n+" "+m[1]}
+function since(a){if(!a||!a.created)return "";var d=new Date(a.created);if(isNaN(d))return "";return season(d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2))}
 /* ---------- the lifetime mosaic: everything someone has tiled, oldest first, as one wall of covers ---------- */
 S.life={};
 var GRIDI='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1"/></svg>';
 function lifeList(u){var l=S.life[u]||S.reviews.filter(function(r){return r.user===u&&!r.via});
 return l.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(+a.id||0)-(+b.id||0)})}
-function lifeMonth(d,o){try{return new Date(String(d).slice(0,10)+"T12:00:00").toLocaleDateString("en-GB",o)}catch(e){return ""}}
+function lifeDay(d,o){try{return new Date(String(d).slice(0,10)+"T12:00:00").toLocaleDateString("en-GB",o)}catch(e){return ""}}
 function lifeView(){var u=S.view,l=lifeList(u),n=l.length,mine=u===S.user,px=(window.devicePixelRatio||1)>1.3?160:100,st=Math.max(2,Math.min(14,Math.round(1600/Math.max(1,n)))),prev="";
 var h='<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><section class="page life"><div class="lifeh"><h2>'+(mine?'Your':esc(u)+'’s')+' lifetime mosaic</h2><p class="meta">'+
-(n?n+' felt since '+esc(lifeMonth(l[0].date,{month:"long",year:"numeric"}))+', oldest first':(mine?'Nothing felt yet. Tap + to start.':'Nothing felt yet.'))+'</p></div>';
-if(n)h+='<div class="lgrid" id="lgrid" style="--c:'+Math.ceil(Math.sqrt(n))+'">'+l.map(function(r,i){var m=String(r.date).slice(0,7),mk=m!==prev;prev=m;var a=r.art&&okArt(r.art)?amzArt(r.art,px):"",
-lb=function(x){return esc(r.title+' by '+r.artist+', '+x+', '+lifeMonth(r.date,{day:"numeric",month:"short",year:"numeric"}))};
+(n?n+' felt since '+esc(season(l[0].date))+', oldest first':(mine?'Nothing felt yet. Tap + to start.':'Nothing felt yet.'))+'</p></div>';
+if(n)h+='<div class="lgrid" id="lgrid" style="--c:'+Math.ceil(Math.sqrt(n))+'">'+l.map(function(r,i){var m=season(r.date),mk=m!==prev;prev=m;var a=r.art&&okArt(r.art)?amzArt(r.art,px):"",
+lb=function(x){return esc(r.title+' by '+r.artist+', '+x+', '+lifeDay(r.date,{day:"numeric",month:"short",year:"numeric"}))};
 return '<button type="button" class="lt" style="--h:'+hue(r.title+r.artist)+';animation-delay:'+Math.min(i*st,1800)+'ms" data-info="rv:'+esc(r.id)+'" title="'+lb(starTxt(r.rating))+'" aria-label="'+lb(rnum(r.rating)+' stars')+'">'+
-(a?'<img src="'+esc(a)+'" alt="" loading="lazy" decoding="async">':'<span>'+esc(String(r.title).slice(0,24))+'</span>')+(mk?'<i class="lm">'+esc(lifeMonth(r.date,{month:"short",year:"2-digit"}))+'</i>':'')+'</button>'}).join("")+'</div>';
+(a?'<img src="'+esc(a)+'" alt="" loading="lazy" decoding="async">':'<span>'+esc(String(r.title).slice(0,24))+'</span>')+(mk?'<i class="lm" data-s="'+esc(season(r.date,1))+'"><b>'+esc(m)+'</b></i>':'')+'</button>'}).join("")+'</div>';
 return h+'</section>'}
-function openLife(u){if(!acct(u))return;S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:winY()||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
+function openLife(u){if(!acct(u))return;S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift();
 S.view=u;S.tab="life";S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}lifeLoad(u)}
 /* the page draws straight away from what's loaded; online it then fetches that person's whole history (the main load only
    carries the latest reviews site-wide) and redraws if anything was missing */
@@ -3618,7 +3690,7 @@ var had=lifeList(u).length;S.life[u]=all.filter(isSong).map(function(x){return r
 function est(a){var t=since(a);return t?'<p class="meta ige">Est. '+t+'</p>':''}
 /* a search result as a song page to open (used when you've already reviewed it) */
 function songFromHit(it){return {title:it.title,artist:it.artist,type:it.type||"Song",art:it.art||"",tid:it.tid||null,album:it.album||""}}
-/* have you felt this song? (once you have, there's no Feel later for it) */
+/* have you felt this song? (once you have, there's no Listen later for it) */
 function logged(it){if(!it||!S.user)return false;var t=String(it.title||"").toLowerCase(),a=String(it.artist||"").toLowerCase();
 return S.reviews.some(function(r){return r.user===S.user&&!r.via&&String(r.title).toLowerCase()===t&&String(r.artist).toLowerCase()===a})}
 function dupSong(it,skip){if(!it||(it.type||"Song")!=="Song"||!S.user)return null;var t=String(it.title).toLowerCase(),a=String(it.artist).toLowerCase();return S.reviews.filter(function(r){return r.user===S.user&&r.type==="Song"&&String(r.id)!==String(skip)&&r.title.toLowerCase()===t&&r.artist.toLowerCase()===a})[0]||null}
@@ -3626,8 +3698,7 @@ function songReviews(s){var t=s.title.toLowerCase(),a=s.artist.toLowerCase();ret
 function filtered(){
 if(S.tab==="song"&&S.song)return songReviews(S.song).filter(inDist).sort(function(a,b){return b.id-a.id});
 var l=S.reviews.slice();
-if(S.tab==="profile"||S.tab==="user"){var pn=S.tab==="profile"?S.user:S.view;/* anonymous reviews never show on a profile, not even on their writer's own */l=l.filter(function(r){return r.user===pn&&!r.anon})}
-if(S.pq&&(S.tab==="profile"||S.tab==="user"))l=pqFind(l);
+if(ptWho()){l=ptRevs();if(ptCur()==="likes")return l;if(S.pq&&ptCur()==="rev")l=pqFind(l);if(ptCur()==="anon")return l.sort(function(a,b){return b.id-a.id})}
 if(S.tab==="feed"&&S.scope==="fol"){var fl=(me()&&me().following)||[];l=l.filter(function(r){return fl.indexOf(r.user)>-1})}
 /* Unreviewed: only reviews of songs you haven't felt yet */
 if(S.tab==="feed"&&S.scope==="unl"&&S.user)l=l.filter(function(r){return r.user!==S.user&&!logged(revSong(r))});
@@ -3711,16 +3782,16 @@ return h+'</span>'}
 function footHTML(r,na){var g=plgHTML(r);return '<div class="rf'+(g?'':' np')+'">'+byLine(r,"f",na)+g+'</div>'}
 function listHTML(){
 var sd=S.tab==="sotd"&&S.sotdOK?standings(ukDay()):null,l=sd?sd.map(function(x){return x.r}):filtered();
-if(!l.length)return '<div class="empty">'+(S.pq&&(S.tab==="profile"||S.tab==="user")?(S.pqN?"Looking up where these artists are from…":"No reviews match “"+esc(S.pq)+"”."):sd?"No reviews yet. Be the first.":S.tab==="profile"?"You haven't felt anything yet. Tap + to feel your first song.":(S.tab==="user"?"No reviews from this person yet.":(S.q?"No reviews match that search.":(S.scope==="fol"?"Reviews from people you follow will show up here.":S.scope==="unl"&&S.user?"You’ve felt everything in here. Nice.":"No reviews yet. Add the first one."))))+'</div>';
+if(!l.length)return '<div class="empty">'+(ptWho()&&ptCur()==="likes"?"Reviews you like will show up here. Tap the heart on one.":ptWho()&&ptCur()==="anon"?"You haven’t posted anything anonymously. There’s a switch for it when you feel a song.":S.pq&&ptWho()?(S.pqN?"Looking up where these artists are from…":"No reviews match “"+esc(S.pq)+"”."):sd?"No reviews yet. Be the first.":S.tab==="profile"?"You haven't felt anything yet. Tap + to feel your first song.":(S.tab==="user"?"No reviews from this person yet.":(S.q?"No reviews match that search.":(S.scope==="fol"?"Reviews from people you follow will show up here.":S.scope==="unl"&&S.user?"You’ve felt everything in here. Nice.":"No reviews yet. Add the first one."))))+'</div>';
 if(sd)return sd.map(sdRowHTML).join("");
 var n=listN(l);return cardsHTML(l.slice(0,n),false)+(l.length>n?'<i class="lmore" id="lmore" aria-hidden="true"></i>':'')}
-/* how everyone's rated each song, added up once for a whole list of cards: how many reviews it has (n) and their stars' sum (s) */
-function songAvgs(){var o={};S.reviews.forEach(function(r){var k=mosKey(r),x=o[k]||(o[k]={n:0,s:0});x.n++;x.s+=rnum(r.rating)});return o}
-/* review cards, as the home page draws them. Under who it's by is the song's average, in stars, once more than one person has felt it
-   (with just one it'd only be their own stars again); not on the song's own page, which has it big at the top */
-function cardsHTML(l,nc){var av=S.tab==="song"?{}:songAvgs();return l.map(function(r,i){var rb=rateBox(r,!nc),a=av[mosKey(r)],
-hd=(r.via?'<div class="meta via">↻ '+esc(r.via)+' reposted</div>':'')+(nc?rb:'<h3><a class="tlink" href="#" data-info="rv:'+esc(r.id)+'">'+esc(r.title)+'</a></h3><div class="meta rar">'+esc(r.artist)+'</div>'+(a&&a.n>1?'<div class="meta ravg">Avg<b>'+(a.s/a.n).toFixed(2)+'</b>'+starBit(a.s/a.n,"out of 5 stars")+'</div>':'')),
-tx=r.text?'<p class="rtx'+(r.rename?' rn':'')+'">'+esc(r.text)+'</p>'+(r.rename?rnOrbHTML():''):'',
+/* how big a review's words can be on its card: the fewer and shorter they are the bigger (1, the biggest, to 4), so what someone felt is
+   what you see first, and the longest word still fits on a line */
+function rtSize(t){var ws=String(t).split(/\s+/).filter(Boolean).map(wordEm),l=Math.max.apply(null,[0].concat(ws)),n=ws.reduce(function(a,w){return a+w+.27},0);return l<=6.9&&n<=15?1:l<=8.3&&n<=23?2:l<=10?3:4}
+/* review cards, as the home page draws them */
+function cardsHTML(l,nc){return l.map(function(r,i){var rb=rateBox(r,!nc),
+hd=(r.via?'<div class="meta via">↻ '+esc(r.via)+' reposted</div>':'')+(nc?rb:'<h3><a class="tlink" href="#" data-info="rv:'+esc(r.id)+'">'+esc(r.title)+'</a></h3><div class="meta rar">'+esc(r.artist)+'</div>'),
+tx=r.text?'<p class="rtx rz'+rtSize(r.text)+(r.rename?' rn':'')+'">'+esc(r.text)+'</p>'+(r.rename?rnOrbHTML():''):'',
 ft=(r.user===S.user&&!r.via?'<div class="row"><button class="btn ghost sm" data-edit="'+r.id+'">Edit</button><button class="btn ghost sm" data-del="'+r.id+'">Delete</button></div>':'')+actsHTML(r)+footHTML(r,!nc);
 return '<article class="rev'+(nc?' nocv':'')+'" data-revid="'+esc(String(r.id))+'" style="--h:'+hue(r.title+r.artist)+'">'+glowHTML(r)+(nc?'':'<div class="rl">'+covBtn(r)+rb+'</div>')+'<div class="rc">'+(nc?hd+tx+ft:'<span class="tr">'+earHTML(r,null,1)+penBtn(r)+'</span><div class="rch">'+hd+'</div>'+tx+'<div class="rcf">'+ft+'<div class="rbt">'+earHTML(r,null,1)+penBtn(r)+'<span class="rbtd">'+esc(r.date)+'</span></div></div>')+'</div></article>'}).join("")}
 
@@ -3728,7 +3799,8 @@ var IC={link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path
 cmt:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
 rp:'<path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
 send:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
-bm:'<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>'};
+/* listen later: a clock, with an arrow sweeping round it and off to the right */
+lt:'<path d="M11.2 2.7a8.3 8.3 0 0 0 0 16.6h9.2"/><path d="m17.8 16.6 2.7 2.7-2.7 2.7"/><circle class="ltc" cx="11.2" cy="11" r="5"/><path class="lth" d="M11.2 8.4V11h2.1"/>'};
 function ico(k){return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[k]+'</svg>'}
 function actsHTML(r){var id=r.id,lk=S.likes[id]||[],rp=S.reposts[id]||[],cm=S.comments[id]||[],liked=lk.indexOf(S.user)>-1,reposted=rp.indexOf(S.user)>-1,own=r.user===S.user;
 var h='<div class="acts">';
@@ -3737,7 +3809,7 @@ if(S.social){
 h+='<button type="button" class="act'+(liked?' on':'')+'" data-like="'+id+'" aria-pressed="'+liked+'" aria-label="Like">'+ico("like")+(likeN(id)?cntS(likeN(id)):'')+'</button>';
 h+='<button type="button" class="act'+(S.cm[id]?' on':'')+'" data-cmt="'+id+'" aria-expanded="'+!!S.cm[id]+'" aria-label="Comments">'+ico("cmt")+(cmN(id)?cntS(cmN(id)):'')+'</button>';}
 h+='<span class="sendw" data-sw="'+id+'"><button type="button" class="act" data-send="'+id+'" aria-label="Share" aria-haspopup="true">'+ico("send")+(shN(id)?cntS(shN(id)):'')+'</button><span class="tray" role="group" aria-label="Share"></span></span>';
-if(S.laterOK&&!logged(r)){var lt=inLater(r);h+='<button type="button" class="act later'+(lt?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt+'" aria-label="'+(lt?'Remove from feel later':'Feel later')+'" title="'+(lt?'On your feel later list':'Feel later')+'">'+ico("bm")+'</button>'}
+if(S.laterOK&&!logged(r)){var lt=inLater(r);h+='<button type="button" class="act later'+(lt?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt+'" aria-label="'+(lt?'Remove from listen later':'Listen later')+'" title="'+(lt?'On your listen later list':'Listen later')+'">'+ico("lt")+'</button>'}
 h+='</div>';
 if(S.social&&S.cm[id])h+=cmtsHTML(id);
 return h}
@@ -3849,7 +3921,7 @@ if(on&&navigator.vibrate)try{navigator.vibrate(8)}catch(e){}}
 /* long lists are drawn as you get to them: the first few reviews with the page (so it's there at once), then more well before you reach
    the end of what's drawn. How far you'd got is remembered for each page, so going back lands where you were */
 var LN={},LIO=null;
-function listKey(){return [S.tab,S.view||"",S.tab==="song"&&S.song?gKey(S.song):"",S.scope||"",S.sort,S.q||"",S.pq||"",S.sdist==null?"":S.sdist].join("|")}
+function listKey(){return [S.tab,S.ptab,S.view||"",S.tab==="song"&&S.song?gKey(S.song):"",S.scope||"",S.sort,S.q||"",S.pq||"",S.sdist==null?"":S.sdist].join("|")}
 function listN(l){var k=listKey(),n=LN[k]||(pwaOn()||innerWidth<701?8:14),i=S.need!=null?l.map(function(r){return String(r.id)}).indexOf(String(S.need)):-1;S.need=null;if(i>=n)n=i+4;LN[k]=n;return n}
 function listMore(){var el=$("#list"),e=$("#lmore");if(!el||!e)return;var l=filtered(),n=listN(l),b=Math.min(l.length,n+10);LN[listKey()]=b;
 e.insertAdjacentHTML("beforebegin",cardsHTML(l.slice(n,b),false));if(b>=l.length)e.remove();bind()}
@@ -3914,7 +3986,7 @@ async function storyBlob(r){
 var W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d"),F=' "Montserrat",system-ui,sans-serif';
 function font(w,z){g.font=w+" "+z+"px"+F}
 try{if(document.fonts&&document.fonts.load)await Promise.all(["700 80px","600 44px","500 36px"].map(function(f){return document.fonts.load(f+F)}))}catch(e){}
-var art=await storyArt(r.art),who=acct(r.user),pic=null,hh=hue(r.title+r.artist);
+var art=await storyArt(r.art),an=isAnon(r),who=an?null:acct(r.user),pic=null,hh=hue(r.title+r.artist);
 if(who&&okPic(who.pic)){try{pic=await loadPic(who.pic,false)}catch(e){}}
 /* background: the artwork blurred right out (or the cover colours), a dark wash, then a faint mosaic of tiles */
 if(art){var iw=art.naturalWidth||art.width,ih=art.naturalHeight||art.height;
@@ -3958,9 +4030,11 @@ y+=56;
 /* the five words, the star of the show */
 if(rv){y+=52;font("700",rv.s);var lh=rv.s*1.16;rv.lines.forEach(function(l,i){quoteLine(g,l,W/2,Math.round(y+i*lh+rv.s*.92))});y+=RH}
 /* who wrote it, and where to find it */
-y+=56;var AV=64,nm="@"+r.user;font("600",38);nm=fitText(g,nm,760);var nmw=g.measureText(nm).width,fx=(W-(AV+18+nmw))/2;
+y+=56;var AV=64,nm=an?ANON:"@"+r.user;font("600",38);nm=fitText(g,nm,760);var nmw=g.measureText(nm).width,fx=(W-(AV+18+nmw))/2;
 g.save();g.beginPath();g.arc(fx+AV/2,y+AV/2,AV/2,0,Math.PI*2);g.closePath();g.clip();
 if(pic){var pw=pic.naturalWidth||pic.width,ph=pic.naturalHeight||pic.height,ps=Math.max(AV/pw,AV/ph);g.drawImage(pic,fx+(AV-pw*ps)/2,y+(AV-ph*ps)/2,pw*ps,ph*ps)}
+else if(an){var gr=g.createRadialGradient(fx+AV/2,y+AV*.4,0,fx+AV/2,y+AV*.4,AV*.72);[[0,"#ffb3d6"],[.22,"#e66fc0"],[.5,"#8a55e6"],[.78,"#2f2166"],[1,"#1b1440"]].forEach(function(q){gr.addColorStop(q[0],q[1])});g.fillStyle=gr;g.fillRect(fx,y,AV,AV);
+g.translate(fx,y);g.scale(AV/40,AV/40);g.fillStyle="#0c0a11";g.fill(new Path2D(/ d="([^"]+)"/.exec(INCOG)[1]))}
 else{var ag=g.createLinearGradient(fx,y,fx+AV,y+AV);ag.addColorStop(0,"#ff63ad");ag.addColorStop(1,"#8b6cff");g.fillStyle=ag;g.fillRect(fx,y,AV,AV);font("700",30);g.fillStyle="#fff";g.fillText(String(r.user||"?").charAt(0).toUpperCase(),fx+AV/2,y+AV/2+11)}
 g.restore();
 g.save();g.beginPath();g.arc(fx+AV/2,y+AV/2,AV/2-1,0,Math.PI*2);g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=2;g.stroke();g.restore();
@@ -3980,7 +4054,7 @@ d.showModal();
 storyBlob(r).then(function(b){if(!live)return;url=URL.createObjectURL(b);
 var fn="mosaic-"+(String(r.title).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"review")+".png";
 try{file=new File([b],fn,{type:"image/png"})}catch(e){file=null}
-var p=$("#stp",d);p.removeAttribute("aria-busy");p.innerHTML='<img src="'+url+'" alt="Story picture of '+esc(r.user)+'’s review of “'+esc(r.title)+'”">';
+var p=$("#stp",d);p.removeAttribute("aria-busy");p.innerHTML='<img src="'+url+'" alt="Story picture of '+(isAnon(r)?'an anonymous':esc(r.user)+'’s')+' review of “'+esc(r.title)+'”">';
 var sv=$("#stv",d);sv.href=url;sv.download=fn;sv.hidden=false;
 var phone=false,can=false;try{phone=matchMedia("(pointer:coarse)").matches}catch(e){}
 try{can=!!(phone&&file&&navigator.canShare&&navigator.canShare({files:[file]}))}catch(e){}
@@ -4190,9 +4264,9 @@ document.addEventListener("pointermove",function(e){if(!DICT.el||!DICT.w||e.poin
 document.addEventListener("mouseout",function(e){if(DICT.el&&!e.relatedTarget)dictFade()});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&DICT.el){e.preventDefault();e.stopImmediatePropagation();dictClose()}},true);
 document.addEventListener("scroll",function(e){if(DICT.el&&!DICT.el.contains(e.target))dictClose()},true);window.addEventListener("resize",function(){if(DICT.el)dictClose()});
-function fmtRel(o){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(o.rel||"");return m?MON[+m[2]-1]+" "+m[1]:(o.year||"")}
-/* a day, short enough for the back of any cover: 14 Dec this year, Sep 2025 before then */
-function fmtDay(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(okDate(d));return !m?"":+m[1]===new Date().getFullYear()?+m[3]+" "+MON[+m[2]-1]:MON[+m[2]-1]+" "+m[1]}
+function fmtRel(o){return season(o.rel)||o.year||""}
+/* a day, short enough for the back of any cover: 14 Dec this year, Autumn 2025 before then */
+function fmtDay(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(okDate(d));return !m?"":+m[1]===new Date().getFullYear()?+m[3]+" "+MON[+m[2]-1]:season(m[0])}
 /* what's on the back of a cover, the same everywhere covers turn over (a review's, Listen's, a song's page, the one you've picked to
    feel): how everyone rated it and how many did, where the artist's from, when it came out, how long it is, and when this review was
    posted (or, without one, when someone first felt it here) */
@@ -4203,64 +4277,25 @@ return [["avg","Average",av,0,n?av+' '+starBit(+av,"out of 5 stars")+' ('+n+')':
 function statVal(x){return x[4]||(x[2]?esc(x[2]):x[3]?'…':'—')}
 function statHTML(x){return '<span class="cvr"><span class="cvl"><svg viewBox="0 0 24 24" aria-hidden="true">'+CVI[x[0]]+'</svg><span class="cvt">'+x[1]+'</span></span>'+(x[5]||'<span class="cvv'+(x[2]?'':' na')+'">'+statVal(x)+'</span>')+'</span>'}
 /* (ls: Listen's, which has the rating graph along the bottom, under them, and says when it was posted in the corner of the screen instead) */
-function backRows(r,ls){var l=statRows(revSong(r),r.date);return (ls?l.slice(0,-1):l).map(statHTML).join("")+(ls?distBack(songReviews(revSong(r)),r.id):"")}
+function backRows(r,ls){var l=statRows(revSong(r),r.date);return (ls?l.slice(0,-1):l).map(statHTML).join("")+(ls?distBack(songReviews(revSong(r))):"")}
 function backInner(r,ls){return backBg(r.art)+'<span class="vh">Hide details. </span><span class="cvd">'+backRows(r,ls)+'</span>'}
-/* how everyone rated it, as a curve (like the song page), with a dot on it where the average falls */
-function distBack(rs,id){if(pwaOn())return lsRdHTML(rs,id);var n=rs.length;if(!n)return "";
-var av=rs.reduce(function(a,x){return a+rnum(x.rating)},0)/n,d=rdDens(rs),W=100,H=40,line=rdPath(d,W,H),g="lsdg"+String(id).replace(/[^a-z0-9]/gi,""),
-at='left:'+(av/5*100).toFixed(1)+'%;top:'+lsDistY(rdY(d,Math.round(av*10),H)).toFixed(1)+'%';
-return '<span class="cvr lsdr" role="img" aria-label="Average '+av.toFixed(2)+' from '+(n===1?'1 rating':n+' ratings')+'. Move along the curve to see how many reviews gave each rating">'+
-'<svg class="lsdc" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+g+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7fbd" stop-opacity=".5"/><stop offset="1" stop-color="#a58bff" stop-opacity="0"/></linearGradient></defs>'+
-'<path d="'+line+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#'+g+')"/><path d="'+line+'" fill="none" stroke="#ff9fcb" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'+
-'<i class="lsdo" data-at="'+at+'" style="'+at+'"></i><span class="lsdt" aria-hidden="true"></span></span>'}
-/* how far down the graph's box (in %) a height on its curve is: the curve fills it from 18% to 92% */
-function lsDistY(y){return 18+y/40*74}
-function lsDistMove(x,e){var g=e.target.closest&&e.target.closest(".lsdr");if(!g||!g.querySelector(".lsdc"))return;var r=LS&&LS.items[+x.getAttribute("data-i")];if(!r)return;
-if(!g._d){g._rs=songReviews(revSong(r));g._d=rdDens(g._rs)}var b=g.getBoundingClientRect(),i=Math.min(50,Math.max(5,Math.round((e.clientX-b.left)/b.width*10)*5)),
-k=g._rs.filter(function(v){return Math.round(rnum(v.rating)*10)===i}).length,o=g.querySelector(".lsdo"),t=g.querySelector(".lsdt"),tp=lsDistY(rdY(g._d,i,40));
-o.style.left=(i/50*100)+"%";o.style.top=tp+"%";t.innerHTML=starBit(i/10)+" · "+(k?pl(k,"review"):"none");
-var tw=t.offsetWidth,th=t.offsetHeight,px=i/50*b.width,py=tp/100*b.height;t.style.left=Math.max(0,Math.min(px-tw/2,b.width-tw))+"px";t.style.top=(py-th-12<0?py+12:py-th-12)+"px";g.classList.add("on");g.classList.toggle("none",!k)}
-function lsDistLeave(e){var g=e.target.closest&&e.target.closest(".lsdr");if(!g)return;g.classList.remove("on");var o=g.querySelector(".lsdo");if(o)o.style.cssText=o.dataset.at}
-/* the home-screen app: the back of Listen's cover shows the same rating graph as a song's page, sized to the card: the curve in
-   Mosaic's pink-to-violet over its glow, a dot for each rating people gave (as high as how many gave it), the average's dotted line,
-   and both axes with their numbers. Everything is placed in percentages, so it fits whatever size the cover is; touch or slide along
-   it to read off each rating */
-function lsRdNums(rs){var raw=rdRaw(rs),ax=rdAxis(Math.max(rdMaxN(rs),Math.max.apply(null,raw))||1),pc={};rs.forEach(function(r){var i=Math.round(rnum(r.rating)*10);pc[i]=(pc[i]||0)+1});
-return {d:raw.map(function(y){return y/ax.top}),ax:ax,pc:pc}}
-function lsRdY(v){return 100-v*92}
-function lsRdHTML(rs,id){var n=rs.length;if(!n)return "";
-var av=rs.reduce(function(a,x){return a+rnum(x.rating)},0)/n,R=lsRdNums(rs),ax=R.ax,f=function(v){return v.toFixed(2)},
-pts=R.d.map(function(y,i){return [i*2,lsRdY(y)]}),line="M"+f(pts[0][0])+" "+f(pts[0][1]);
-for(var i=0;i<pts.length-1;i++){var a=pts[i-1]||pts[i],b=pts[i],c=pts[i+1],e=pts[i+2]||c;line+=" C"+f(b[0]+(c[0]-a[0])/6)+" "+f(b[1]+(c[1]-a[1])/6)+" "+f(c[0]-(e[0]-b[0])/6)+" "+f(c[1]-(e[1]-b[1])/6)+" "+f(c[0])+" "+f(c[1])}
-var g="lsrg"+String(id).replace(/[^a-z0-9]/gi,""),xa=av/5*100,ns=' vector-effect="non-scaling-stroke"',
-grid=ax.ticks.map(function(v){var y=f(lsRdY(v/ax.top));return v?'<line class="lsrgl" x1="0" x2="100" y1="'+y+'" y2="'+y+'"'+ns+'/>':''}).join(""),
-ticks=[1,2,3,4,5].map(function(v){return '<line class="lsrax" x1="'+(v*20)+'" x2="'+(v*20)+'" y1="100" y2="104"'+ns+'/>'}).join("")+ax.ticks.map(function(v){var y=f(lsRdY(v/ax.top));return '<line class="lsrax" x1="-1.6" x2="0" y1="'+y+'" y2="'+y+'"'+ns+'/>'}).join(""),
-dots=Object.keys(R.pc).map(function(k){return +k}).sort(function(x,y){return x-y}).map(function(i){var c=R.pc[i];return '<i class="lsrdpt" style="left:'+f(i*2)+'%;top:'+f(lsRdY(c/ax.top))+'%;--s:'+(6+Math.min(5,c-1))+'px"></i>'}).join("");
-return '<span class="cvr lsdr lsrd" role="img" aria-label="Average '+av.toFixed(2)+' from '+(n===1?'1 rating':n+' ratings')+'. Touch the graph to see how many reviews gave each rating">'+
-'<span class="lsrdp"><svg class="lsrdg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="'+line+'" fill="none" stroke="#c45fe0" stroke-width="5" stroke-linecap="round"'+ns+'/></svg>'+
-'<svg class="lsrds" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+g+'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff63ad" stop-opacity=".38"/><stop offset=".55" stop-color="#8b6cff" stop-opacity=".1"/><stop offset="1" stop-color="#ff63ad" stop-opacity="0"/></linearGradient>'+
-'<linearGradient id="'+g+'l" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff63ad"/><stop offset="1" stop-color="#8b6cff"/></linearGradient></defs>'+
-grid+'<path d="'+line+' L100 100 L0 100 Z" fill="url(#'+g+'a)"/><line class="lsrav" x1="'+f(xa)+'" x2="'+f(xa)+'" y1="100" y2="0"'+ns+'/>'+
-'<path class="lsrl" d="'+line+'" fill="none" stroke="url(#'+g+'l)" stroke-linejoin="round" stroke-linecap="round"'+ns+'/>'+
-'<line class="lsrax" x1="0" x2="0" y1="0" y2="100"'+ns+'/><line class="lsrax" x1="0" x2="100" y1="100" y2="100"'+ns+'/>'+ticks+'</svg>'+
-dots+'<span class="lsrava'+(xa>78?' l':'')+'" style="left:'+f(xa)+'%">avg</span>'+
-'<span class="lsryl" aria-hidden="true">'+ax.ticks.map(function(v){return '<span style="top:'+f(lsRdY(v/ax.top))+'%">'+v+'</span>'}).join("")+'</span>'+
-'<span class="lsrxl" aria-hidden="true">'+[1,2,3,4,5].map(function(v){return '<span style="left:'+(v*20)+'%">'+v+'★</span>'}).join("")+'</span>'+
-'<i class="lsrdo" aria-hidden="true"></i><span class="lsrdt" aria-hidden="true"></span></span></span>'}
-/* reading the graph: the point jumps to the nearest rating someone gave (within a third of a star), with how many gave it */
-function lsRdAt(p,e){var g=p.closest(".lsrd"),x=p.closest(".lss");if(!g||!x||!LS)return;var r=LS.items[+x.getAttribute("data-i")];if(!r)return;
-if(!g._rd)g._rd=lsRdNums(songReviews(revSong(r)));var R=g._rd,b=p.getBoundingClientRect(),i=Math.min(50,Math.max(1,Math.round((e.clientX-b.left)/Math.max(1,b.width)*50)));
-if(!R.pc[i])for(var dd=1;dd<=3;dd++){if(R.pc[i-dd]){i-=dd;break}if(R.pc[i+dd]){i+=dd;break}}
-var k=R.pc[i]||0,X=i*2,Y=k?lsRdY(k/R.ax.top):lsRdY(R.d[i]),o=g.querySelector(".lsrdo"),t=g.querySelector(".lsrdt");if(!o||!t)return;
-o.style.left=X+"%";o.style.top=Y+"%";t.innerHTML=starBit(i/10)+" · "+(k?pl(k,"review"):"none");
-var tw=t.offsetWidth,th=t.offsetHeight,px=X/100*b.width,py=Y/100*b.height;t.style.left=Math.round(Math.max(-p.offsetLeft+2,Math.min(px-tw/2,b.width-tw+4)))+"px";t.style.top=Math.round(py-th-9)+"px";
-g.classList.add("rdon");g.classList.toggle("none",!k)}
-document.addEventListener("pointerdown",function(e){var p=e.target.closest&&e.target.closest(".lsrdp");if(!p)return;clearTimeout(p._t);p._dn={t:Date.now(),x:e.clientX,y:e.clientY};lsRdAt(p,e)},true);
-document.addEventListener("pointermove",function(e){var p=e.target.closest&&e.target.closest(".lsrdp");if(!p||(e.pointerType!=="mouse"&&!e.buttons&&!(e.pressure>0)))return;lsRdAt(p,e)},{passive:true});
-document.addEventListener("pointerup",function(e){var p=e.target.closest&&e.target.closest(".lsrdp");if(!p||e.pointerType==="mouse")return;clearTimeout(p._t);p._t=setTimeout(function(){var g=p.closest(".lsrd");if(g)g.classList.remove("rdon")},1600)},true);
-document.addEventListener("pointerout",function(e){if(e.pointerType!=="mouse")return;var p=e.target.closest&&e.target.closest(".lsrdp");if(!p||(e.relatedTarget&&p.contains(e.relatedTarget)))return;var g=p.closest(".lsrd");if(g)g.classList.remove("rdon")},true);
-/* sliding along the graph, or resting on it, doesn't turn the cover back. A quick tap does, like a tap anywhere else on it */
-document.addEventListener("click",function(e){var p=e.target.closest&&e.target.closest(".lsrdp"),d=p&&p._dn;if(d&&(Date.now()-d.t>250||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8))e.stopPropagation()},true);
+/* how everyone rated it, along the bottom of Listen's cover: the song page's ten bars. Slide along them (or rest the mouse on one) to
+   read off how many gave each rating */
+function distBack(rs){if(!rs.length)return "";var c=rbCount(rs),up=rbUp(c);
+return '<span class="cvr lsdr" role="img" aria-label="'+esc(c.map(function(n,i){return n?rbSay(i,n):""}).filter(Boolean).join(", "))+'"><span class="lsbars">'+c.map(function(n,i){return '<i'+(n?'':' class="no"')+' style="--v:'+up[i]+'%"></i>'}).join("")+'</span>'+
+'<span class="lsbe" aria-hidden="true">'+rbStars(1)+rbStars(5)+'</span><span class="lsdt" aria-hidden="true"></span></span>'}
+function lsBarAt(g,e){var b=g.querySelector(".lsbars"),t=g.querySelector(".lsdt"),x=g.closest(".lss"),r=x&&LS&&LS.items[+x.getAttribute("data-i")];if(!b||!t||!r)return;
+var w=b.getBoundingClientRect(),G=g.getBoundingClientRect(),i=Math.min(9,Math.max(0,Math.floor((e.clientX-w.left)/Math.max(1,w.width)*10))),c=rbCount(songReviews(revSong(r))),n=c[i];
+[].forEach.call(b.children,function(y,j){y.classList.toggle("on",j===i)});t.innerHTML=starBit((i+1)/2)+" · "+(n?pl(n,"review"):"none");
+var tw=t.offsetWidth,th=t.offsetHeight,mx=w.left-G.left+(i+.5)*w.width/10,ty=w.top-G.top+w.height*(1-rbUp(c)[i]/100)-th-6;
+t.style.left=Math.round(Math.max(0,Math.min(mx-tw/2,G.width-tw)))+"px";t.style.top=Math.round(Math.max(-th,ty))+"px";g.classList.add("on")}
+function lsBars(e){var g=e.target.closest&&e.target.closest(".lsdr");return g&&g.closest(".lscf.on")?g:null}
+document.addEventListener("pointerdown",function(e){var g=lsBars(e);if(!g)return;clearTimeout(g._t);g._dn={t:Date.now(),x:e.clientX,y:e.clientY};lsBarAt(g,e)},true);
+document.addEventListener("pointermove",function(e){var g=lsBars(e);if(!g||(e.pointerType!=="mouse"&&!e.buttons&&!(e.pressure>0)))return;lsBarAt(g,e)},{passive:true});
+document.addEventListener("pointerup",function(e){var g=lsBars(e);if(!g||e.pointerType==="mouse")return;clearTimeout(g._t);g._t=setTimeout(function(){g.classList.remove("on")},1600)},true);
+document.addEventListener("pointerout",function(e){var g=e.pointerType==="mouse"&&lsBars(e);if(g&&!(e.relatedTarget&&g.contains(e.relatedTarget)))g.classList.remove("on")},true);
+/* sliding along the bars, or resting on them, doesn't turn the cover back. A quick tap does, like a tap anywhere else on it */
+document.addEventListener("click",function(e){var g=lsBars(e),d=g&&g._dn;if(d&&(Date.now()-d.t>250||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8))e.stopPropagation()},true);
 /* ---------- questions for MusicBrainz ----------
    It answers one a second, so they're asked one after another (first: ahead of any that are waiting), and one it was too busy for is
    asked again */
@@ -4337,7 +4372,7 @@ function heroCover(s){var h=hue(s.title+s.artist),a=s.art&&okArt(s.art)?bigArt(s
 function songOf(src){var x=String(src).split(":");
 if(x[0]==="rv"){var id=x.slice(1).join(":"),r=S.reviews.filter(function(v){return String(v.id)===id})[0];return r?{title:r.title,artist:r.artist,type:r.type,art:r.art||"",tid:r.tid||null,album:""}:null}
 if(x[0]==="lt"){var lt=S.later[+x[1]];return lt?{title:lt.title,artist:lt.artist,type:lt.type,art:lt.art||"",tid:lt.tid||null,album:""}:null}
-var it=S.res&&S.res[x[0]]&&S.res[x[0]][+x[1]];return it?{title:it.title,artist:it.artist,type:it.type,art:it.art||"",tid:it.tid||null,album:it.album||"",demo:!!it.demo}:null}
+var it=hitAt(x);return it?{title:it.title,artist:it.artist,type:it.type,art:it.art||"",tid:it.tid||null,album:it.album||"",demo:!!it.demo}:null}
 function infoKey(s){return s.type+"|"+(/^\d{1,15}$/.test(String(s.tid))?s.tid:s.title.toLowerCase()+"|"+s.artist.toLowerCase())}
 function fmtLen(ms){if(!ms)return "";var s=Math.round(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60,z=function(n){return String(n).padStart(2,"0")};return h?h+":"+z(m)+":"+z(r):m+":"+z(r)}
 function okYear(d){var y=String(d||"").slice(0,4);return /^\d{4}$/.test(y)?y:""}
@@ -4367,14 +4402,12 @@ return "Details from the iTunes Search API."}
 function backLabel(){var f=S.stack[S.stack.length-1];if(!f)return "Back";
 if(f.tab==="song"&&f.song)return "Back to “"+f.song.title+"”";
 if(f.tab==="search")return "Back to search";
-if(f.tab==="later")return "Back to Feel later";
 if(f.tab==="sotd")return "Back to Song of the Day"; if(f.tab==="wotd")return "Back to Word of the Day"; if(f.tab==="today")return "Back to "+dayNum(ukDay()); if(f.tab==="vapids")return "Back to Good to know";
 if(f.tab==="mosprev")return "Back to your mosaic preview";
 if(f.tab==="life")return f.view===S.user?"Back to your lifetime mosaic":"Back to "+f.view+"’s lifetime mosaic";
 if(f.tab==="msgs")return f.dmw?"Back to your chat with "+f.dmw:"Back to Messages";
 if(f.tab==="profile")return "Back to my profile";
 if(f.tab==="mosaics")return "Back to everyone’s mosaics";
-if(f.tab==="likes")return "Back to your likes and comments";
 if(f.tab==="user"&&f.view)return "Back to "+f.view+"’s profile";
 return "Back to "+recName()}
 /* the home page is called Home in the home-screen app (Recommended on the website) */
@@ -4460,17 +4493,17 @@ S.sdist=null;S.need=r.id;openSong(revSong(r));setTimeout(function(){var c=docume
 c.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"center"});c.classList.remove("hl");void c.offsetWidth;c.classList.add("hl")},120)}
 function openSong(s){if(!s)return;
 if(S.tab==="song"&&S.song&&mosKey(S.song)===mosKey(s)){try{winTo({top:0,behavior:"smooth"})}catch(e){winTo(0,0)}return}
-S.stack.push({tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:winY()||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null});if(S.stack.length>25)S.stack.shift();
+S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift();
 S.song=s;S.sdist=null;S.tab="song";S.shut=keepShut();var o=ensureInfo(s);loadLoc(s,S.info[infoKey(s)]);
 appView();try{winTo(0,0)}catch(e){}
 if(o)o.p=loadInfo(s,o)}
 /* where you are now, as a step the Back links can return to */
-function navFrame(){return {tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:winY()||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null}}
+function navFrame(){return {tab:S.tab,view:S.view,stab:S.stab,q:S.q,y:winY()||0,song:S.tab==="song"?S.song:null,dmw:S.tab==="msgs"?S.dmWith:null,pt:S.ptab}}
 /* the Feel it page for a song, remembering where you came from (bq: the search it was picked from, if any) */
 function toLog(it,bq){if(S.tab!=="review"){S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift()}S.bq=bq||null;S.pre=it;S.tab="review";S.shut=keepShut();appView();try{winTo(0,0)}catch(e){}}
 function goBack(){var f=S.stack.pop();
 if(!f){S.tab="feed";S.q="";S.shut=keepShut();appView();return}
-S.tab=f.tab;S.view=f.view;S.stab=f.stab;S.q=f.q||"";if(f.tab==="msgs"){S.dmWith=f.dmw||null;S.dmNew=false}S.shut=keepShut();
+S.tab=f.tab;S.view=f.view;S.stab=f.stab;S.q=f.q||"";S.ptNext=f.pt;if(f.tab==="msgs"){S.dmWith=f.dmw||null;S.dmNew=false}S.shut=keepShut();
 var o=null;if(f.song){S.song=f.song;S.sdist=null;o=ensureInfo(f.song)}
 appView();try{winTo(0,f.y||0)}catch(e){}
 if(o)o.p=loadInfo(f.song,o)}
@@ -4502,8 +4535,8 @@ if(S.tab==="msgs"&&!(S.user&&S.msgOK))S.tab="feed";
 /* S.bq: the search a song was picked from, so its Tile page can lead back there; forgotten once you leave the page */
 if(S.tab!=="review")S.bq=null;
 var sgk=S.tab==="song"&&S.song?gKey(S.song):"";if(S.sgK!==sgk){S.sgK=sgk;S.sgOpen=null}
-var pqk=S.tab+"|"+(S.tab==="user"?S.view:"");if(S.pqK!==pqk){S.pqK=pqk;S.pq="";S.pqOpen=false}
-var a=me(),nm=esc(S.user||""),prof=S.tab==="profile",mcur=prof||S.tab==="likes"||S.tab==="account"||S.tab==="later"||S.tab==="editp";
+var pqk=S.tab+"|"+(S.tab==="user"?S.view:"");if(S.pqK!==pqk){S.pqK=pqk;S.pq="";S.pqOpen=false;S.ptab=S.ptNext||"rev"}S.ptNext=null;
+var a=me(),nm=esc(S.user||""),prof=S.tab==="profile",mcur=prof||S.tab==="account"||S.tab==="editp";
 var cnt=S.reviews.filter(function(r){return r.user===S.user}).length;
 var notes=(a&&a.notes)||[],unread=notes.filter(function(n){return !n.read}).length;
 var munread=S.user?dmUnread():0;
@@ -4523,7 +4556,8 @@ var chat=ic+'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2
 var body;
 if(S.tab==="review"){body='<section class="page">'+(S.bq?'<button type="button" class="linkbtn" id="bks" style="margin-bottom:14px">← Back to search</button><h2 class="vh">Feel it</h2>':S.stack.length?'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button><h2 class="vh">Feel it</h2>':'<h2>Feel it</h2>')+'<div class="card" id="rvhost"></div></section>'}
 else if(S.tab==="user"&&acct(S.view)){var vu=S.view,va=acct(vu),vc=S.reviews.filter(function(r){return r.user===vu}).length;
-body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">← Back to '+recName()+'</button>'+profHTML(vu,va,vu===S.user)+psrHTML(vu)+'<div class="list '+listCls()+' profl" id="list">'+listHTML()+'</div>'}
+body='<button type="button" class="linkbtn" data-tab="feed" style="margin-bottom:8px">← Back to '+recName()+'</button>'+profHTML(vu,va,vu===S.user)+ptHTML()}
+else if(prof&&S.user){body=profHTML(S.user,a,true)+ptHTML()}
 else if(S.tab==="search"){body=(S.stile?'':'<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(S.stack.length?backLabel():"Back to "+recName())+'</button>')+'<section class="page"><div class="swrow">'+(S.stile?'<h2 class="vh">Feel it</h2><label class="tsqw"><svg class="tsqp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="tsq" class="tsq" type="search" placeholder="'+(innerWidth<520?"Search":"Search for something to feel")+'" aria-label="Search for a song to feel" autocomplete="off" enterkeyhint="search" value="'+esc(S.sq||"")+'"></label>':'<h2>Results for “'+esc(S.sq||"")+'”</h2>')+swHTML()+'</div><div class="list" id="sres">'+resultsHTML()+'</div></section>'}
 else if(S.tab==="sotd"&&S.sotdOK){body=sotdView()}
 else if(S.tab==="wotd"&&S.wotdOK){body=wotdView()}
@@ -4531,19 +4565,16 @@ else if(S.tab==="today"){body=todayView()}
 else if(S.tab==="msgs"){body=dmView()}
 else if(S.tab==="song"&&S.song){body=songView()}
 else if(S.tab==="life"&&acct(S.view)){body=lifeView()}
-else if(S.tab==="later"&&S.laterOK){body=laterView()}
 else if(S.tab==="mosaics"){body=mosaicsView()}
 else if(S.tab==="mosprev"&&S.user){body=mosPrevView()}
 else if(S.tab==="vapids"){body=vapidsView()}
-else if(S.tab==="likes"){body='<section class="page"><h2>My likes and comments</h2><div class="empty">Reviews you like or comment on will show up here.</div></section>'}
 else if(S.tab==="editp"&&S.user){body=editHTML()}
 else if(S.tab==="account"){body='<section class="page"><h2>Privacy and account</h2><dl><dt>Username</dt><dd>'+nm+'</dd><dt>Email</dt><dd>'+esc(a&&a.email||"")+'</dd>'+(since(a)?'<dt>Account established</dt><dd>'+since(a)+'</dd>':'')+'<dt>Your data</dt><dd>'+(REMOTE?'Your profile and reviews are saved to your Mosaic account.':'Accounts and reviews are saved in this browser only.')+'</dd></dl>'+acctExtras()+'</section>'}
-else{body=(prof?profHTML(S.user,a,true):'')+
-(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl">'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option>'+(S.user?'<option value="unl">Unreviewed</option>':'')+'</select>':'')+'<select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select>'+(S.tab==="feed"&&!PW?swH:'')+'</div>'+(prof?psrHTML(S.user):'')+'</div>'+
-'<div class="list '+listCls()+(S.tab==="feed"?' home':prof?' profl':'')+'" id="list">'+listHTML()+'</div>'}
+else{body=(S.tab==="feed"&&S.q?'<div class="chips"><span class="meta">Showing reviews for</span><button type="button" class="chip" id="clq">'+esc(S.q)+' ×</button></div>':'')+'<div class="tools"><div class="tl">'+(S.tab==="feed"?'<select id="sc" aria-label="Show"><option value="all">Everyone</option><option value="fol">People I follow</option>'+(S.user?'<option value="unl">Unreviewed</option>':'')+'</select>':'')+'<select id="s" aria-label="Sort"><option value="new">Newest</option><option value="top">Highest rated</option><option value="hot">Most interacted</option></select>'+(S.tab==="feed"&&!PW?swH:'')+'</div></div>'+
+'<div class="list '+listCls()+(S.tab==="feed"?' home':'')+'" id="list">'+listHTML()+'</div>'}
 var logoH='<h2><button type="button" class="wm" data-tab="feed" aria-label="Mosaic home">'+logoSVG()+'</button></h2>',
 addH='<button type="button" class="skb addb" id="add" aria-label="Feel something" title="Feel something">'+SKI.plus+'</button>',
-menuH='<div class="menu"><div class="box" role="menu">'+(PW?'':'<button role="menuitem" data-tab="profile">My profile</button>')+(S.laterOK?'<button role="menuitem" class="mlater" data-tab="later">'+laterMenuHTML()+'</button>':'')+'<button role="menuitem" data-tab="likes">My likes and comments</button><button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr>'+(pwaInstalled()?'':'<button role="menuitem" id="getapp">Get the app</button>')+'<button role="menuitem" data-tab="vapids">Good to know</button></div></div>',
+menuH='<div class="menu"><div class="box" role="menu">'+(PW?'':'<button role="menuitem" data-tab="profile">My profile</button>')+(S.laterOK?'<button role="menuitem" class="mlater" data-ptgo="later">'+laterMenuHTML()+'</button>':'')+''+(S.social?'<button role="menuitem" data-ptgo="likes">Liked reviews</button>':'')+'<button role="menuitem" data-tab="account">Privacy and account</button><hr><button role="menuitem" id="so">Sign out</button><hr>'+(pwaInstalled()?'':'<button role="menuitem" id="getapp">Get the app</button>')+'<button role="menuitem" data-tab="vapids">Good to know</button></div></div>',
 bellH='<div class="ibw"><button class="ib" id="nb" aria-label="Notifications" aria-expanded="false">'+bell+(unread?'<i class="dot"></i>':'')+'</button><div class="pop" id="np" hidden><h3>Notifications</h3><div class="pushrow" id="pushrow"'+(pushState()==="none"?' hidden':'')+'>'+pushRowHTML()+'</div>'+notesHTML+'</div></div>',
 msgH=(S.msgOK?'<div class="ibw"><button class="ib" id="mb" type="button" aria-label="Messages'+(munread?', '+munread+' unread':'')+'" aria-current="'+(S.tab==="msgs")+'">'+chat+(munread?'<i class="mbn" aria-hidden="true">'+(munread>9?"9+":munread)+'</i>':'')+'</button></div>':'');
 /* the home-screen app: the bell and messages top left, the logo in the middle, the + top right; the page in its own scrolling box;
@@ -4558,6 +4589,7 @@ mew.onmouseleave=function(){mew.classList.remove("shut")};
 $(".me").onclick=function(e){e.stopPropagation();if(mew.classList.contains("open")){mew.classList.remove("open");mew.classList.add("shut")}else{mew.classList.remove("shut");mew.classList.add("open")}};
 /* Good to know always opens with its drop-downs (All genres, Future features) folded up */
 document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.q="";S.stack=[];S.shut=keepShut();if(S.tab==="mosaics")mosRefresh();if(S.tab==="vapids")S.vapOpen=S.ffOpen=false;if(S.tab==="today")S.yySpin=true;appView();if(S.tab==="sotd")sdOpen();if(S.tab==="wotd")wdOpen()}});
+document.querySelectorAll("[data-ptgo]").forEach(function(b){b.onclick=function(){ptOpen(b.dataset.ptgo)}});
 $("#so").onclick=async function(){closePops();await pushForget();var arts=S.reviews.map(function(r){return r.art}),so=api.signOut().catch(function(){});await amzArrive(arts,function(){return so.then(function(){S.tab="feed";S.q="";authView()})})};
 wirePop($("#nb"),$("#np"));var gap=$("#getapp");if(gap)gap.onclick=function(){closePops();appSheet()};pwaBadge();
 document.querySelectorAll("[data-nrev]").forEach(function(b){b.onclick=function(e){e.stopPropagation();closePops();openRevLink(b.dataset.nrev)}});
@@ -4612,6 +4644,7 @@ qi.onblur=function(){setTimeout(function(){if(document.activeElement===qi)return
 }
 var clq=$("#clq");if(clq)clq.onclick=function(){S.q="";appView()};
 var add=$("#add");if(add)add.onclick=tileSearch;
+ptWire();
 if($("#s")){$("#s").value=S.sort;
 var sc=$("#sc");if(sc){if(S.scope==="unl"&&!S.user)S.scope="all";sc.value=S.scope||"all";sc.onchange=function(e){S.scope=e.target.value;reList()}}
 $("#s").onchange=function(e){S.sort=e.target.value;reList()};
@@ -4643,7 +4676,7 @@ var ws=ps.map(function(p){try{var l=Infinity,r=-Infinity,tw=document.createTreeW
 while((n=tw.nextNode())){re=/\S+/g;while((m=re.exec(n.data))){rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);rs=rg.getClientRects();
 for(i=0;i<rs.length;i++){if(rs[i].width<1)continue;if(rs[i].left<l)l=rs[i].left;if(rs[i].right>r)r=rs[i].right}}}return r>l?Math.ceil(r-l)+1:0}catch(e){return 0}});
 ps.forEach(function(p,i){p._fit=p.textContent;if(ws[i])p.style.width=ws[i]+"px"})}
-window.addEventListener("resize",function(){clearTimeout(fitT);fitT=setTimeout(function(){fitReviews(true);rnOrbs();fitLife();wireDist();lsCy();[].forEach.call(document.querySelectorAll(".lsgc"),genLayout)},120)});
+window.addEventListener("resize",function(){clearTimeout(fitT);fitT=setTimeout(function(){fitReviews(true);rnOrbs();fitLife();wireDist();ptWire();lsCy();[].forEach.call(document.querySelectorAll(".lsgc"),genLayout)},120)});
 try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){fitReviews(true)})}catch(e){}
 /* the lifetime mosaic, as big as it can be with every tile on screen at once */
 function fitLife(){var g=document.getElementById("lgrid");document.documentElement.classList.toggle("lifeon",S.tab==="life");if(!g)return;var c=+g.style.getPropertyValue("--c")||8,r=Math.ceil(g.children.length/c),gap=parseFloat(getComputedStyle(g).columnGap)||0,
@@ -4660,7 +4693,7 @@ openForm(S.reviews.filter(function(r){return r.id==b.dataset.edit})[0])}});
 uWire();
 document.querySelectorAll("[data-st]").forEach(function(b){b.onclick=function(){if(Date.now()-(SWX.up||0)<350)return;swTap(b.dataset.st)}});wireWheel();
 document.querySelectorAll("[data-rsong]").forEach(function(b){b.onclick=function(e){if(e.target.closest("[data-u]"))return;var r=revOf(b.dataset.rsong);if(r)openSong(revSong(r))}});
-function reviewFrom(src){var x=String(src).split(":"),it=S.res&&S.res[x[0]]&&S.res[x[0]][+x[1]];if(!it)return;if(dupSong(it)){openSong(songFromHit(it));return}S.bq=S.sq;S.pre=it;S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift();S.tab="review";appView()}
+function reviewFrom(src){var it=hitAt(String(src).split(":"));if(!it)return;if(dupSong(it)){openSong(songFromHit(it));return}S.bq=S.sq;S.pre=it;S.stack.push(navFrame());if(S.stack.length>25)S.stack.shift();S.tab="review";appView()}
 document.querySelectorAll("[data-rv]").forEach(function(b){b.onclick=function(){if(S.stile)addRecent(S.sq);reviewFrom(b.dataset.rv)}});
 document.querySelectorAll("[data-row]").forEach(function(row){row.onclick=function(e){if(e.target.closest&&e.target.closest("button"))return;reviewFrom(row.dataset.row)}});
 document.querySelectorAll("[data-info]").forEach(function(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();openSong(songOf(b.dataset.info))}});
@@ -4675,7 +4708,7 @@ document.querySelectorAll("[data-tilefav]").forEach(function(b){b.onclick=functi
 document.querySelectorAll("[data-actfav]").forEach(function(b){b.onclick=function(e){e.stopPropagation();var r=revOf(b.dataset.actfav),n=0;if(r)tileToggle(revSong(r),function(){actTilePaint();if(!n++)hop(b,mosHasRev(r.id))},r.id)}});
 document.querySelectorAll("#srev,[data-tilenow]").forEach(function(b){b.onclick=function(){var s=S.song;if(!s)return;toLog({title:s.title,artist:s.artist,art:s.art||"",tid:s.tid||null,type:s.type,demo:!!s.demo})}});
 var slb=$("#slater");if(slb)slb.onclick=function(){toggleLater(S.song,function(){syncSongLater();refreshList()})};
-document.querySelectorAll("[data-sfind]").forEach(function(b){b.onclick=function(){var a=b.dataset.sfind;if(S.stile){var ti=$("#tsq");if(ti)ti.value=a;swTap("songs");tileFind(a)}else doSearch(a)}});
+var lcm=$("#locm");if(lcm)lcm.onclick=function(){var k=fold((S.sq||"").trim()),o=LOCS[k];if(!o||!o.who||lcm.disabled)return;lcm.disabled=true;lcm.textContent="Looking for more…";locMore(o).then(function(){locShow(k)})};
 document.querySelectorAll("[data-seeq]").forEach(function(b){b.onclick=function(){S.q=b.dataset.seeq;S.tab="feed";S.stack=[];S.sopen=true;appView()}});
 document.querySelectorAll("[data-fol]").forEach(function(b){b.onclick=function(){api.toggleFol(b.dataset.fol).then(function(){appView()})}});
 document.querySelectorAll(".earb").forEach(function(b){var w=b.parentNode;if(pwaOn()&&w.hasAttribute("data-pv")&&!w.closest(".lsear")){b.onclick=function(e){e.stopPropagation();pvTap(w)};return}if(w.hasAttribute("data-pv")&&!w.querySelector(".beads")){b.onclick=function(e){e.stopPropagation();if(S.user)openPlatDlg()};return}b.onclick=function(e){if(LPT==="mouse"&&w.closest(".lsear")){e.stopPropagation();lsEarOpen(w);return}e.stopPropagation();var was=w.classList.contains("open");closePops();if(was)return;w.classList.add("open");b.setAttribute("aria-expanded","true");w.querySelector(".beads").hidden=false}});pvSync();gnFill();profArc();
@@ -4795,7 +4828,7 @@ if(!(rating>0)){err("Choose a star rating.");return}
 o.rating=rating;o.text=$("#tx",d).value.trim();o.rename=rename&&!!o.text;o.anon=!!($("#anon",d)&&$("#anon",d).checked);if(wordsOf(o.text)>5){err(chained(o.text)?"Reviews are limited to 5 words, and joined-up words like best-album-ever count separately. Shorten it to save.":"Reviews are limited to 5 words. Shorten it to save.");return}
 o.clip=chosen&&clip!=null?clip:null;
 var bs=[$("#sv",d)];bs.forEach(function(x){x.disabled=true});
-var wasL=S.laterOK&&inLater(o);api.saveReview(o,r).then(function(res){if(res&&res.error){bs.forEach(function(x){x.disabled=false});err(res.error);return}if(wasL)toggleLater(o,function(){});else if(REMOTE&&S.laterOK&&!r)loadLater().then(syncLaterCount);if(!r)toast(wasL?"Felt, and taken off your feel later.":"Felt.");if(host){S.tab="profile";appView()}else{d.close();appView()}}).catch(function(){bs.forEach(function(x){x.disabled=false});err("Couldn't save. Check your connection and try again.")})}
+var wasL=S.laterOK&&inLater(o);api.saveReview(o,r).then(function(res){if(res&&res.error){bs.forEach(function(x){x.disabled=false});err(res.error);return}if(wasL)toggleLater(o,function(){});else if(REMOTE&&S.laterOK&&!r)loadLater().then(syncLaterCount);if(!r)toast(wasL?"Felt, and taken off your listen later.":"Felt.");if(host){S.tab="profile";appView()}else{d.close();appView()}}).catch(function(){bs.forEach(function(x){x.disabled=false});err("Couldn't save. Check your connection and try again.")})}
 $("#sv",d).onclick=doSave;
 if(host){logFit();if(window.ResizeObserver){if(S.logRO)S.logRO.disconnect();S.logRO=new ResizeObserver(function(){requestAnimationFrame(logFit)});[".rvl",".rvr"].forEach(function(q){var e=$(q,host);if(e)S.logRO.observe(e)})}}
 if(!host){d.addEventListener("close",clipStop,{once:true});d.showModal()}}
@@ -5168,7 +5201,7 @@ return RELP[k]=Promise.all([locAsk([s.artist],null,true).then(function(){return 
 if(x[0]===undefined){setTimeout(function(){delete RELP[k]},60000);return o}
 var m=store.get("ln_rel",{})||{};Object.keys(m).sort(function(a,b){return (m[b].t||0)-(m[a].t||0)}).slice(11).forEach(function(q){delete m[q]});o.t=Date.now();m[k]=o;store.set("ln_rel",m);return o})}
 /* "Released in the UK on 11 July 1969" */
-function relText(o){if(!o)return "";var p=/^(\d{4})(?:-(\d\d))?(?:-(\d\d))?$/.exec(o.d||""),d=!p?"":p[3]?" on "+ +p[3]+" "+MONL[p[2]-1]+" "+p[1]:p[2]?" in "+MONL[p[2]-1]+" "+p[1]:" in "+p[1],
+function relText(o){if(!o)return "";var p=/^(\d{4})(?:-(\d\d))?(?:-(\d\d))?$/.exec(o.d||""),d=!p?"":p[3]?" on "+ +p[3]+" "+MONL[p[2]-1]+" "+p[1]:p[2]?" in "+season(o.d).toLowerCase():" in "+p[1],
 c=o.c&&o.c!=="XW"?RELX[o.c]||(/^X/.test(o.c)?"":locName(o.c))||o.n:"";
 if(c)return "Released in "+(/^(UK|USA|UAE|Netherlands|Philippines|Bahamas|Maldives|Gambia|Soviet Union|Czech Republic|Dominican Republic|.* Islands)$/.test(c)?"the ":"")+c+d;
 if(o.c==="XW")return "Released worldwide"+d;
@@ -5290,73 +5323,34 @@ el.addEventListener("click",function(e){e.preventDefault();e.stopPropagation()})
 el.addEventListener("wheel",function(e){e.preventDefault()},{passive:false});
 el.addEventListener("touchmove",function(e){e.preventDefault()},{passive:false});
 document.addEventListener("keydown",onKey,true);window.addEventListener("resize",finish);document.addEventListener("visibilitychange",hid)}
-/* ---------- the song page's rating spread, as a smooth curve. Glide along it and it clicks into place at every 0.1, showing how many tiles gave
-   exactly that rating; choose a rating to see just those reviews (arrow keys and Enter work too).
-   It fills the right of the box's top part, sitting in the bottom right with room left all round (most beside the stars and at the top);
-   on phones it has its own line under the stars ---------- */
-function inDist(r){return S.sdist==null||Math.round(rnum(r.rating)*10)===Math.round(S.sdist*10)}
-function rdDens(rs){var h=Math.max(.18,.35*Math.pow(rs.length||1,-.2)),v=rs.map(function(r){return rnum(r.rating)}),d=[];
-for(var i=0;i<=50;i++){var x=i/10,y=0;v.forEach(function(a){var z=(x-a)/h;y+=Math.exp(-z*z/2)});d.push(y)}var mx=Math.max.apply(null,d)||1;return d.map(function(y){return y/mx})}
-function rdY(d,i,H){return H-2-d[i]*(H-9)}
-/* the song page's curve: how many reviews sit around each rating (each review adds a bump one review tall, so a lone review peaks at
-   1), and a y axis to read it by: nice whole steps (1, 2, 5, 10…) with no more than four of them to the top */
-function rdRaw(rs){var h=Math.max(.18,.35*Math.pow(rs.length||1,-.2)),v=rs.map(function(r){return rnum(r.rating)}),d=[];
-for(var i=0;i<=50;i++){var x=i/10,y=0;v.forEach(function(a){var z=(x-a)/h;y+=Math.exp(-z*z/2)});d.push(y)}return d}
-function rdAxis(mx){var st=[1,2,5,10,20,25,50,100,200,250,500,1000],k=0;while(k<st.length-1&&Math.ceil(mx/st[k]-1e-9)>4)k++;var s=st[k],top=Math.max(s,Math.ceil(mx/s-1e-9)*s),t=[];for(var v=0;v<=top;v+=s)t.push(v);return {top:top,ticks:t}}
-function rdPath(d,W,H,L){L=L||0;var p=d.map(function(y,i){return [L+i/50*(W-L),rdY(d,i,H)]}),f=function(n){return n.toFixed(1)},s="M"+f(p[0][0])+" "+f(p[0][1]);
-for(var i=0;i<p.length-1;i++){var a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;s+=" C"+f(b[0]+(c[0]-a[0])/6)+" "+f(b[1]+(c[1]-a[1])/6)+" "+f(c[0]-(e[0]-b[0])/6)+" "+f(c[1]-(e[1]-b[1])/6)+" "+f(c[0])+" "+f(c[1])}return s}
-function distHTML(){return '<div class="rdist'+(S.sdist!=null?' f':'')+'"><svg class="rdc" tabindex="0" role="slider" aria-label="How people rated it. Arrow keys move along it, Enter shows just those reviews" aria-valuemin="0" aria-valuemax="5">'+
-'<defs><linearGradient id="rdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="rdg1"/><stop offset=".55" class="rdg3"/><stop offset="1" class="rdg2"/></linearGradient>'+
-'<linearGradient id="rdgl" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0"><stop offset="0" stop-color="#ff63ad"/><stop offset="1" stop-color="#8b6cff"/></linearGradient>'+
-'<filter id="rdglow" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="3"/></filter></defs>'+
-'<g class="rdax"></g><path class="rda"/><g class="rdavg"></g><path class="rdlg"/><path class="rdl"/><g class="rdpts"></g><line class="rdx" x1="0" x2="0" y1="0" y2="0"/><circle class="rdo" r="4" cx="0" cy="0"/></svg>'+
-'<span class="rdt" aria-hidden="true"></span><div class="rdlab" aria-hidden="true"><span>0</span><span>5★</span></div></div>'}
-function rdDraw(g,d,ax,pts,avg){var sv=g.querySelector(".rdc"),r=sv.getBoundingClientRect(),W=Math.max(60,Math.round(r.width)),H=Math.max(24,Math.round(r.height)),L=ax.top>=10?22:15,line=rdPath(d,W,H,L);
-sv.setAttribute("viewBox","0 0 "+W+" "+H);g.querySelector(".rdl").setAttribute("d",line);g.querySelector(".rdlg").setAttribute("d",line);g.querySelector(".rda").setAttribute("d",line+" L"+W+" "+(H-2)+" L"+L+" "+(H-2)+" Z");
-var gl=g.querySelector("#rdgl");if(gl){gl.setAttribute("x1",String(L));gl.setAttribute("x2",String(W))}
-try{g.style.setProperty("--rdlen",Math.ceil(g.querySelector(".rdl").getTotalLength()+2))}catch(e){}g.querySelector(".rdx").setAttribute("y2",String(H));
-/* the axes: a line up the left with a tick and the number of reviews at each step (and a faint line across from it), a line along
-   the bottom with a tick at each star */
-g.querySelector(".rdax").innerHTML=ax.ticks.map(function(v){var y=(H-2-v/ax.top*(H-9)).toFixed(1);
-return (v?'<line class="rdgl" x1="'+L+'" x2="'+W+'" y1="'+y+'" y2="'+y+'"/>':'')+'<line class="rdtk" x1="'+(L-3)+'" x2="'+L+'" y1="'+y+'" y2="'+y+'"/><text class="rdyt" x="'+(L-6)+'" y="'+y+'">'+v+'</text>'}).join("")+
-[1,2,3,4,5].map(function(v){var x=(L+v/5*(W-L)).toFixed(1);return '<line class="rdtk" x1="'+x+'" x2="'+x+'" y1="'+(H-2)+'" y2="'+(H+2)+'"/>'}).join("")+
-'<line class="rdyl" x1="'+L+'" x2="'+L+'" y1="'+(H-2-(H-9)-3).toFixed(1)+'" y2="'+(H-2)+'"/><line class="rdxl" x1="'+L+'" x2="'+W+'" y1="'+(H-2)+'" y2="'+(H-2)+'"/>';
-/* the average: a faint dotted line up from it */
-var ag=g.querySelector(".rdavg");if(ag){if(avg>0){var xa=L+avg/5*(W-L),lf=xa>W-30;ag.innerHTML='<line class="rdavl" x1="'+xa.toFixed(1)+'" x2="'+xa.toFixed(1)+'" y1="'+(H-2)+'" y2="2"/><text class="rdavt" x="'+(lf?xa-4:xa+4).toFixed(1)+'" y="7" text-anchor="'+(lf?'end':'start')+'">avg</text>'}else ag.innerHTML=""}
-/* a dot for each rating people gave, as high as the number of reviews that gave it */
-var pg=g.querySelector(".rdpts");if(pg)pg.innerHTML=(pts||[]).slice().sort(function(a,b){return a.i-b.i}).map(function(p,n){return '<circle class="rdpt" style="--k:'+n+'" r="'+(3+Math.min(2.5,(p.k-1)*.5)).toFixed(1)+'" cx="'+(L+p.i/50*(W-L)).toFixed(1)+'" cy="'+(H-2-p.k/ax.top*(H-9)).toFixed(1)+'"/>'}).join("");
-var lb=g.querySelector(".rdlab");lb.style.paddingLeft="0";lb.innerHTML=[1,2,3,4,5].map(function(v){return '<span style="left:'+(L+v/5*(W-L)).toFixed(1)+'px">'+v+'★</span>'}).join("");g._W=W;g._H=H;g._L=L;
-/* the first time a song's graph shows: drawn in from the left, the dots landing after it */
-if(g._anim){g._anim=false;g.classList.remove("anim");void g.offsetWidth;g.classList.add("anim")}}
-/* the most reviews any one rating got: what the y axis has to reach */
-function rdMaxN(rs){var c={},m=1;rs.forEach(function(r){var i=Math.round(rnum(r.rating)*10);c[i]=(c[i]||0)+1;if(c[i]>m)m=c[i]});return m}
-function wireDist(){var g=document.querySelector(".rdist");if(!g||!S.song)return;var sv=g.querySelector(".rdc"),o=g.querySelector(".rdo"),ln=g.querySelector(".rdx"),t=g.querySelector(".rdt"),
-rs=songReviews(S.song),raw=rdRaw(rs),ax=rdAxis(Math.max(rdMaxN(rs),Math.max.apply(null,raw))||1),d=raw.map(function(y){return y/ax.top}),cur=null,avg=rs.length?rs.reduce(function(a,r){return a+rnum(r.rating)},0)/rs.length:2.5;
-var pc={};rs.forEach(function(r){var i=Math.round(rnum(r.rating)*10);pc[i]=(pc[i]||0)+1});
-var gk=gKey(S.song);if(S.rdK!==gk){S.rdK=gk;g._anim=true}
-rdDraw(g,d,ax,Object.keys(pc).map(function(i){return {i:+i,k:pc[i]}}),rs.length?avg:0);
-function cnt(i){return rs.filter(function(r){return Math.round(rnum(r.rating)*10)===i}).length}
-function put(i,show){var W=g._W,H=g._H,L=g._L||0,px=L+i/50*(W-L),k=cnt(i),py=k?H-2-k/ax.top*(H-9):rdY(d,i,H),lab=" · "+(k?pl(k,"review"):"none");
-if(cur!==i){o.setAttribute("cx",px.toFixed(1));o.setAttribute("cy",py.toFixed(1));ln.setAttribute("x1",px.toFixed(1));ln.setAttribute("x2",px.toFixed(1));ln.setAttribute("y1",py.toFixed(1));o.classList.remove("pop");void o.getBoundingClientRect();o.classList.add("pop");cur=i}
-/* the point sits on a rating's dot where people gave it, on the curve between; its label goes beside it, on whichever side has
-   room, and never past the graph's edges, so the box around the graph can't cut it off */
-t.innerHTML=starBit(i/10)+lab;var tw=t.offsetWidth,th=t.offsetHeight,lx=px+10+tw<=W?px+10:px-10-tw;t.style.left=Math.max(0,Math.min(lx,W-tw))+"px";t.style.top=Math.max(0,Math.min(py-th/2,H-th))+"px";
-g.classList.toggle("none",!k);sv.setAttribute("aria-valuenow",(i/10).toFixed(1));sv.setAttribute("aria-valuetext",i/10+" stars"+lab);if(show)g.classList.add("on")}
-function at(e){var r=sv.getBoundingClientRect(),L=g._L||0;return Math.min(50,Math.max(1,Math.round((e.clientX-r.left-L)/Math.max(1,r.width-L)*50)))}
-/* the pointer snaps to the nearest rating someone gave (within a third of a star); the arrow keys jump from one to the next */
-function snap(i){if(cnt(i))return i;for(var dd=1;dd<=3;dd++){if(i-dd>=1&&cnt(i-dd))return i-dd;if(i+dd<=50&&cnt(i+dd))return i+dd}return i}
-function step(i,dir){for(var j=i+dir;j>=1&&j<=50;j+=dir)if(cnt(j))return j;return i}
-function pick(i){if(!cnt(i))return;var v=i/10;S.sdist=S.sdist!=null&&Math.round(S.sdist*10)===i?null:v;distPaint()}
-sv.onpointermove=sv.onpointerdown=function(e){put(snap(at(e)),true)};
-sv.onpointerleave=function(){g.classList.remove("on");if(S.sdist!=null)put(Math.round(S.sdist*10),false)};
-sv.onclick=function(e){pick(snap(at(e)))};
-sv.onkeydown=function(e){var k=e.key;
-if(/^Arrow/.test(k)){e.preventDefault();var i=cur==null?snap(Math.min(50,Math.max(1,Math.round((S.sdist!=null?S.sdist:avg)*10)))):step(cur,k==="ArrowRight"||k==="ArrowUp"?1:-1);put(i,true)}
-else if((k==="Enter"||k===" ")&&cur!=null){e.preventDefault();pick(cur)}else if(k==="Escape"&&S.sdist!=null){S.sdist=null;distPaint()}};
-sv.onblur=function(){g.classList.remove("on")};
-if(S.sdist!=null)put(Math.round(S.sdist*10),false)}
+/* ---------- how everyone rated a song: ten bars, one for each half star from half a star to five ----------
+   Every review adds one to its bar, so they climb as reviews come in: one review is a third of the way up, two are two thirds, and from
+   then on the tallest keeps climbing towards the top by smaller steps, with the rest in proportion to it. Tap a bar for just those reviews, and again for all of them (arrow keys and
+   Enter work too, as they're buttons) */
+function inDist(r){return S.sdist==null||Math.round(rnum(r.rating)*2)===Math.round(S.sdist*2)}
+function rbCount(rs){var c=[0,0,0,0,0,0,0,0,0,0];rs.forEach(function(r){var i=Math.round(rnum(r.rating)*2)-1;if(i>=0&&i<10)c[i]++});return c}
+/* how far up each bar goes, in % */
+function rbUp(c){var top=Math.max(3,Math.max.apply(null,c)+1);return c.map(function(n){return Math.round(n/top*1000)/10})}
+function rbSay(i,n){return (i===0?"Half a star":i===1?"1 star":(i+1)/2+" stars")+": "+(n?pl(n,"review"):"none")}
+/* the little stars under each end of them */
+function rbStars(n){var h="",k;for(k=0;k<n;k++)h+='<path transform="translate('+k*17+' 0)" d="M'+STARPT.map(function(p){return (p[0]-2.5).toFixed(2)+" "+(p[1]-1.2).toFixed(2)}).join("L")+'Z"/>';
+return '<svg class="rbst" viewBox="0 0 '+(n*17-2)+' 13.4" aria-hidden="true">'+h+'</svg>'}
+function distHTML(){var c=rbCount(songReviews(S.song)),up=rbUp(c),on=S.sdist!=null?Math.round(S.sdist*2)-1:-1;
+return '<div class="rdist'+(on>-1?' f':'')+'" role="group" aria-label="How people rated it"><div class="rbars">'+c.map(function(n,i){
+return '<button type="button" class="rbar'+(n?'':' no')+(i===on?' on':'')+'" data-rb="'+i+'" style="--v:'+up[i]+'%;--k:'+i+'" aria-pressed="'+(i===on)+'"'+(n?'':' disabled')+' aria-label="'+rbSay(i,n)+'"><i></i></button>'}).join("")+
+'</div><div class="rbends" aria-hidden="true">'+rbStars(1)+rbStars(5)+'</div><span class="rdt" aria-hidden="true"></span></div>'}
+function wireDist(){var g=document.querySelector(".rdist");if(!g||!S.song)return;var t=g.querySelector(".rdt"),c=rbCount(songReviews(S.song)),gk=gKey(S.song);
+/* the first time a song's bars show they grow up from nothing, one after another */
+if(S.rdK!==gk){S.rdK=gk;g.classList.add("anim")}
+/* resting the mouse on one says how many gave it */
+function tip(b){var i=+b.dataset.rb,tw;t.innerHTML=starBit((i+1)/2)+" · "+pl(c[i],"review");tw=t.offsetWidth;
+t.style.left=Math.max(0,Math.min(b.offsetLeft+b.offsetWidth/2-tw/2,g.clientWidth-tw))+"px";t.style.top=Math.max(-t.offsetHeight,b.firstChild.offsetTop-t.offsetHeight-6)+"px";g.classList.add("tip")}
+[].forEach.call(g.querySelectorAll(".rbar:not(.no)"),function(b){var i=+b.dataset.rb;
+b.onpointerenter=function(e){if(e.pointerType==="mouse")tip(b)};b.onpointerleave=function(){g.classList.remove("tip")};
+b.onclick=function(){S.sdist=S.sdist!=null&&Math.round(S.sdist*2)-1===i?null:(i+1)/2;distPaint()}})}
 function dsfHTML(){if(S.sdist==null||!S.song)return "";var n=songReviews(S.song).filter(inDist).length;return 'Showing the '+pl(n,"review")+' rated '+starBit(S.sdist)+'<button type="button" class="linkbtn" data-dclr="1">Show all</button>'}
-function distPaint(){var g=document.querySelector(".rdist");if(g)g.classList.toggle("f",S.sdist!=null);
+function distPaint(){var on=S.sdist!=null?Math.round(S.sdist*2)-1:-1;[].forEach.call(document.querySelectorAll(".rdist"),function(g){g.classList.toggle("f",on>-1);
+[].forEach.call(g.querySelectorAll(".rbar"),function(b,i){b.classList.toggle("on",i===on);b.setAttribute("aria-pressed",String(i===on))})});
 var f=$("#dsf");if(f)f.innerHTML=dsfHTML();refreshList()}
 /* the song page's G: opens the genre cloud under the cover (the words thrown out of the G) and the box along the bottom to add yours */
 function wireSongGenre(){var G=$("#sgb"),box=document.querySelector(".sgc"),f=document.querySelector(".sgf");if(!G||!box||!f)return;var k=box.getAttribute("data-gk");
@@ -5439,7 +5433,7 @@ function pqCount(){if(!S.pq)return "";var q=S.pq;S.pq="";var t=filtered().length
 /* where this person's artists are from, so they can be found by it: any not known yet are asked about once the page has settled (or
    straight away, once you're in the box), and the results fill in as the answers come */
 var PQT=0;
-function pqWho(){return S.tab==="profile"?S.user:S.tab==="user"?S.view:null}
+function pqWho(){return ptCur()==="rev"?ptWho():null}
 function pqPlaces(now){var u=pqWho();clearTimeout(PQT);if(!u)return;PQT=setTimeout(function(){if(pqWho()!==u)return;
 var l=S.reviews.filter(function(r){return r.user===u&&!r.anon&&locOf(r.artist)===null}).map(function(r){return r.artist});if(!l.length)return;
 function show(){if(!S.pq||pqWho()!==u)return;refreshList();var n=$("#psn");if(n)n.textContent=pqCount()}
@@ -5609,10 +5603,10 @@ q+'</div>'+
 '<div class="lsmeta">'+nm+
 '<p class="lsno" hidden>No preview for this one</p></div></div><p class="lswhen"><span class="vh">Posted </span>'+fmtDay(r.date)+'</p>'+
 '<button type="button" class="lspz" aria-label="Pause" title="Pause"><svg class="pz" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5v14M15.4 5v14"/></svg><svg class="py" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 4.9v14.2L19 12z"/></svg></button><div class="lsear">'+lsEar(r)+'</div><div class="lsact" data-li="'+i+'">'+lsActs(r)+'</div><div class="lsact lsal" data-li="'+i+'">'+lsActs(r,1)+'</div><div class="lscm" hidden></div>'+(app?'':genHTML(r))+'</section>'}
-/* Listen's buttons: down the cover's right, like, comment, repost and share; on its left (left), feel later and tile */
+/* Listen's buttons: down the cover's right, like, comment, repost and share; on its left (left), listen later and tile */
 function lsActs(r,left){var id=r.id,s=revSong(r),lk=(S.likes[id]||[]).indexOf(S.user)>-1,rp=(S.reposts[id]||[]).indexOf(S.user)>-1,own=r.user===S.user,it=[],
 c=function(v){return '<span>'+(v?numS(v):'')+'</span>'};
-if(left){if(S.laterOK&&!logged(s)){var lt0=inLater(r);it.push('<button type="button" class="lsb'+(lt0?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt0+'" aria-label="'+(lt0?'Remove from feel later':'Feel later')+'">'+ico("bm")+c(0)+'</button>')}
+if(left){if(S.laterOK&&!logged(s)){var lt0=inLater(r);it.push('<button type="button" class="lsb'+(lt0?' on':'')+'" data-later="'+id+'" aria-pressed="'+lt0+'" aria-label="'+(lt0?'Remove from listen later':'Listen later')+'">'+ico("lt")+c(0)+'</button>')}
 if(S.user&&S.mosOK){var tl0=mosHasRev(id);it.push('<button type="button" class="lsb lstl'+(tl0?' on':'')+'" data-lstfav="'+id+'" aria-pressed="'+tl0+'" aria-label="'+(tl0?'Tiled: take this review out of your mosaic':'Tile this review into your mosaic')+'" title="'+(tl0?'Tiled':'Tile this review')+'">'+GRIDI+'</button>')}
 return it.join("")}
 if(S.social)it.push('<button type="button" class="lsb'+(lk?' on':'')+'" data-like="'+id+'" aria-pressed="'+lk+'" aria-label="Like">'+ico("like")+c(likeN(id))+'</button>',
@@ -5647,8 +5641,7 @@ var now=Date.now(),was=x.classList.contains("lsflip");
 if(now-LS.tapT<300){LS.tapT=0;if(LS.tapF)lsInfo(x,!was);lsLike(i,e,false);return}
 LS.tapT=now;LS.tapF=false;if(LS.i!==i){LS.tapT=0;lsGo(i);return}
 if(was||e.target.closest(".lscf")){LS.tapF=true;lsInfo(x,!was)}});
-x.querySelector(".lsti").onclick=function(){closeListen();openSong(revSong(r))};
-var cf=x.querySelector(".lscf");if(cf){cf.addEventListener("pointermove",function(e){if(cf.classList.contains("on"))lsDistMove(x,e)});cf.addEventListener("pointerout",function(e){var g=e.target.closest&&e.target.closest(".lsdr");if(g&&!(e.relatedTarget&&g.contains(e.relatedTarget)))lsDistLeave(e)})}}
+x.querySelector(".lsti").onclick=function(){closeListen();openSong(revSong(r))};}
 function lsSet(i){var L=LS;if(!L||i===L.i||i<0||i>=L.n)return;if(L.cur)L.cur.classList.remove("cur","playing","paused");
 var x=L.list.querySelector('.lss[data-i="'+i+'"]');lsDwEnd(L);L.i=i;L.cur=x;if(!x)return;x.classList.add("cur");L.dwR=i;L.dwT=Date.now();L.dwH=0;L.dwHs=document.hidden?Date.now():0;
 if(L.cm){L.cm=null;lsRepaint()}[].forEach.call(L.list.querySelectorAll(".lss.gopen,.lss.lsflip"),function(g){if(g!==x)lsInfoReset(g)});
@@ -5665,7 +5658,7 @@ var w=pvWin(r),c=w.st||null;LS.st0=w.st;LS.end=w.end;LS.load=false;
 LS.au.src=p.u+(c?"#t="+c:"");if(c)LS.au.addEventListener("loadedmetadata",function(){if(LS&&Math.abs(LS.au.currentTime-c)>.5)try{LS.au.currentTime=c}catch(e){}},{once:true});
 if(LS.held){lsState();return}var pp=LS.au.play();if(pp&&pp.catch)pp.catch(function(){lsState()})})})(false);
 var nx=L.items[i+1];if(nx)prevFor(revSong(nx),nx)}
-/* Listen's buttons: like, repost, share and feel later use the same handlers as the tiles (bind); these draw them again from the
+/* Listen's buttons: like, repost, share and listen later use the same handlers as the tiles (bind); these draw them again from the
    current state, and run the rest: the comments sheet, the genre panel (phones open it as a sheet) and the Tile button */
 function lsCy(){if(!LS)return;/* everything's measured first, then set: turn about, the page was laid out afresh for every slide */
 [].map.call(LS.list.querySelectorAll(".lss"),function(x){var c=x.querySelector(".lscv");if(!c)return null;
@@ -6149,8 +6142,8 @@ while((m=re.exec(t))){var u=m[0].replace(/[.,:;!?)\]]+$/,"");out+=esc(t.slice(i,
 return (out+esc(t.slice(i))).replace(/\n/g,"<br>")}
 /* a shared review, as a little card (tap it for the song's page) */
 function dmRevHTML(x){var r=revOf(x.rid);if(!r)return '<div class="dmb dmgone">This review was deleted.</div>';
-return '<button type="button" class="dmrv" data-dminfo="rv:'+esc(r.id)+'" aria-label="'+esc(r.user)+'’s review of '+esc(r.title)+' by '+esc(r.artist)+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art})+
-'<span class="dmrvb"><b>'+esc(r.title)+'</b><span class="dmrva">'+esc(r.artist)+'</span><span class="dmrvr">'+starBit(r.rating)+'<span class="meta">· '+esc(r.user)+'</span></span>'+(r.text?'<span class="dmrvt'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</span>':'')+'</span></button>'}
+return '<button type="button" class="dmrv" data-dminfo="rv:'+esc(r.id)+'" aria-label="'+(isAnon(r)?'An anonymous':esc(r.user)+'’s')+' review of '+esc(r.title)+' by '+esc(r.artist)+'">'+rimg({title:r.title,artist:r.artist,thumb:r.art})+
+'<span class="dmrvb"><b>'+esc(r.title)+'</b><span class="dmrva">'+esc(r.artist)+'</span><span class="dmrvr">'+starBit(r.rating)+'<span class="meta">· '+esc(isAnon(r)?ANON:r.user)+'</span></span>'+(r.text?'<span class="dmrvt'+(r.rename?' rn':'')+'">“'+esc(r.text)+'”</span>':'')+'</span></button>'}
 function dmListHTML(){var th=dmThreads();if(!th.length)return '<p class="meta dmnone">No conversations yet.</p>';
 return th.map(function(t){var x=t.last,mine=x.from===S.user,r=x.rid!=null?revOf(x.rid):null,
 pv=x.fail?"Couldn’t send":x.pend?"Sending…":x.rid!=null?(mine?"You shared ":"Shared ")+(r?"“"+r.title+"”":"a review"):(mine?"You: ":"")+x.body.replace(/\s+/g," ");
@@ -6235,8 +6228,8 @@ var PG={y:{},t:"today",busy:false,drag:false,now:null,quiet:false};
 function pgList(){return [0,1].concat(S.sotdOK||S.wotdOK?[2]:[],[3])}
 /* which of the four is showing (-1: a page that isn't one of them, like a song's page) */
 function pgIdx(){if(LS)return 1;var t=S.tab;return t==="feed"?0:(t==="today"||t==="sotd"||t==="wotd")?2:t==="profile"?3:-1}
-/* which one the bar lights up: your profile's own pages (likes, settings…) count as your profile */
-function pgHi(){var i=pgIdx();return i>=0?i:/^(likes|account|later|editp|vapids|mosprev)$/.test(S.tab)?3:-1}
+/* which one the bar lights up: your profile's own pages (settings…) count as your profile */
+function pgHi(){var i=pgIdx();return i>=0?i:/^(account|editp|vapids|mosprev)$/.test(S.tab)?3:-1}
 function pgTab(i){return i===0?"feed":i===2?(PG.t||"today"):"profile"}
 function pgLayer(){return document.querySelector("#app .pgw")}
 function pgX(el,x){if(el)el.style.transform=x==null?"":"translate3d("+x.toFixed(1)+"px,0,0)"}
@@ -6302,7 +6295,7 @@ if(i===1)lsSound();
 if(cur<0&&i!==1){pgMark(i);PG.busy=true;soon(function(){PG.busy=false;pgShow(i);pgOpened(S.tab);pageIn([pgLayer()])});return}
 pgMark(i);PG.busy=true;soon(function(){PG.busy=false;if(cur<0){pgShow(0);cur=0}var c=pgBegin(cur,i,true);if(c)pgFinish(c,true,0);else pgMark()})}
 /* the bottom bar: the search box, then the four pages (the day's is there when Song or Word of the Day is). Your profile's button
-   opens your menu (Feel later, Privacy and account, Sign out…) when you're already on your profile; the menu rises out of the bar */
+   opens your menu (Listen later, Privacy and account, Sign out…) when you're already on your profile; the menu rises out of the bar */
 function pbarHTML(a,menuH,swH){var hi=pgHi(),L=pgList(),k=L.indexOf(hi),day=dayNum(ukDay()),
 ic=function(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'},
 cur=function(i){return ' aria-current="'+(hi===i)+'"'};
@@ -6320,26 +6313,33 @@ pgSize();pgMark()}
    picks up the page next to it in that direction; letting go past a third of the way, or with a flick, moves to it */
 (function(){var T=null;
 function free(t){if(!t||!t.closest)return true;
-if(t.closest('input,textarea,select,[contenteditable="true"],[role="slider"],.rdc,.lsrdp,.clps,.tray,.sug,.menu,.pop,.dict,.lscm,.lsgen,.gsug,.pbar,header.top,dialog'))return false;
+if(t.closest('input,textarea,select,[contenteditable="true"],[role="slider"],.lscf.on .lsdr,.clps,.tray,.sug,.menu,.pop,.dict,.lscm,.lsgen,.gsug,.pbar,header.top,dialog'))return false;
 if(document.querySelector("dialog[open],#wdi,#sdi,.pfz"))return false;
 if(LS&&LS.el.querySelector(".lscm:not([hidden]),.lss.gopen"))return false;
 for(var e=t;e&&e.nodeType===1&&e!==document.body;e=e.parentElement){if(e.scrollWidth>e.clientWidth+2){var o=getComputedStyle(e).overflowX;if(o==="auto"||o==="scroll")return false}}return true}
+/* a profile's own pages swipe too, in the home-screen app and in a phone's browser (there, only from the profile itself) */
+function pts(){return !LS&&!!ptWho()&&!!document.querySelector(".ptb")}
 /* the page under the finger can be drawn again mid-swipe, so the swipe also listens on the finger's own element (a touch keeps going
    to the element it started on even once that's out of the page) */
 function off(t){if(!t||!t.tg)return;t.tg.removeEventListener("touchmove",move,{passive:false});t.tg.removeEventListener("touchend",end);t.tg.removeEventListener("touchcancel",end)}
-document.addEventListener("touchstart",function(e){off(T);T=null;if(!pwaOn()||e.touches.length!==1)return;if(PG.busy){if(!PG.now||!PG.now.late())return;PG.now()}var i=pgIdx();if(i<0||!free(e.target))return;var p=e.touches[0];
-T={x:p.clientX,y:p.clientY,i:i,on:false,p:0,h:[],tg:e.target};T.tg.addEventListener("touchmove",move,{passive:false});T.tg.addEventListener("touchend",end);T.tg.addEventListener("touchcancel",end)},{passive:true});
+document.addEventListener("touchstart",function(e){off(T);T=null;var app=pwaOn(),pt=pts();if((!app&&!pt)||e.touches.length!==1)return;if(PG.busy){if(!PG.now||!PG.now.late())return;PG.now()}
+var i=app?pgIdx():-1,tg=e.target;if((i<0&&!pt)||!free(tg)||(!app&&!(tg.closest&&tg.closest(".prof,.ptb,.ptp"))))return;var p=e.touches[0];
+T={x:p.clientX,y:p.clientY,i:i,pt:pt,on:false,p:0,h:[],tg:tg};tg.addEventListener("touchmove",move,{passive:false});tg.addEventListener("touchend",end);tg.addEventListener("touchcancel",end)},{passive:true});
+/* sg: which way it's going, 1 to the next page and -1 to the one before. On a profile that's the next of its own pages; from the first of
+   yours, back the other way, it's the page before your profile */
 function move(e){if(!T||e._pg)return;e._pg=1;if(e.touches.length!==1){off(T);T=null;return}var p=e.touches[0],dx=p.clientX-T.x,dy=p.clientY-T.y;
 if(!T.on){var ax=Math.abs(dx),ay=Math.abs(dy);if(ax<9&&ay<9)return;if(ay>=ax*.75){off(T);T=null;return}
-var L=pgList(),to=L[L.indexOf(T.i)+(dx<0?1:-1)];if(to==null){T.on=T.eg=true;T.el=T.i===1&&LS?LS.el:pgLayer()}else{
-var b=document.querySelector(".pbar");if(b)b.classList.add("drag");PG.drag=true;var c=pgBegin(T.i,to);if(!c){PG.drag=false;if(b)b.classList.remove("drag");off(T);T=null;return}T.c=c;T.to=to;T.on=true}}
+var L=pgList(),sg=dx<0?1:-1,to=T.i<0?null:L[L.indexOf(T.i)+sg],c=null;T.sg=sg;
+if(T.pt){var pp=ptList(),pn=pp[pp.indexOf(ptCur())+sg];if(pn&&(c=ptBegin(ptCur(),pn))){PG.drag=true;to=null}}
+if(!c&&to!=null){var b=document.querySelector(".pbar");if(b)b.classList.add("drag");PG.drag=true;c=pgBegin(T.i,to);if(!c){PG.drag=false;if(b)b.classList.remove("drag");off(T);T=null;return}}
+if(c){T.c=c;T.to=to}else{T.eg=true;var pb=T.pt&&$("#ptp");T.el=pb?pb.firstElementChild:T.i===1&&LS?LS.el:pgLayer()}T.on=true}
 if(e.cancelable)e.preventDefault();
 /* nothing further that way: the page gives a little, and springs back */
-if(T.eg){var go=T.i===0?Math.max(0,dx):Math.min(0,dx);pgX(T.el,(go<0?-1:1)*46*(1-Math.exp(-Math.abs(go)/150)));return}
-var dir=T.to>T.i?1:-1,pr=Math.max(0,Math.min(1,-dir*dx/innerWidth));T.p=pr;T.c.set(pr);T.h.push([p.clientX,e.timeStamp]);if(T.h.length>6)T.h.shift()}
+if(T.eg){var go=T.sg<0?Math.max(0,dx):Math.min(0,dx);pgX(T.el,(go<0?-1:1)*46*(1-Math.exp(-Math.abs(go)/150)));return}
+var pr=Math.max(0,Math.min(1,-T.sg*dx/innerWidth));T.p=pr;T.c.set(pr);T.h.push([p.clientX,e.timeStamp]);if(T.h.length>6)T.h.shift()}
 document.addEventListener("touchmove",move,{passive:false});
 function end(e){if(!T||(e&&e._pg))return;if(e)e._pg=1;var t=T;T=null;off(t);PG.drag=false;if(!t.on)return;if(t.eg){var el=t.el;if(!el)return;el.style.transition="transform .42s cubic-bezier(.2,1.25,.35,1)";pgX(el,0);setTimeout(function(){el.style.transition="";pgX(el,null)},440);return}var v=0,h=t.h;if(h.length>1){var a=h[0],z=h[h.length-1];v=(z[0]-a[0])/Math.max(1,z[1]-a[1])}
-var dir=t.to>t.i?1:-1,vv=-dir*v,ok=vv>-.15&&(t.p>.34||(vv>.3&&t.p>.05));pgFinish(t.c,ok,t.p,ok?vv:-vv);
+var vv=-t.sg*v,ok=vv>-.15&&(t.p>.34||(vv>.3&&t.p>.05));pgFinish(t.c,ok,t.p,ok?vv:-vv);
 /* Listen's sound may only start from a touch: letting go counts as one */
 if(ok&&t.to===1&&LS)try{var pp=LS.au.play();if(pp&&pp.catch)pp.catch(function(){})}catch(_){}}
 document.addEventListener("touchend",end,{passive:true});document.addEventListener("touchcancel",end,{passive:true})})();
