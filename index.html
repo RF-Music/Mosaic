@@ -1378,6 +1378,10 @@ dialog[open]::backdrop{animation:dimin .22s ease}
 .cvl svg{flex:none;width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .cvv{flex:1 1 auto;min-width:0;text-align:right;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .cvv.na{font-weight:400;color:rgba(255,255,255,.6)}
+/* the average's stars, between its figure and how many rated it: none on a small cover, where there's no room and the row's own star says it */
+.cvv .sbit,.facts .sbit{width:4.5em}
+@container (max-width:239.9px){.cvv .sbit{width:3.7em}}
+@container (max-width:199.9px){.cvv .sbit{display:none}}
 @container (max-width:199.9px){.cvt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.cvv{text-align:left}}
 .tlink{color:inherit;text-decoration:none}
 .tlink:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
@@ -1394,7 +1398,8 @@ dialog[open]::backdrop{animation:dimin .22s ease}
 .song .sby{margin:10px 0 0;font-size:17px;color:var(--mute)}
 .song .sby .ulink{text-decoration-color:color-mix(in srgb,var(--mute) 45%,transparent)}
 .srate{display:flex;align-items:baseline;gap:14px;margin-top:28px}
-.sbar{display:inline-block;position:relative;width:168px;margin-left:-6px;aspect-ratio:100/15.56;--sf:var(--star);--se:color-mix(in srgb,var(--mute) 35%,transparent)}
+.snum{font-size:48px;font-weight:400;letter-spacing:-.03em;line-height:1}
+.sbar{display:inline-block;position:relative;width:132px;aspect-ratio:100/15.56;--sf:var(--star);--se:color-mix(in srgb,var(--mute) 35%,transparent)}
 .sbar::before{content:"";position:absolute;inset:0}
 .sbar::before{background:linear-gradient(90deg,var(--sf) var(--p,0%),var(--se) var(--p,0%));-webkit-mask:var(--sm) center/100% 100% no-repeat;mask:var(--sm) center/100% 100% no-repeat}
 /* the same stars small, in a line of text (starBit): as tall as its letters, in its colour */
@@ -1447,6 +1452,7 @@ dialog[open]::backdrop{animation:dimin .22s ease}
 .sbox .sbt h1{margin:12px 0 0;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.25;overflow-wrap:anywhere}
 .sbox .sbt .meta{margin-top:3px;font-size:14px}
 .sbox .srate{margin-top:0;gap:12px;align-items:center;min-height:34px}
+.sbox .snum{font-size:34px}
 .sbox .scount{margin:6px 0 0}
 .sbox .facts{margin:16px 0}
 .sbox .facts>div{padding:8px 0}
@@ -1507,7 +1513,8 @@ canvas.soft.now{transition:none}
 .rc>.rrate .stars{flex:none;width:88px}
 .rar{margin-top:1px}
 /* the song's average, under who it's by (cardsHTML): small stars, a touch quieter than the review's own */
-.ravg{display:flex;align-items:center;gap:.5em;margin-top:4px;font-size:12px;line-height:1.3;opacity:.8}
+.ravg{display:flex;align-items:center;gap:.5em;margin-top:4px;font-size:12px;line-height:1.3;opacity:.8;font-variant-numeric:tabular-nums}
+.ravg b{font-weight:600}
 .rc>.acts{margin:auto 0 0 -6px;padding-top:8px}
 .rev:not(.nocv) .rc{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto 1fr}
 .rev:not(.nocv) .rch{grid-row:1;align-self:start;min-width:0}
@@ -2981,8 +2988,9 @@ function cover(r){var h=hue(r.title+r.artist);return '<div class="cover" style="
 function rnum(v){v=Number(v);return isFinite(v)?Math.min(5,Math.max(0,Math.round(v*10)/10)):0}
 /* a review's own rating: stars only go up in halves (anything saved in between, before they did, reads as the nearest half) */
 function rhalf(v){v=rnum(v);return v?Math.max(.5,Math.round(v*2)/2):0}
-/* stars are only ever shown as stars, never with a number: small ones in a line of text (lab: what a screen reader says instead), and
-   typed out where there's only plain text to put them in */
+/* a review's stars are only ever shown as stars, never with a number (you can see a half); only a song's average has its figure beside
+   it, to two decimal places. Small ones in a line of text (lab: what a screen reader says instead), and typed out where there's only
+   plain text to put them in */
 function starBit(v,lab){return '<span class="sbit" style="--p:'+starPct(v)+'%" role="img" aria-label="'+(lab||rnum(v)+' out of 5 stars')+'"></span>'}
 function starTxt(v){v=rhalf(v);return "★★★★★".slice(0,Math.floor(v))+(v%1?"½":"")}
 /* where the fill ends for each tenth of a star (an average can land on any), so every 0.1 adds an equal share of the star's area */
@@ -3711,7 +3719,7 @@ function songAvgs(){var o={};S.reviews.forEach(function(r){var k=mosKey(r),x=o[k
 /* review cards, as the home page draws them. Under who it's by is the song's average, in stars, once more than one person has felt it
    (with just one it'd only be their own stars again); not on the song's own page, which has it big at the top */
 function cardsHTML(l,nc){var av=S.tab==="song"?{}:songAvgs();return l.map(function(r,i){var rb=rateBox(r,!nc),a=av[mosKey(r)],
-hd=(r.via?'<div class="meta via">↻ '+esc(r.via)+' reposted</div>':'')+(nc?rb:'<h3><a class="tlink" href="#" data-info="rv:'+esc(r.id)+'">'+esc(r.title)+'</a></h3><div class="meta rar">'+esc(r.artist)+'</div>'+(a&&a.n>1?'<div class="meta ravg">Avg'+starBit(a.s/a.n)+'</div>':'')),
+hd=(r.via?'<div class="meta via">↻ '+esc(r.via)+' reposted</div>':'')+(nc?rb:'<h3><a class="tlink" href="#" data-info="rv:'+esc(r.id)+'">'+esc(r.title)+'</a></h3><div class="meta rar">'+esc(r.artist)+'</div>'+(a&&a.n>1?'<div class="meta ravg">Avg<b>'+(a.s/a.n).toFixed(2)+'</b>'+starBit(a.s/a.n,"out of 5 stars")+'</div>':'')),
 tx=r.text?'<p class="rtx'+(r.rename?' rn':'')+'">'+esc(r.text)+'</p>'+(r.rename?rnOrbHTML():''):'',
 ft=(r.user===S.user&&!r.via?'<div class="row"><button class="btn ghost sm" data-edit="'+r.id+'">Edit</button><button class="btn ghost sm" data-del="'+r.id+'">Delete</button></div>':'')+actsHTML(r)+footHTML(r,!nc);
 return '<article class="rev'+(nc?' nocv':'')+'" data-revid="'+esc(String(r.id))+'" style="--h:'+hue(r.title+r.artist)+'">'+glowHTML(r)+(nc?'':'<div class="rl">'+covBtn(r)+rb+'</div>')+'<div class="rc">'+(nc?hd+tx+ft:'<span class="tr">'+earHTML(r,null,1)+penBtn(r)+'</span><div class="rch">'+hd+'</div>'+tx+'<div class="rcf">'+ft+'<div class="rbt">'+earHTML(r,null,1)+penBtn(r)+'<span class="rbtd">'+esc(r.date)+'</span></div></div>')+'</div></article>'}).join("")}
@@ -4190,8 +4198,10 @@ function fmtDay(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(okDate(d));return !m?"
    posted (or, without one, when someone first felt it here) */
 function statRows(s,posted){var o=S.info[infoKey(s)]||{},w=!!o.busy,rs=songReviews(s),n=rs.length,av=n?(rs.reduce(function(a,x){return a+rnum(x.rating)},0)/n).toFixed(2):"",
 ff=rs.map(function(x){return okDate(x.date)}).filter(Boolean).sort()[0];
-return [["avg","Average",av,0,n?'<span class="cvv">'+starBit(+av,"Average "+av+" out of 5 stars")+' ('+n+')</span>':""],["loc","From",o.loc||"",o.loc==null],["rel","Released",fmtRel(o),w],["len","Length",fmtLen(o.ms),w],["pst",posted?"Posted":"First felt",fmtDay(posted||ff)]]}
-function statHTML(x){return '<span class="cvr"><span class="cvl"><svg viewBox="0 0 24 24" aria-hidden="true">'+CVI[x[0]]+'</svg><span class="cvt">'+x[1]+'</span></span>'+(x[4]||'<span class="cvv'+(x[2]?'':' na')+'">'+(x[2]?esc(x[2]):x[3]?'…':'—')+'</span>')+'</span>'}
+return [["avg","Average",av,0,n?av+' '+starBit(+av,"out of 5 stars")+' ('+n+')':""],["loc","From",o.loc||"",o.loc==null],["rel","Released",fmtRel(o),w],["len","Length",fmtLen(o.ms),w],["pst",posted?"Posted":"First felt",fmtDay(posted||ff)]]}
+/* what a row says: the average has its own makings (its figure, its stars, how many rated it), the rest just their words; … is on its way, — isn't known */
+function statVal(x){return x[4]||(x[2]?esc(x[2]):x[3]?'…':'—')}
+function statHTML(x){return '<span class="cvr"><span class="cvl"><svg viewBox="0 0 24 24" aria-hidden="true">'+CVI[x[0]]+'</svg><span class="cvt">'+x[1]+'</span></span>'+(x[5]||'<span class="cvv'+(x[2]?'':' na')+'">'+statVal(x)+'</span>')+'</span>'}
 /* (ls: Listen's, which has the rating graph along the bottom, under them, and says when it was posted in the corner of the screen instead) */
 function backRows(r,ls){var l=statRows(revSong(r),r.date);return (ls?l.slice(0,-1):l).map(statHTML).join("")+(ls?distBack(songReviews(revSong(r)),r.id):"")}
 function backInner(r,ls){return backBg(r.art)+'<span class="vh">Hide details. </span><span class="cvd">'+backRows(r,ls)+'</span>'}
@@ -4349,7 +4359,7 @@ o.busy=false;paintInfo(k)}
 function paintInfo(k){paintBacks(k);var tf=document.getElementById("tpf");if(tf&&tf._s&&tf.classList.contains("on")&&tf.getAttribute("data-k")===k){var tb=tf.querySelector(".cvbk");if(tb)morph(tb,tileBack(tf._s,tf._h))}
 if(S.tab!=="song"||!S.song||infoKey(S.song)!==k)return;
 var f=$("#sfacts"),n=$("#snote");if(f)morph(f,factsHTML());if(n)n.innerHTML=noteHTML();bind()}
-function factsHTML(){return statRows(S.song).slice(pwaOn()?0:1).map(function(x){return '<div><dt>'+x[1]+'</dt><dd'+(x[2]?'':' class="na"')+'>'+(x[2]?esc(x[2]):x[3]?'…':'—')+'</dd></div>'}).join("")}
+function factsHTML(){return statRows(S.song).slice(pwaOn()?0:1).map(function(x){return '<div><dt>'+x[1]+'</dt><dd'+(x[2]?'':' class="na"')+'>'+statVal(x)+'</dd></div>'}).join("")}
 function noteHTML(){var s=S.song,o=S.info[infoKey(s)]||{};
 if(o.demo)return "Demo data. Live details aren't available in this preview.";
 if(o.failed)return "Couldn't load details right now.";
@@ -4411,7 +4421,7 @@ act=mine?'<button type="button" class="skb logp" data-edit="'+esc(String(mine.id
 '<button type="button" class="skb logp" id="srev" aria-label="Feel this '+what+'" title="Feel this '+what+'">'+SKI.plus+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):''),
 bd=songBadge(s,rs),badge=bd?bd.replace(/<\/div>$/,act+'</div>'):'<div class="tiledrow">'+act+'</div>',
 bg=backBg(s.art),
-rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="Average '+avg.toFixed(2)+' out of 5 stars"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p></div>'+distHTML()+'</div>'
+rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="snum">'+avg.toFixed(2)+'</span><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="out of 5 stars"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p></div>'+distHTML()+'</div>'
 :'<div class="srate none"><span class="noyet">No ratings yet</span></div><p class="meta scount">Be the first to feel this '+what+'.</p>';
 return '<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button>'+
 '<section class="song sapp"><div class="shero"><div class="aglw">'+artGlow(s)+(S.user&&S.mosOK&&mosHas(s)?artGlow(s,1):'')+
@@ -4431,7 +4441,7 @@ function songView(){var s=S.song,what="song",rs=songReviews(s),n=rs.length,avg=n
 if(pwaOn())return songApp(s,what,rs,n,avg,mine,gk,gOpen);
 var btns='<div class="sbtns">'+(mine?'<button type="button" class="skb logp" data-edit="'+esc(String(mine.id))+'" aria-label="Edit your review" title="Edit your review">'+SKI.pen+'</button>':
 '<button type="button" class="skb logp" id="srev" aria-label="Feel this '+what+'" title="Feel this '+what+'">'+SKI.plus+'</button>'+(S.laterOK&&!logged(s)?laterBtn(s):''))+'</div>',
-rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="Average '+avg.toFixed(2)+' out of 5 stars"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p>'+btns+'</div>'+distHTML()+'</div>'
+rate=n?'<div class="srh2"><div class="srl"><div class="srate"><span class="snum">'+avg.toFixed(2)+'</span><span class="sbar" style="--p:'+starPct(avg)+'%" role="img" aria-label="out of 5 stars"></span></div><p class="meta scount">Average of '+pl(n,"review")+' on Mosaic</p>'+btns+'</div>'+distHTML()+'</div>'
 :'<div class="srate none"><span class="noyet">No ratings yet</span></div><p class="meta scount">Be the first to feel this '+what+'.</p>'+btns;
 return '<button type="button" class="linkbtn" data-back="1" style="margin-bottom:14px">← '+esc(backLabel())+'</button>'+
 '<section class="song sbox card"><div class="pickbig"><div class="sart"><div class="aglw">'+artGlow(s)+(S.user&&S.mosOK&&mosHas(s)?artGlow(s,1):'')+heroCover(s)+'</div><div class="sgrow">'+songBadge(s,rs)+(function(){var o=sdSong(s);o.type=s.type||"Song";o.id="song:"+infoKey(s);return earHTML(o,null,1)})()+'<button type="button" class="sgb" id="sgb" aria-expanded="'+gOpen+'" aria-label="Genres: what people call this '+what+'" title="Genres">'+GICO+'</button></div></div><div class="sbt"><h1>'+esc(s.title)+'</h1><div class="meta"><button type="button" class="ulink" data-seeq="'+esc(s.artist)+'" title="See Mosaic reviews by this artist">'+esc(s.artist)+'</button></div></div></div><div class="sgc" data-gk="'+esc(gk)+'" aria-live="polite"'+(gOpen?'>'+genCloud(gk):' hidden>')+'</div><div class="sinfo">'+rate+
@@ -5369,7 +5379,7 @@ document.querySelectorAll("[data-dclr]").forEach(function(b){b.onclick=function(
 /* ---------- the Tile page's cover turns over to show the song's details. Until you've tiled it the average stays hidden, so it can't sway your rating ---------- */
 var LOCKI='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
 function tileBack(s,hide){var l=statRows(s);
-if(hide)l[0][4]='<span class="cvv hid" title="Shown once you’ve felt it, so it can’t sway your rating">'+LOCKI+'<span class="hidt">Once felt</span></span>';
+if(hide)l[0][5]='<span class="cvv hid" title="Shown once you’ve felt it, so it can’t sway your rating">'+LOCKI+'<span class="hidt">Once felt</span></span>';
 return backBg(s.art)+'<span class="vh">Hide details. </span><span class="cvd">'+l.map(statHTML).join("")+'</span>'}
 function tileFlip(f,s,hide){if(!f)return;var fb=f.querySelector(".covbtn"),bk=f.querySelector(".cvbk");f._s=s;f._h=hide;
 function turn(on){if(f.classList.contains("on")===on)return;
